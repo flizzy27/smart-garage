@@ -40,6 +40,8 @@ export type OidcDiscovery = {
 export type OidcClaims = {
   sub: string;
   email?: string;
+  /** Whether the provider confirmed that the person owns `email`. */
+  email_verified?: boolean;
   preferred_username?: string;
   name?: string;
 };
@@ -201,7 +203,14 @@ export async function exchangeCodeForClaims(input: {
     // The subject from a verified id_token wins: userinfo is only fetched with
     // a bearer token and must not be able to rename who just signed in.
     if (userinfo?.sub && (claims == null || userinfo.sub === claims.sub)) {
-      return { ...userinfo, ...claims };
+      return {
+        ...userinfo,
+        ...claims,
+        // No e-mail in the id_token here, so the address and the flag vouching
+        // for it both have to come from userinfo.
+        email: userinfo.email,
+        email_verified: userinfo.email_verified,
+      };
     }
   }
 

@@ -97,6 +97,9 @@ export async function GET(request: Request) {
     if (error instanceof Error && error.message === "OIDC_SIGNUP_DISABLED") {
       return failure("oidcSignupDisabled");
     }
+    if (error instanceof Error && error.message === "OIDC_EMAIL_IN_USE") {
+      return failure("oidcEmailInUse");
+    }
     return failure("oidc");
   } finally {
     // Always burn the one-time state/verifier, success or not.

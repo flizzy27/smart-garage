@@ -63,7 +63,11 @@ account in this order:
    link survives a username or e-mail change on the provider side.
 2. **An existing account with the same e-mail address** — linked automatically on
    the first SSO login, so you keep your vehicles when you switch from a password
-   to SSO.
+   to SSO. This needs both:
+   - your provider sends `email_verified: true` for that address, and
+   - the account is not linked to another identity yet.
+
+   Otherwise the login is refused with an explanation and nothing is changed.
 3. **A new account** — created from the provider's claims, unless
    `OIDC_ALLOW_SIGNUP=false`.
 
@@ -71,6 +75,20 @@ The **first account on a fresh install becomes the administrator**, whether it i
 created by SSO or by registering with a password.
 
 Deactivated accounts stay locked out no matter what the provider says.
+
+### If your provider does not send `email_verified`
+
+- Accounts that are **already linked** keep working. They are matched on `sub`,
+  not on the e-mail address.
+- **New** accounts can still be created. The unconfirmed address is not stored;
+  the account gets the internal address `<username>@smart-garage.local` instead.
+- An existing account is **no longer linked automatically**. Mark the address as
+  verified at your provider (many have a switch per user or a claim mapping for
+  it), then sign in again. Only do this for addresses you have actually checked.
+
+Accounts registered with a username and password also have the internal address
+`<username>@smart-garage.local`, so that is the address the provider has to send
+to link one of them.
 
 ## Notes on security
 
@@ -98,9 +116,10 @@ by e-mail and rejection of a token signed with a key outside the published JWKS.
 
 | Problem | Cause / fix |
 |---------|-------------|
+| "An account with this e-mail address already exists…" | Your provider did not send `email_verified: true`, or the account is already linked to another identity. See [How accounts are matched](#how-accounts-are-matched). |
 | No SSO button on the login page | One of the three required variables is missing or blank. Check the container log and `docker exec smart-garage env \| grep OIDC`. |
 | "Single sign-on failed" | Usually a redirect URI mismatch. Compare the URI registered with your provider against the one in the container's log line for the failed attempt. Behind a proxy, set `OIDC_REDIRECT_URI` explicitly. |
-| "No account is linked to this identity…" | `OIDC_ALLOW_SIGNUP=false` and no local account has that e-mail. Create the account first, or allow sign-up. |
+| "No account is linked to this identity…" | `OIDC_ALLOW_SIGNUP=false` and no local account could be matched. Create the account first, or allow sign-up. |
 | "This account is disabled" | An administrator deactivated it under **Admin → Users**. |
 | Login loops back to the form | The provider must be reachable *from inside the container*. A `.local` hostname or a split-DNS name often is not — use an IP or a name the container can resolve. |
 
