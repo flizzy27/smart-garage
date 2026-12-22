@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { hasLocale } from "next-intl";
 import {
   buildAuthorizationUrl,
   createPkcePair,
   createStateToken,
   discoverOidc,
   getOidcConfig,
+  localPathOrNull,
   resolveRedirectUri,
 } from "@/lib/auth/oidc";
 import { sessionCookieOptions } from "@/lib/auth/session";
@@ -15,6 +17,7 @@ import {
   OIDC_VERIFIER_COOKIE,
   OIDC_TRANSACTION_MAX_AGE_SECONDS,
 } from "@/lib/auth/oidc-cookies";
+import { routing } from "@/lib/i18n/routing";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -56,14 +59,13 @@ export async function GET(request: Request) {
 
     // Remember where the user wanted to go, but only as a local path so the
     // parameter can't be used to bounce someone to an external site.
-    const requested = new URL(request.url).searchParams.get("next");
-    if (requested && requested.startsWith("/") && !requested.startsWith("//")) {
-      jar.set(OIDC_NEXT_COOKIE, requested, transaction);
-    }
+    const next = localPathOrNull(new URL(request.url).searchParams.get("next"));
+    if (next) jar.set(OIDC_NEXT_COOKIE, next, transaction);
 
     return NextResponse.redirect(authorizationUrl);
   } catch {
-    const locale = new URL(request.url).searchParams.get("locale") ?? "en";
+    const requested = new URL(request.url).searchParams.get("locale");
+    const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
     const loginUrl = new URL(`/${locale}/login`, request.url);
     loginUrl.searchParams.set("error", "oidc");
     return NextResponse.redirect(loginUrl);

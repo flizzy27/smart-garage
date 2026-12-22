@@ -76,6 +76,16 @@ created by SSO or by registering with a password.
 
 Deactivated accounts stay locked out no matter what the provider says.
 
+### If you change your provider
+
+Linked accounts are matched on `sub` alone, not on the issuer. That way they keep
+working when the same provider moves to a new address.
+
+Before you switch to a **different** provider, check what it sends as `sub`. Random
+ids are safe. With short numbers or usernames, a person at the new provider can
+have the same `sub` as someone else had at the old one, and would be signed in to
+that person's account.
+
 ### If your provider does not send `email_verified`
 
 - Accounts that are **already linked** keep working. They are matched on `sub`,

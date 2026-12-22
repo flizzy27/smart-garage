@@ -3,6 +3,7 @@ import {
   createPkcePair,
   createStateToken,
   getOidcConfig,
+  localPathOrNull,
   resolveRedirectUri,
   safeEquals,
   usernameFromClaims,
@@ -153,6 +154,30 @@ describe("resolveRedirectUri", () => {
     );
     expect(uri).toBe("https://garage.example.com/api/auth/oidc/callback");
   });
+});
+
+describe("localPathOrNull", () => {
+  it.each(["/", "/de/vehicles?tab=1#top", "/de/login?from=https://x.example", "/a\\b"])(
+    "keeps %j",
+    (path) => expect(localPathOrNull(path)).toBe(path),
+  );
+
+  it.each([
+    "//evil.example",
+    "/\\evil.example",
+    "/\t/evil.example",
+    "/\n\\evil.example",
+    "///evil.example",
+    "//localhost/evil",
+    "https://evil.example",
+    "javascript:alert(1)",
+    "\\\\evil.example",
+    " //evil.example",
+    "//",
+    "",
+    null,
+    undefined,
+  ])("rejects %j", (path) => expect(localPathOrNull(path)).toBeNull());
 });
 
 describe("usernameFromClaims", () => {
