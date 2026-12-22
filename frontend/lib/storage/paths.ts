@@ -10,14 +10,18 @@ export function getUploadRoot(): string {
   return path.join(/* turbopackIgnore: true */ process.cwd(), "..", "data", "uploads");
 }
 
+/** A typo like "25MB" must not turn the limit off: NaN compares false to any size. */
+function megabytes(value: string | undefined, defaultMb: number): number {
+  const mb = Number(value);
+  return (Number.isFinite(mb) && mb > 0 ? mb : defaultMb) * 1024 * 1024;
+}
+
 export function getMaxImageSizeBytes(): number {
-  const mb = Number(process.env.MAX_IMAGE_SIZE_MB ?? "10");
-  return mb * 1024 * 1024;
+  return megabytes(process.env.MAX_IMAGE_SIZE_MB, 10);
 }
 
 export function getMaxUploadSizeBytes(): number {
-  const mb = Number(process.env.MAX_UPLOAD_SIZE_MB ?? "25");
-  return mb * 1024 * 1024;
+  return megabytes(process.env.MAX_UPLOAD_SIZE_MB, 25);
 }
 
 export const ALLOWED_IMAGE_MIME_TYPES = new Set([
