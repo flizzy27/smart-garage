@@ -37,6 +37,13 @@ Docs: https://github.com/flizzy27/smart-garage/blob/main/docs/UNRAID.md
   <TemplateURL>https://raw.githubusercontent.com/flizzy27/smart-garage/main/templates/smart-garage.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/flizzy27/smart-garage/main/templates/icon.png</Icon>
   <Changes>
+### 2026-12-22 — v0.13.1
+- Security update, updating is recommended
+- Restoring a backup keeps your vehicle shares and the entries other people added to your vehicles
+- Restoring no longer fails after you have deleted a vehicle
+- Documents up to the configured size (25 MB by default) and large backups can be uploaded; both used to stop at 10 MB
+- Single sign-on: an existing account is only linked if your provider confirms the e-mail address (email_verified); accounts already linked keep working
+
 ### 2026-08-07 — v0.13.0
 - The Tankerkönig API key can now be entered in the app under Settings → Fuel prices — no container edit, no restart
 - The container variable still works; if both are set, the one entered in the app wins
