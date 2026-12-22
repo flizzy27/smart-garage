@@ -8,7 +8,8 @@ import {
   resolveRedirectUri,
   safeEquals,
 } from "@/lib/auth/oidc";
-import { sessionCookieOptions, setSessionCookie } from "@/lib/auth/session";
+import { rememberBrowser } from "@/lib/auth/known-browser";
+import { getSessionByToken, sessionCookieOptions, setSessionCookie } from "@/lib/auth/session";
 import { loginWithOidcClaims } from "@/lib/services/oidc";
 import {
   OIDC_NEXT_COOKIE,
@@ -84,6 +85,8 @@ export async function GET(request: Request) {
     });
 
     await setSessionCookie(token, true);
+    const session = await getSessionByToken(token);
+    if (session) await rememberBrowser(session.user);
 
     const destination = localPathOrNull(nextPath) ?? `/${locale}`;
 

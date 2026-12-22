@@ -80,6 +80,11 @@ attempt has to wait (10 seconds at first, 60 at most). The counter lives in
 memory, so restarting the container clears it. An account is never locked
 permanently.
 
+While someone keeps guessing passwords for a username, signing in to it from a
+new browser can be delayed for as long as the attack lasts. Browsers that have
+signed in to that account since its last password change, and sessions that are
+already open, are not affected.
+
 ## Installing as an app (PWA)
 
 Smart Garage can be added to the home screen / installed as a standalone app

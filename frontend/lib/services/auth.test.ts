@@ -5,14 +5,15 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** One browser: the cookie jar Next.js would hand to the current request. */
-let jar = new Map<string, { value: string; expires?: Date }>();
+type Jar = Map<string, { value: string; expires?: Date; maxAge?: number }>;
+let jar: Jar = new Map();
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({
     get: (name: string) => jar.get(name),
-    set: (name: string, value: string, options?: { expires?: Date }) =>
-      jar.set(name, { value, expires: options?.expires }),
+    set: (name: string, value: string, options?: { expires?: Date; maxAge?: number }) =>
+      jar.set(name, { value, ...options }),
     delete: ({ name }: { name: string }) => jar.delete(name),
   }),
 }));
@@ -105,6 +106,14 @@ describe("loginUser", () => {
     expect(results.filter((r) => r === "TOO_MANY_ATTEMPTS")).toHaveLength(25);
   });
 
+  it("counts every spelling of a name together", async () => {
+    await createUser();
+    for (const username of ["alex", "ALEX", " Alex ", "aLeX", "alex "]) {
+      await outcome(auth.loginUser({ username, password: "wrong-password" }));
+    }
+    expect(await outcome(auth.loginUser({ username: "alex", password: OLD }))).toBe("TOO_MANY_ATTEMPTS");
+  });
+
   it("starts counting again after a successful sign-in", async () => {
     await createUser();
     for (let round = 0; round < 2; round += 1) {
@@ -116,6 +125,83 @@ describe("loginUser", () => {
       await signIn();
     }
     expect((await getCurrentUser())?.username).toBe("alex");
+  });
+});
+
+/** Someone else guesses until the name has to wait. */
+async function exhaustLogin(username = "alex") {
+  jar = new Map();
+  for (let i = 0; i < 5; i += 1) await outcome(auth.loginUser({ username, password: "wrong-password" }));
+  expect(await outcome(auth.loginUser({ username, password: OLD }))).toBe("TOO_MANY_ATTEMPTS");
+}
+
+/** Signs in from a browser that only has this known-browser cookie. */
+async function signInKnown(cookie: string, username = "alex", password = OLD) {
+  jar = new Map([["sg_known_browser", { value: cookie }]]);
+  return outcome(auth.loginUser({ username, password }));
+}
+
+describe("a browser that signed in before", () => {
+  it("gets in while someone else keeps guessing, but has the same limit itself", async () => {
+    await createUser();
+    await signIn();
+    const cookie = jar.get("sg_known_browser")!;
+    expect(cookie.maxAge).toBe(365 * 24 * 60 * 60);
+    await auth.logoutUser();
+    expect(jar.get("sg_known_browser")).toEqual(cookie);
+
+    await exhaustLogin();
+    expect(await signInKnown(cookie.value)).toBe("ok");
+    expect(await outcome(signIn())).toBe("TOO_MANY_ATTEMPTS");
+
+    for (let i = 0; i < 5; i += 1) {
+      expect(await signInKnown(cookie.value, "alex", "wrong-password")).toBe("INVALID_CREDENTIALS");
+    }
+    expect(await signInKnown(cookie.value)).toBe("TOO_MANY_ATTEMPTS");
+  });
+
+  it("is known after registering as well", async () => {
+    await auth.registerUser({ username: "alex", password: OLD });
+    const { value } = jar.get("sg_known_browser")!;
+    await exhaustLogin();
+    expect(await signInKnown(value)).toBe("ok");
+  });
+
+  it("stays known through its own password change, all others do not", async () => {
+    await createUser();
+    const other = (await signIn()).get("sg_known_browser")!.value;
+    await signIn();
+    await change();
+    const mine = jar.get("sg_known_browser")!.value;
+
+    await exhaustLogin();
+    expect(await signInKnown(other, "alex", NEW)).toBe("TOO_MANY_ATTEMPTS");
+    expect(await signInKnown(mine, "alex", NEW)).toBe("ok");
+  });
+
+  it("does not accept a made-up cookie or that of another user", async () => {
+    await createUser("alex");
+    await createUser("sam");
+    const own = (await signIn("alex")).get("sg_known_browser")!.value;
+    const sam = (await signIn("sam")).get("sg_known_browser")!.value;
+    await exhaustLogin("alex");
+
+    const [id, mac] = own.split(".");
+    for (const cookie of [sam, `${"0".repeat(32)}.${mac}`, `${id}.${"0".repeat(64)}`, id, `${id}.`, `${own}0`, "", "é.é"]) {
+      expect(await signInKnown(cookie)).toBe("TOO_MANY_ATTEMPTS");
+    }
+    expect(await signInKnown(own)).toBe("ok");
+  });
+
+  it("does not reveal whether a name exists or is disabled", async () => {
+    await createUser("sam");
+    await createUser("off", { isActive: false });
+    const sam = (await signIn("sam")).get("sg_known_browser")!.value;
+    for (const username of ["off", "nobody"]) {
+      const seen = [];
+      for (let i = 0; i < 6; i += 1) seen.push(await signInKnown(sam, username));
+      expect(seen).toEqual([...Array(5).fill("INVALID_CREDENTIALS"), "TOO_MANY_ATTEMPTS"]);
+    }
   });
 });
 
@@ -161,13 +247,16 @@ describe("changePassword", () => {
     expect(await outcome(signIn())).toBe("ok");
   });
 
-  it("shares the limit with the login form", async () => {
+  it("has its own limit, independent of the login form", async () => {
     await createUser();
-    await signIn();
-    for (let i = 0; i < 5; i += 1) await outcome(change("wrong-password"));
+    const mine = await signIn();
+    await exhaustLogin();
+    jar = mine;
+    expect(await outcome(change("wrong-password"))).toBe("INVALID_CREDENTIALS");
+    expect(await outcome(change())).toBe("ok");
 
-    expect(await outcome(change())).toBe("TOO_MANY_ATTEMPTS");
-    expect(await outcome(signIn())).toBe("TOO_MANY_ATTEMPTS");
+    for (let i = 0; i < 5; i += 1) await outcome(change("wrong-password"));
+    expect(await outcome(change(NEW, OLD))).toBe("TOO_MANY_ATTEMPTS");
   });
 
   it("needs a session", async () => {

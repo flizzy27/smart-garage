@@ -1,8 +1,8 @@
+import { createHash } from "crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearAttempts,
   countAttempt,
-  MAX_TRACKED_NAMES,
   resetThrottle,
   TooManyAttemptsError,
 } from "@/lib/auth/login-throttle";
@@ -12,7 +12,7 @@ const START = 1_000_000;
 /** Seconds to wait, or null when the attempt is let through. */
 function attempt(name: string, atSeconds: number): number | null {
   try {
-    countAttempt(name, START + atSeconds * 1000);
+    countAttempt("name", name, START + atSeconds * 1000);
     return null;
   } catch (error) {
     if (error instanceof TooManyAttemptsError) return error.retryAfterSeconds;
@@ -50,15 +50,15 @@ describe("countAttempt", () => {
     expect(attempt("alex", 10)).toBeNull();
   });
 
-  it("counts per name, ignoring case and surrounding spaces", () => {
-    fail(" Alex ", 5);
+  it("counts each key on its own", () => {
+    fail("alex", 5);
     expect(attempt("alex", 0)).toBe(10);
     expect(attempt("sam", 0)).toBeNull();
   });
 
   it("starts over after a successful sign-in", () => {
     fail("alex", 5);
-    clearAttempts("ALEX");
+    clearAttempts("name", "alex");
     fail("alex", 5);
     expect(attempt("alex", 0)).toBe(10);
   });
@@ -70,11 +70,29 @@ describe("countAttempt", () => {
     expect(attempt("alex", 15 * 60)).toBe(10);
   });
 
-  it("stays bounded without dropping the name under attack", () => {
+  it("cannot be reset by flooding it with made-up names", () => {
+    for (let round = 0, now = 0; round < 6; round += 1, now += 10) {
+      for (let i = 0; i < 10_000; i += 1) attempt(`name-${i}`, now);
+    }
+
+    let guesses = 0;
+    for (let i = 0; i < 50; i += 1) {
+      for (let j = 0; j < 5; j += 1) if (attempt("alex", 60) === null) guesses += 1;
+      attempt(`fresh-${i}`, 60);
+    }
+    expect(guesses).toBeLessThanOrEqual(5);
+  });
+
+  it("cannot be reset by signing in under another name that shares the counter", () => {
+    const slot = (name: string) => createHash("sha256").update(name).digest("hex").slice(0, 4);
+    let number = 0;
+    while (slot(`own-${number}`) !== slot("alex")) number += 1;
+    const own = `own-${number}`;
+
     fail("alex", 5);
-    for (let i = 0; i < MAX_TRACKED_NAMES + 50; i += 1) attempt(`name-${i}`, 1);
-    expect(attempt("alex", 1)).toBe(9);
-    // The oldest single attempt made room, so it is new again.
-    fail("name-0", 5, 1);
+    expect(attempt(own, 0)).toBe(10);
+    expect(attempt(own, 10)).toBeNull();
+    clearAttempts("name", own);
+    expect(attempt("alex", 10)).toBe(10);
   });
 });

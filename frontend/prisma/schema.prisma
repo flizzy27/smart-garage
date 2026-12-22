@@ -209,7 +209,7 @@ model User {
 
   /// Subject claim of the OIDC identity linked to this account (null = local login only).
   oidcSubject String? @unique
-  /// Issuer the `oidcSubject` belongs to, so a provider change invalidates the link.
+  /// Issuer of the last SSO login. Informational: logins are matched on `oidcSubject` alone.
   oidcIssuer  String?
 
   vehicles             Vehicle[]

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { clearAttempts, countAttempt } from "@/lib/auth/login-throttle";
+import { knownBrowserId, rememberBrowser } from "@/lib/auth/known-browser";
 import { hashPassword, UNUSABLE_HASH, verifyPassword } from "@/lib/auth/password";
 import {
   clearSessionCookie,
@@ -54,6 +55,7 @@ export async function registerUser(input: {
 
   const token = await createSession(user.id, true);
   await setSessionCookie(token, true);
+  await rememberBrowser(user);
   await prisma.user.update({
     where: { id: user.id },
     data: { lastLoginAt: new Date() },
@@ -68,9 +70,14 @@ export async function loginUser(input: {
   rememberMe?: boolean;
 }) {
   const username = input.username.trim().toLowerCase();
-  countAttempt(username);
-
   const found = await prisma.user.findUnique({ where: { username } });
+  // Browsers that signed in before have their own counter, so someone else
+  // guessing this name cannot keep them out.
+  const browserId = await knownBrowserId(found);
+  const scope = browserId ? "browser" : "name";
+  const key = browserId ? `${found?.id}:${browserId}` : username;
+  countAttempt(scope, key);
+
   const user = found?.isActive ? found : null;
   const valid = await verifyPassword(input.password, user?.passwordHash ?? UNUSABLE_HASH);
   if (!user || !valid) throw new Error("INVALID_CREDENTIALS");
@@ -86,8 +93,9 @@ export async function loginUser(input: {
     if (count === 0) throw new Error("INVALID_CREDENTIALS");
     return createSession(user.id, remember, tx);
   });
-  clearAttempts(username);
+  clearAttempts(scope, key);
   await setSessionCookie(token, remember);
+  await rememberBrowser(user);
 
   return user;
 }
@@ -120,7 +128,7 @@ export async function changePassword(input: {
   assertNewPassword(input.newPassword);
   if (input.newPassword !== input.repeatPassword) throw new Error("PASSWORD_MISMATCH");
 
-  countAttempt(user.username);
+  countAttempt("password", user.id);
   if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
     throw new Error("INVALID_CREDENTIALS");
   }
@@ -139,8 +147,9 @@ export async function changePassword(input: {
     await tx.session.deleteMany({ where: { userId: user.id } });
     return createSession(user.id, remember, tx);
   });
-  clearAttempts(user.username);
+  clearAttempts("password", user.id);
   await setSessionCookie(token, remember);
+  await rememberBrowser({ id: user.id, passwordHash });
 }
 
 export async function signOutOtherSessions() {

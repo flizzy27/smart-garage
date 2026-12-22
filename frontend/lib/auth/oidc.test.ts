@@ -178,6 +178,10 @@ describe("localPathOrNull", () => {
     null,
     undefined,
   ])("rejects %j", (path) => expect(localPathOrNull(path)).toBeNull());
+
+  it("rejects a repeated parameter", () => {
+    expect(localPathOrNull(["/de", "/en"])).toBeNull();
+  });
 });
 
 describe("usernameFromClaims", () => {

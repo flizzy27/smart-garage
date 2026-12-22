@@ -287,10 +287,11 @@ export function resolveRedirectUri(
 /**
  * Returns `path` if it stays on this site, otherwise null. Resolved the way the
  * browser does it: `/\evil.example` starts with one slash but leaves the site.
+ * A query parameter given twice arrives as a list and counts as invalid.
  */
-export function localPathOrNull(path: string | null | undefined): string | null {
+export function localPathOrNull(path: string | string[] | null | undefined): string | null {
   const base = "http://site.invalid";
-  if (!path?.startsWith("/") || !URL.canParse(path, base)) return null;
+  if (typeof path !== "string" || !path.startsWith("/") || !URL.canParse(path, base)) return null;
   return new URL(path, base).origin === base ? path : null;
 }
 

@@ -2,8 +2,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 import de from "@/messages/de.json";
 import en from "@/messages/en.json";
 
-const { cookie, loginWithOidcClaims } = vi.hoisted(() => ({
+const { cookie, jar, loginWithOidcClaims } = vi.hoisted(() => ({
   cookie: { next: "/de" },
+  jar: new Map<string, string>(),
   loginWithOidcClaims: vi.fn(),
 }));
 
@@ -11,7 +12,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({
     get: (name: string) => ({ value: name.endsWith("_next") ? cookie.next : "same" }),
-    set: () => undefined,
+    set: (name: string, value: string) => jar.set(name, value),
   }),
 }));
 vi.mock("@/lib/auth/oidc", async (original) => ({
@@ -20,6 +21,9 @@ vi.mock("@/lib/auth/oidc", async (original) => ({
   discoverOidc: async () => ({ issuer: "https://id.example.com" }),
   resolveRedirectUri: () => "https://garage.example.com/api/auth/oidc/callback",
   exchangeCodeForClaims: async () => ({ sub: "1" }),
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { session: { findUnique: async () => ({ user: { id: "u1", passwordHash: "salt:hash" } }) } },
 }));
 vi.mock("@/lib/services/oidc", () => ({ loginWithOidcClaims }));
 
@@ -46,6 +50,12 @@ it("explains an e-mail that cannot be linked instead of a generic failure", asyn
   expect(location.searchParams.get("error")).toBe("oidcEmailInUse");
   expect(de.auth.errors).toHaveProperty("oidcEmailInUse");
   expect(en.auth.errors).toHaveProperty("oidcEmailInUse");
+});
+
+it("remembers the browser after a successful sign-in", async () => {
+  jar.clear();
+  await callback();
+  expect(jar.get("sg_known_browser")).toMatch(/^[0-9a-f]{32}\.[0-9a-f]{64}$/);
 });
 
 it("returns to the page the user came from", async () => {

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { MainContentWidth } from "@/components/layout/MainContentWidth";
 import { FuelStationFinder } from "@/components/fuel/FuelStationFinder";
 import { isFuelPriceLookupConfigured } from "@/lib/services/fuel-price-config";
+import { getCurrentUserId } from "@/lib/auth/current-user";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ type Props = {
 export default async function FuelPricesPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  await getCurrentUserId();
   const t = await getTranslations("fuelPrices");
 
   // Checked on the server so the API key never has to reach the browser, not
