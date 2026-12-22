@@ -9,7 +9,7 @@ import {
   type SerializedDocument,
 } from "@/lib/repositories/documents";
 import { findVehicleById } from "@/lib/repositories/vehicles";
-import { isViewableInline } from "@/lib/storage/paths";
+import { isDocumentKey, isViewableInline } from "@/lib/storage/paths";
 import { deleteStoredFile, saveVehicleDocument } from "@/lib/storage/local";
 import type { UploadDocumentInput } from "@/lib/validations/document";
 
@@ -63,7 +63,9 @@ export async function deleteVehicleDocument(documentId: string) {
   if (!document) throw new Error("DOCUMENT_NOT_FOUND");
 
   await softDeleteDocument(documentId, ownerUserId);
-  await deleteStoredFile(document.storageKey);
+  if (isDocumentKey(document.storageKey)) {
+    await deleteStoredFile(document.storageKey);
+  }
 }
 
 export async function getDocumentForDownload(
@@ -71,7 +73,7 @@ export async function getDocumentForDownload(
   userId: string,
 ) {
   const document = await findAccessibleDocument(documentId, userId);
-  if (!document) return null;
+  if (!document || !isDocumentKey(document.storageKey)) return null;
   return document;
 }
 

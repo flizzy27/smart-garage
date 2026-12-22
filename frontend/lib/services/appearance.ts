@@ -5,13 +5,19 @@ import {
   readStoredFile,
   saveUserBackgroundImage,
 } from "@/lib/storage/local";
+import { isOwnBackgroundKey } from "@/lib/storage/paths";
 
 export async function getBackgroundImageForUser(userId: string) {
   const prefs = await prisma.userPreferences.findUnique({
     where: { userId },
     select: { backgroundImageKey: true, backgroundMimeType: true },
   });
-  if (!prefs?.backgroundImageKey || !prefs.backgroundMimeType) return null;
+  if (
+    !prefs?.backgroundMimeType ||
+    !isOwnBackgroundKey(userId, prefs.backgroundImageKey)
+  ) {
+    return null;
+  }
   return prefs;
 }
 
@@ -42,8 +48,9 @@ export async function uploadBackgroundImage(file: File) {
 
   const saved = await saveUserBackgroundImage(userId, file);
 
-  if (prefs?.backgroundImageKey && prefs.backgroundImageKey !== saved.storageKey) {
-    await deleteStoredFile(prefs.backgroundImageKey).catch(() => undefined);
+  const oldKey = prefs?.backgroundImageKey;
+  if (isOwnBackgroundKey(userId, oldKey) && oldKey !== saved.storageKey) {
+    await deleteStoredFile(oldKey).catch(() => undefined);
   }
 
   await prisma.userPreferences.upsert({
@@ -67,8 +74,9 @@ export async function removeBackgroundImage() {
     select: { backgroundImageKey: true },
   });
 
-  if (prefs?.backgroundImageKey) {
-    await deleteStoredFile(prefs.backgroundImageKey).catch(() => undefined);
+  const oldKey = prefs?.backgroundImageKey;
+  if (isOwnBackgroundKey(userId, oldKey)) {
+    await deleteStoredFile(oldKey).catch(() => undefined);
   }
 
   await prisma.userPreferences.upsert({

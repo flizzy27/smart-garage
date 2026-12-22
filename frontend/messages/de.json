@@ -210,6 +210,8 @@
         "importBackup": "Backup importieren",
         "importing": "Importieren…",
         "imported": "Import abgeschlossen: {vehicles} Fahrzeuge, {records} Wartungseinträge, {documents} Dokumente.",
+        "importSkipped": "{count, plural, one {# Eintrag wurde} other {# Einträge wurden}} übersprungen, weil das Fahrzeug nicht in diesem Backup enthalten ist oder der Dateityp nicht erlaubt ist. Vorhandene Einträge an Fahrzeugen, die mit Ihnen geteilt sind, bleiben unverändert.",
+        "importMissingFiles": "{count, plural, one {# Datei fehlt} other {# Dateien fehlen}}: weder im Backup enthalten noch auf diesem Server vorhanden.",
         "errors": {
           "noFile": "Bitte eine Backup-Datei auswählen.",
           "invalidJson": "Die Datei ist kein gültiges JSON.",
