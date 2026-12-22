@@ -7,6 +7,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.13.1] - 2026-12-22
+
 ### Changed
 
 - **Single sign-on: linking an existing account needs a verified e-mail** — an

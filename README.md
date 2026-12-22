@@ -106,7 +106,7 @@ Full ops guide: **[docs/INSTALL.md](docs/INSTALL.md)**
 
 | Channel | Image tag | When updated |
 |---------|-----------|--------------|
-| **Stable (default)** | `ghcr.io/flizzy27/smart-garage:latest` | Version release tags only (`v0.13.0`, …) — CI must pass first |
+| **Stable (default)** | `ghcr.io/flizzy27/smart-garage:latest` | Version release tags only (`v0.13.1`, …) — CI must pass first |
 | **Development** | `ghcr.io/flizzy27/smart-garage:development` | Every push to `main` after CI passes |
 
 | Platform | Stable update | Dev preview |
@@ -116,7 +116,7 @@ Full ops guide: **[docs/INSTALL.md](docs/INSTALL.md)**
 
 **Promote to stable:** when a dev build is approved, tag a release (`git tag v0.10.1 && git push origin v0.10.1`). That publishes `:latest`.
 
-Pin a version: `ghcr.io/flizzy27/smart-garage:v0.13.0`
+Pin a version: `ghcr.io/flizzy27/smart-garage:v0.13.1`
 
 ## 💾 Backup
 
