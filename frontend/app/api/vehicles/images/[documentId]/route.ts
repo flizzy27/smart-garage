@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/api-auth";
 import { getDocumentForDownload } from "@/lib/services/documents";
 import { readStoredFile } from "@/lib/storage/local";
+import { ALLOWED_IMAGE_MIME_TYPES } from "@/lib/storage/paths";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,11 @@ export async function GET(_request: Request, context: RouteContext) {
   const { documentId } = await context.params;
   const document = await getDocumentForDownload(documentId, auth.userId);
 
-  if (!document || document.purpose !== "VEHICLE_IMAGE") {
+  if (
+    !document ||
+    document.purpose !== "VEHICLE_IMAGE" ||
+    !ALLOWED_IMAGE_MIME_TYPES.has(document.mimeType)
+  ) {
     return new NextResponse(null, { status: 404 });
   }
 
