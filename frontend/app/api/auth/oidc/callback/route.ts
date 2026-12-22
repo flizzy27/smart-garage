@@ -4,6 +4,7 @@ import {
   discoverOidc,
   exchangeCodeForClaims,
   getOidcConfig,
+  localPathOrNull,
   resolveRedirectUri,
   safeEquals,
 } from "@/lib/auth/oidc";
@@ -84,10 +85,7 @@ export async function GET(request: Request) {
 
     await setSessionCookie(token, true);
 
-    const destination =
-      nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
-        ? nextPath
-        : `/${locale}`;
+    const destination = localPathOrNull(nextPath) ?? `/${locale}`;
 
     return NextResponse.redirect(new URL(destination, request.url));
   } catch (error) {
