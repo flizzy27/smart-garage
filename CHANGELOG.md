@@ -7,7 +7,38 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+
+- **Single sign-on: linking an existing account needs a verified e-mail** — an
+  SSO login is now connected to an account with the same address only if your
+  provider sends `email_verified: true` and that account is not linked yet.
+  Otherwise the login page explains why and nothing changes. Accounts that are
+  already linked keep working. New SSO accounts without a verified address get
+  an internal `<username>@smart-garage.local` address. If your provider does not
+  send the claim, see `docs/OIDC.md`.
+- **Restoring a backup updates your vehicles instead of recreating them.**
+  Vehicle shares stay in place, and so do entries other people added to your
+  vehicles.
+- **Restore reports what it could not bring back** — the number of skipped
+  entries and missing files is shown after the import.
+- **Backups include more** — your background image and the entries of people you
+  share a vehicle with. Older backups can still be restored.
+
+### Fixed
+
+- Restoring a backup no longer fails after you have deleted a vehicle.
+- Restoring a backup on a new installation no longer fails because of catalog or
+  maintenance template references.
+- Large backups no longer time out during the import.
+- Documents up to `MAX_UPLOAD_SIZE_MB` (25 MB by default) and backups up to
+  500 MB can be uploaded; both used to stop at 10 MB. A reverse proxy in front
+  of Smart Garage may need a higher upload limit of its own.
+
+### Security
+
+- Hardened backup import, file handling and single sign-on. Updating is
+  recommended.
+- Updated Next.js to 16.5.3 and Zod to 4.6.7.
 
 ## [0.13.0] - 2026-08-07
 
