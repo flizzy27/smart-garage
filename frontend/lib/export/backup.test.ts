@@ -12,6 +12,21 @@ vi.mock("@/lib/auth/current-user", () => ({
   getCurrentUserId: async () => auth.userId,
 }));
 
+/** Runs once, while an import is writing its files. */
+const duringWrite = vi.hoisted(() => ({ run: null as null | (() => Promise<unknown>) }));
+vi.mock("@/lib/storage/local", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/storage/local")>();
+  return {
+    ...original,
+    restoreStoredFile: async (key: string, content: Buffer) => {
+      const run = duringWrite.run;
+      duringWrite.run = null;
+      await run?.();
+      await original.restoreStoredFile(key, content);
+    },
+  };
+});
+
 type Backup = Record<string, unknown> & Record<string, Array<Record<string, unknown>>>;
 
 const frontendDir = path.resolve(__dirname, "..", "..");
@@ -103,6 +118,7 @@ beforeEach(async () => {
   await prisma.vehicle.deleteMany();
   await prisma.maintenanceTemplate.deleteMany();
   await prisma.user.deleteMany();
+  duringWrite.run = null;
   const create = (username: string) =>
     prisma.user.create({
       data: { username, email: `${username}@example.test`, passwordHash: "x" },
@@ -290,6 +306,128 @@ describe("restoring a user's own backup", () => {
     }
     expect((await prisma.vehicle.findFirstOrThrow()).make).toBe("Changed");
     expect(storedFiles()).toEqual(["invoice.pdf"]);
+  });
+});
+
+describe("backups without file contents", () => {
+  it("keeps files that still exist and reports the missing ones", async () => {
+    const vehicle = await prisma.vehicle.create({ data: { ownerUserId: alice } });
+    const present = await addDocument(alice, vehicle.id, "present");
+    const lost = await addDocument(alice, vehicle.id, "lost");
+    await storage.deleteStoredFile(lost.storageKey);
+    const backup = await exportFor(alice);
+    for (const row of backup.documents) row.fileBase64 = null;
+
+    for (let run = 0; run < 2; run++) {
+      const summary = await importUserBackup(alice, backup);
+      expect(summary).toMatchObject({ documents: 2, skipped: 0, missingFiles: 1 });
+      const row = await prisma.document.findUniqueOrThrow({ where: { id: present.id } });
+      expect((await storage.readStoredFile(row.storageKey)).toString()).toBe("present");
+      expect(row.sizeBytes).toBe(BigInt("present".length));
+      expect(storedFiles()).toEqual(["present.pdf"]);
+    }
+  });
+
+  it("never picks up another user's file", async () => {
+    const vehicle = await prisma.vehicle.create({ data: { ownerUserId: bob } });
+    const document = await addDocument(bob, vehicle.id, "secret");
+    const backup = await exportFor(bob);
+    backup.documents[0].fileBase64 = null;
+
+    expect(await importUserBackup(alice, backup)).toMatchObject({ missingFiles: 1 });
+    const copy = await prisma.document.findFirstOrThrow({ where: { uploadedByUserId: alice } });
+    expect(copy.storageKey).not.toBe(document.storageKey);
+    expect(storedFiles()).toEqual(["secret.pdf"]);
+  });
+
+  it("reports a background image that is neither in the backup nor on disk", async () => {
+    const preferences = { backgroundImageKey: `users/${alice}/background.png` };
+    expect(await importUserBackup(alice, emptyBackup({ preferences }))).toMatchObject({
+      missingFiles: 1,
+    });
+
+    await storage.restoreStoredFile(preferences.backgroundImageKey, Buffer.from("png"));
+    await prisma.userPreferences.update({
+      where: { userId: alice },
+      data: { ...preferences, backgroundMimeType: "image/png" },
+    });
+    expect(await importUserBackup(alice, emptyBackup({ preferences }))).toMatchObject({
+      missingFiles: 0,
+    });
+    expect(storedFiles()).toEqual(["background.png"]);
+  });
+});
+
+describe("ids that get taken while the import is writing files", () => {
+  const bobsVehicle = () => prisma.vehicle.create({ data: { id: "bobs", ownerUserId: bob } });
+  const cases: Array<[string, () => Promise<unknown>]> = [
+    [
+      "vehicle",
+      () => prisma.vehicle.create({ data: { id: "v1", ownerUserId: bob, make: "Bob" } }),
+    ],
+    [
+      "schedule",
+      async () => {
+        await bobsVehicle();
+        await prisma.vehicleMaintenanceSchedule.create({ data: { id: "s1", vehicleId: "bobs" } });
+      },
+    ],
+    [
+      "maintenance record",
+      async () => {
+        await bobsVehicle();
+        await prisma.maintenanceRecord.create({
+          data: { id: "r1", vehicleId: "bobs", performedAt: DAY, createdByUserId: bob },
+        });
+      },
+    ],
+    [
+      "expense",
+      async () => {
+        await bobsVehicle();
+        await prisma.expense.create({ data: { id: "e1", ...expenseData(bob, "bobs", "x") } });
+      },
+    ],
+    [
+      "expense a co-user adds to the same vehicle",
+      () => prisma.expense.create({ data: { id: "e1", ...expenseData(bob, "v1", "x") } }),
+    ],
+    [
+      "custom field",
+      () => prisma.vehicleCustomField.create({ data: { id: "f1", userId: bob, label: "Bob" } }),
+    ],
+  ];
+
+  it.each(cases)("does not take over the other user's %s", async (name, create) => {
+    if (name !== "vehicle") {
+      await prisma.vehicle.create({ data: { id: "v1", ownerUserId: alice, make: "Before" } });
+    }
+    let expected: unknown;
+    duringWrite.run = async () => {
+      await create();
+      expected = await everything();
+    };
+    const everything = async () => ({
+      vehicles: await prisma.vehicle.findMany(),
+      schedules: await prisma.vehicleMaintenanceSchedule.findMany(),
+      records: await prisma.maintenanceRecord.findMany(),
+      expenses: await prisma.expense.findMany(),
+      fields: await prisma.vehicleCustomField.findMany(),
+    });
+
+    const backup = emptyBackup({
+      vehicles: [{ id: "v1", make: "Alice", maintenanceSchedules: [{ id: "s1" }] }],
+      maintenanceRecords: [{ id: "r1", vehicleId: "v1" }],
+      expenses: [{ id: "e1", vehicleId: "v1" }],
+      customFields: [{ id: "f1", label: "Alice" }],
+      documents: [{ id: "d1", vehicleId: "v1", mimeType: "image/png", fileBase64: HTML }],
+    });
+    await expect(importUserBackup(alice, backup)).rejects.toThrow("BACKUP_CONFLICT");
+    expect(await everything()).toEqual(expected);
+    expect(storedFiles()).toEqual([]);
+
+    // A second attempt sees the taken id and imports a copy next to it.
+    await expect(importUserBackup(alice, backup)).resolves.toMatchObject({ skipped: 0 });
   });
 });
 

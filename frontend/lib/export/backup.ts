@@ -325,7 +325,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
     prisma.odometerLog.findMany({ where: idsOf(odometerLogs), select: authored }),
     prisma.document.findMany({
       where: idsOf(documents),
-      select: { id: true, vehicleId: true, uploadedByUserId: true },
+      select: { id: true, vehicleId: true, uploadedByUserId: true, storageKey: true },
     }),
     prisma.note.findMany({ where: idsOf(notes), select: { id: true, ownerUserId: true } }),
     prisma.vehicleCustomField.findMany({
@@ -375,11 +375,9 @@ export async function importUserBackup(userId: string, backup: unknown) {
   const expenseIds = planIds(expenses, takenExpenses, onOwnVehicle);
   const fuelEntryIds = planIds(fuelEntries, takenFuelEntries, onOwnVehicle);
   const odometerLogIds = planIds(odometerLogs, takenOdometerLogs, onOwnVehicle);
-  const documentIds = planIds(
-    documents,
-    takenDocuments,
-    (row) => onOwnVehicle(row) || (row.vehicleId === null && row.uploadedByUserId === userId),
-  );
+  const isOwnDocument = (row: (typeof takenDocuments)[number]) =>
+    onOwnVehicle(row) || (row.vehicleId === null && row.uploadedByUserId === userId);
+  const documentIds = planIds(documents, takenDocuments, isOwnDocument);
   const noteIds = planIds(notes, takenNotes, (row) => row.ownerUserId === userId);
   const fieldIds = planIds(customFields, takenFields, (row) => row.userId === userId);
 
@@ -392,8 +390,27 @@ export async function importUserBackup(userId: string, backup: unknown) {
   // ── Write new files first, so a failure leaves the old state complete ─────
   const newFiles: Array<{ storageKey: string; content: Buffer }> = [];
   const documentFiles = new Map<JsonRecord, { storageKey: string; sizeBytes: bigint }>();
+  let missingFiles = 0;
+  const currentKeys = new Map(
+    takenDocuments
+      .filter((row) => isOwnDocument(row) && isDocumentKey(row.storageKey))
+      .map((row) => [row.id, row.storageKey]),
+  );
   for (const document of documents) {
     if (keptDocuments.has(String(document.id))) continue;
+    if (typeof document.fileBase64 !== "string") {
+      // The export could not read this file. Keep the one still on disk, if any.
+      const currentKey = currentKeys.get(String(document.id));
+      const current = currentKey && (await readStoredFile(currentKey).catch(() => null));
+      if (currentKey && current) {
+        documentFiles.set(document, {
+          storageKey: currentKey,
+          sizeBytes: BigInt(current.length),
+        });
+        continue;
+      }
+      missingFiles += 1;
+    }
     const folder = lookup(vehicleIds, document.vehicleId) ?? "unassigned";
     const storageKey = `vehicles/${folder}/documents/${randomUUID()}${extensionForMime(String(document.mimeType))}`;
     let sizeBytes = bigintOrZero(document.sizeBytes);
@@ -418,6 +435,12 @@ export async function importUserBackup(userId: string, backup: unknown) {
       background = { backgroundImageKey, backgroundMimeType };
     } else {
       skipped += 1;
+    }
+  } else if (preferences?.backgroundImageKey) {
+    // Without a file in the backup the current background stays as it is.
+    const current = await preferencesWithBackground(userId);
+    if (!current || !("backgroundFileBase64" in current) || current.backgroundFileBase64 === null) {
+      missingFiles += 1;
     }
   }
 
@@ -451,6 +474,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
     odometerLogs: odometerLogs.length,
     customFields: customFields.length,
     skipped,
+    missingFiles,
   };
 
   /** Runs in one transaction; returns the storage keys that are no longer used. */
@@ -466,11 +490,12 @@ export async function importUserBackup(userId: string, backup: unknown) {
         { vehicle: vehicleRemoved },
       ],
     };
+    const reusedKeys = new Set([...documentFiles.values()].map((file) => file.storageKey));
     const oldKeys = (
       await tx.document.findMany({ where: obsoleteDocuments, select: { storageKey: true } })
     )
       .map((document) => document.storageKey)
-      .filter(isDocumentKey);
+      .filter((key) => isDocumentKey(key) && !reusedKeys.has(key));
     const oldBackground = await tx.userPreferences.findUnique({
       where: { userId },
       select: { backgroundImageKey: true },
@@ -495,11 +520,38 @@ export async function importUserBackup(userId: string, backup: unknown) {
     await tx.maintenanceItem.deleteMany({ where: { record: ownEntry } });
     await tx.vehicleCustomFieldValue.deleteMany({ where: { field: { userId }, ...ownVehicle } });
 
-    // Rows updated in place below: drop only the ones the backup does not have.
+    // The ids were planned before the files were written. If another user's row
+    // has taken one since, the upserts below would overwrite it, so give up.
     const id = { id: true } as const;
+    const planned = (ids: Map<string, string>) => ({ id: { in: [...ids.values()] } });
+    const conflicts = [
+      ...(await tx.vehicle.findMany({
+        where: { ...planned(vehicleIds), ownerUserId: { not: userId } },
+        select: id,
+      })),
+      ...(await tx.vehicleMaintenanceSchedule.findMany({
+        where: { ...planned(scheduleIds), NOT: ownVehicle },
+        select: id,
+      })),
+      ...(await tx.maintenanceRecord.findMany({
+        where: { ...planned(recordIds), NOT: ownEntry },
+        select: id,
+      })).filter((row) => !keptRecords.has(row.id)),
+      ...(await tx.expense.findMany({
+        where: { ...planned(expenseIds), NOT: ownEntry },
+        select: id,
+      })).filter((row) => !keptExpenses.has(row.id)),
+      ...(await tx.vehicleCustomField.findMany({
+        where: { ...planned(fieldIds), userId: { not: userId } },
+        select: id,
+      })),
+    ];
+    if (conflicts.length > 0) throw new Error("BACKUP_CONFLICT");
+
+    // Rows updated in place below: drop only the ones the backup does not have.
     const notIn = (ids: Map<string, string>) => {
-      const planned = new Set(ids.values());
-      return (row: { id: string }) => !planned.has(row.id);
+      const wanted = new Set(ids.values());
+      return (row: { id: string }) => !wanted.has(row.id);
     };
     const oldExpenses = await tx.expense.findMany({ where: ownEntry, select: id });
     for (const row of oldExpenses.filter(notIn(expenseIds))) {

@@ -48,6 +48,11 @@ export function ExportSettings() {
             {state.summary?.skipped ? (
               <p className="mt-1">{t("importSkipped", { count: state.summary.skipped })}</p>
             ) : null}
+            {state.summary?.missingFiles ? (
+              <p className="mt-1">
+                {t("importMissingFiles", { count: state.summary.missingFiles })}
+              </p>
+            ) : null}
           </Alert>
         ) : null}
 
