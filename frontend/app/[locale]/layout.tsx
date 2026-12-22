@@ -13,7 +13,7 @@ import { ShellGate } from "@/components/layout/ShellGate";
 import { AuthSessionProvider } from "@/providers/AuthSessionProvider";
 import { InstallPromptProvider } from "@/providers/InstallPromptProvider";
 import { ServiceWorkerRegister } from "@/providers/ServiceWorkerRegister";
-import { getCurrentUser } from "@/lib/auth/current-user";
+import { getUserOrLogin } from "@/lib/auth/page-guard";
 import { findAppearanceForUser } from "@/lib/repositories/preferences";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +64,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   setRequestLocale(locale);
   const messages = await getMessages();
-  const user = await getCurrentUser().catch(() => null);
+  const user = await getUserOrLogin(locale);
   const initialSettings =
     user != null
       ? await (await import("@/lib/repositories/preferences"))

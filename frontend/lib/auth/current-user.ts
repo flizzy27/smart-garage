@@ -63,7 +63,9 @@ export async function getCurrentUserId(): Promise<string> {
   const user = await getCurrentUser();
   if (!user) {
     logSessionIssue("rejected request: no valid session (UNAUTHORIZED)");
-    throw new Error("UNAUTHORIZED");
+    // Next.js hides the message of server errors from the browser in production,
+    // but passes an existing digest on. `app/[locale]/error.tsx` relies on it.
+    throw Object.assign(new Error("UNAUTHORIZED"), { digest: "UNAUTHORIZED" });
   }
   return user.id;
 }

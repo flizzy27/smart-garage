@@ -22,3 +22,6 @@ export function isWellFormedSessionToken(
 ): value is string {
   return typeof value === "string" && SESSION_TOKEN_PATTERN.test(value);
 }
+
+/** Set by `proxy.ts` on requests for pages that need a login; layouts cannot see the path. */
+export const PROTECTED_PAGE_HEADER = "x-sg-protected-page";
