@@ -2,7 +2,7 @@ import { setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getOidcConfig } from "@/lib/auth/oidc";
+import { getOidcConfig, localPathOrNull } from "@/lib/auth/oidc";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +31,8 @@ export default async function LoginPage({ params, searchParams }: Props) {
   // secret, which stay in the server-side environment.
   const oidcConfig = getOidcConfig();
   const startParams = new URLSearchParams({ locale });
-  if (from && from.startsWith("/") && !from.startsWith("//")) {
-    startParams.set("next", from);
-  }
+  const next = localPathOrNull(from);
+  if (next) startParams.set("next", next);
 
   return (
     <LoginForm

@@ -35,7 +35,7 @@ beforeEach(async () => {
 
 const EMAIL = "alex@example.com";
 
-function createLocalUser(data: { oidcSubject?: string; isActive?: boolean } = {}) {
+function createLocalUser(data: { oidcSubject?: string; oidcIssuer?: string; isActive?: boolean } = {}) {
   return prisma.user.create({
     data: { username: "alex", email: EMAIL, passwordHash: "salt:hash", ...data },
   });
@@ -99,6 +99,15 @@ describe("loginWithOidcClaims", () => {
     expect(
       (await signIn({ sub: "sub-1", email: "new@example.com", email_verified: false }, false)).id,
     ).toBe(local.id);
+  });
+
+  it("keeps the link when the provider moves to another issuer URL", async () => {
+    const local = await createLocalUser({ oidcSubject: "sub-1", oidcIssuer: "https://old.example.com" });
+
+    const user = await signIn({ sub: "sub-1" }, false);
+
+    expect(user.id).toBe(local.id);
+    expect(user.oidcIssuer).toBe("https://id.example.com");
   });
 
   it("keeps a disabled account locked out", async () => {

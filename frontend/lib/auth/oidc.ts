@@ -284,6 +284,16 @@ export function resolveRedirectUri(
   return `${proto}://${host}/api/auth/oidc/callback`;
 }
 
+/**
+ * Returns `path` if it stays on this site, otherwise null. Resolved the way the
+ * browser does it: `/\evil.example` starts with one slash but leaves the site.
+ */
+export function localPathOrNull(path: string | null | undefined): string | null {
+  const base = "http://site.invalid";
+  if (!path?.startsWith("/") || !URL.canParse(path, base)) return null;
+  return new URL(path, base).origin === base ? path : null;
+}
+
 /** Derives a valid local username from OIDC claims. */
 export function usernameFromClaims(claims: OidcClaims): string {
   const candidate =
