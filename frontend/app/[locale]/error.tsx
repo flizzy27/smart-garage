@@ -9,11 +9,10 @@ import { recoverFromInvalidSession } from "@/lib/actions/auth";
 /**
  * Segment-level error boundary for everything under `/[locale]`.
  *
- * This is the safety net for the "cookie/session crash" bug: if a page ever
- * throws because a session cookie is stale, orphaned (DB reset/restore), or
- * belongs to a deactivated user, `getCurrentUserId()`/`requireAdmin()` throw
- * `UNAUTHORIZED`/`FORBIDDEN` instead of returning a user. Without this
- * boundary, Next.js shows its generic "This page couldn't load" error.
+ * A full page load with an ended session is redirected by the root layout
+ * (`getUserOrLogin`). Layouts do not run again when someone clicks a link
+ * inside the app, so there `getCurrentUserId()` throws and we end up here. It
+ * is recognised by its digest: production replaces the message.
  *
  * Instead we: clear the stale cookie via a Server Action (only Server
  * Actions/Route Handlers may mutate cookies), then redirect to login with a
@@ -22,8 +21,6 @@ import { recoverFromInvalidSession } from "@/lib/actions/auth";
  * Any other unexpected error gets a friendly "try again" card instead of the
  * raw framework error page.
  */
-const AUTH_ERROR_MESSAGES = new Set(["UNAUTHORIZED", "FORBIDDEN"]);
-
 export default function LocaleError({
   error,
   reset,
@@ -36,7 +33,7 @@ export default function LocaleError({
   const params = useParams<{ locale?: string | string[] }>();
   const localeParam = params?.locale;
   const locale = typeof localeParam === "string" ? localeParam : "en";
-  const isAuthError = AUTH_ERROR_MESSAGES.has(error.message);
+  const isAuthError = error.digest === "UNAUTHORIZED";
   const [recoveryFailed, setRecoveryFailed] = useState(false);
 
   useEffect(() => {

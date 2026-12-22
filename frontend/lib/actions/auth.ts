@@ -9,8 +9,11 @@ import {
   registerUser,
   setUserActive,
   createUserByAdmin,
+  changePassword,
+  signOutOtherSessions,
 } from "@/lib/services/auth";
 import { requireAdmin } from "@/lib/auth/current-user";
+import { TooManyAttemptsError } from "@/lib/auth/login-throttle";
 import {
   clearSessionCookie,
   deleteSession,
@@ -20,10 +23,22 @@ import {
 export type AuthActionResult = {
   ok: boolean;
   error?: string;
+  /** Seconds to wait, only with `tooManyAttempts`. */
+  retryAfter?: number;
 };
+
+function authFailure(error: unknown): AuthActionResult {
+  if (error instanceof TooManyAttemptsError) {
+    return { ok: false, error: "tooManyAttempts", retryAfter: error.retryAfterSeconds };
+  }
+  return { ok: false, error: mapAuthError(error) };
+}
 
 function mapAuthError(error: unknown): string {
   if (error instanceof Error) {
+    if (error.message === "PASSWORD_MISMATCH") return "passwordMismatch";
+    if (error.message === "LAST_ADMIN") return "lastAdmin";
+    if (error.message === "UNAUTHORIZED") return "sessionExpired";
     if (error.message === "INVALID_USERNAME") return "invalidUsername";
     if (error.message === "PASSWORD_TOO_SHORT") return "passwordTooShort";
     if (error.message === "USERNAME_TAKEN") return "usernameTaken";
@@ -48,7 +63,7 @@ export async function loginAction(
     if (error instanceof Error && error.message === "NEXT_REDIRECT") {
       throw error;
     }
-    return { ok: false, error: mapAuthError(error) };
+    return authFailure(error);
   }
 }
 
@@ -106,9 +121,39 @@ export async function toggleUserActiveAction(
     const userId = String(formData.get("userId") ?? "");
     const isActive = formData.get("isActive") === "true";
     await setUserActive(userId, isActive);
+    revalidatePath("/admin");
     return { ok: true };
-  } catch {
-    return { ok: false, error: "failed" };
+  } catch (error) {
+    return authFailure(error);
+  }
+}
+
+export async function changePasswordAction(
+  _prev: AuthActionResult | null,
+  formData: FormData,
+): Promise<AuthActionResult> {
+  try {
+    await changePassword({
+      currentPassword: String(formData.get("currentPassword") ?? ""),
+      newPassword: String(formData.get("newPassword") ?? ""),
+      repeatPassword: String(formData.get("repeatPassword") ?? ""),
+    });
+    revalidatePath("/settings/account");
+    return { ok: true };
+  } catch (error) {
+    return authFailure(error);
+  }
+}
+
+export async function signOutOtherSessionsAction(
+  _prev: AuthActionResult | null,
+): Promise<AuthActionResult> {
+  try {
+    await signOutOtherSessions();
+    revalidatePath("/settings/account");
+    return { ok: true };
+  } catch (error) {
+    return authFailure(error);
   }
 }
 

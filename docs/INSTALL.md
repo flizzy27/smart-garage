@@ -72,6 +72,19 @@ stale/incompatible session cookie is cleared and you're redirected to the
 login page with a "session expired" notice — no manual cookie deletion
 should ever be required. See [`CHANGELOG.md`](../CHANGELOG.md) for details.
 
+### Passwords and sessions
+
+Everyone can change their password and sign out their other devices under
+**Settings → Account**. After five wrong passwords for a username, the next
+attempt has to wait (10 seconds at first, 60 at most). The counter lives in
+memory, so restarting the container clears it. An account is never locked
+permanently.
+
+While someone keeps guessing passwords for a username, signing in to it from a
+new browser can be delayed for as long as the attack lasts. Browsers that have
+signed in to that account since its last password change, and sessions that are
+already open, are not affected.
+
 ## Installing as an app (PWA)
 
 Smart Garage can be added to the home screen / installed as a standalone app

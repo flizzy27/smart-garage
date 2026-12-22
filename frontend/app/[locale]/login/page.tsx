@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ sessionExpired?: string; error?: string; from?: string }>;
+  searchParams: Promise<{ sessionExpired?: string; error?: string; from?: string | string[] }>;
 };
 
 export default async function LoginPage({ params, searchParams }: Props) {

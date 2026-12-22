@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
 
@@ -71,9 +72,10 @@ export function sessionExpiresAt(remember: boolean): Date {
 export async function createSession(
   userId: string,
   remember: boolean,
+  db: Prisma.TransactionClient = prisma,
 ): Promise<string> {
   const token = randomBytes(32).toString("hex");
-  await prisma.session.create({
+  await db.session.create({
     data: {
       userId,
       token,
@@ -81,6 +83,11 @@ export async function createSession(
     },
   });
   return token;
+}
+
+/** Whether a stored session was created with "remember me": only those outlive a day. */
+export function isRememberedSession(session: { createdAt: Date; expiresAt: Date }): boolean {
+  return session.expiresAt > addDays(session.createdAt, 1);
 }
 
 export async function deleteSession(token: string) {

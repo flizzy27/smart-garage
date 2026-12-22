@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { FuelPriceSettings } from "@/components/settings/FuelPriceSettings";
-import { getCurrentUser } from "@/lib/auth/current-user";
+import { getCurrentUser, getCurrentUserId } from "@/lib/auth/current-user";
 import {
   getFuelPriceConfig,
   maskApiKey,
@@ -15,6 +15,7 @@ type Props = { params: Promise<{ locale: string }> };
 export default async function FuelPriceSettingsPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  await getCurrentUserId();
   const t = await getTranslations("pages.settings.fuelPrices");
 
   const [user, config] = await Promise.all([

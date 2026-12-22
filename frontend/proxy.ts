@@ -1,7 +1,11 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./lib/i18n/routing";
-import { isWellFormedSessionToken, SESSION_COOKIE } from "./lib/auth/session-token";
+import {
+  isWellFormedSessionToken,
+  PROTECTED_PAGE_HEADER,
+  SESSION_COOKIE,
+} from "./lib/auth/session-token";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -71,9 +75,11 @@ export default function proxy(request: NextRequest) {
     return cleanupCookies(NextResponse.redirect(loginUrl));
   }
 
-  if (localeFree === "/register" && hasValidLookingSession) {
-    return cleanupCookies(NextResponse.redirect(new URL(`/${locale}`, request.url)));
-  }
+  // Signed-in visitors of /login and /register are sent on by the pages, which
+  // can check the session. Doing it here by the cookie's shape would keep people
+  // with an ended session away from the registration.
+  if (isPublic) request.headers.delete(PROTECTED_PAGE_HEADER);
+  else request.headers.set(PROTECTED_PAGE_HEADER, "1");
 
   return cleanupCookies(intlMiddleware(request));
 }

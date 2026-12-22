@@ -46,7 +46,7 @@ export function LoginForm({
       {shownError ? (
         <Alert variant="error">
           {t.has(`errors.${shownError}` as never)
-            ? t(`errors.${shownError}` as never)
+            ? t(`errors.${shownError}` as never, { seconds: state?.retryAfter ?? 0 } as never)
             : t("errors.failed")}
         </Alert>
       ) : null}

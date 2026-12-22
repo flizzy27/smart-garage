@@ -7,7 +7,34 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- **Change your password** — new page under Settings → Account. All other
+  devices are signed out, the current one stays signed in.
+- **Sign out other devices** — the same page shows how many other sessions are
+  active and ends them with one click.
+
+### Changed
+
+- **Password guessing is slowed down** — after five wrong passwords for a
+  username you have to wait, 10 seconds at first and 60 at most. Accounts are
+  never locked for good, and single sign-on is not affected. Browsers you have
+  signed in with before count separately, so someone else guessing your password
+  does not keep them out.
+- **Deactivating a user signs them out immediately**, and reactivating the
+  account does not bring old sessions back.
+
+### Fixed
+
+- The last active administrator can no longer be deactivated.
+- An ended session leads to the login page instead of an error page.
+- A login link with a repeated `from` parameter no longer shows an error page.
+
+### Security
+
+- **Single sign-on:** the page you return to after signing in is now always on
+  your own Smart Garage. A crafted login link could previously send you to
+  another website.
 
 ## [0.13.1] - 2026-12-22
 
