@@ -1,13 +1,14 @@
 /**
  * Verifies the issue #9 fix against the real bundled catalog without touching a
- * database: expands every model the same way the importers do (old vs new rule)
- * and reports how many production years the old rule silently dropped.
+ * database: runs the importers' own year expansion (lib/catalog/model-years.ts)
+ * on every model and compares it with an independent statement of the rule.
  *
- * Usage: node scripts/verify-catalog-years.mjs [Make Model ...]
+ * Usage: npm run verify:catalog -- [Make Model ...]
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { selectableYears } from "../lib/catalog/model-years.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const catalogPath = path.join(__dirname, "..", "prisma", "seed", "catalog.generated.json");
@@ -56,11 +57,11 @@ function oldYears(model) {
 }
 
 /**
- * Post-fix behaviour: base years the configs don't cover are emitted as
+ * Expected behaviour: base years the configs don't cover are emitted as
  * Standard/Base — but only when the model states its years explicitly, so the
  * 1990..today fallback never invents history for a trim-only entry.
  */
-function newYears(model) {
+function expectedYears(model) {
   const configs = model.configs ?? [];
   if (configs.length === 0) return modelProductionYears(model);
 
@@ -83,13 +84,14 @@ let modelsImproved = 0;
 let yearsRecovered = 0;
 let totalModels = 0;
 let regressions = 0;
+const mismatches = [];
 const samples = [];
 
 for (const make of catalog) {
   for (const model of make.models) {
     totalModels++;
     const before = oldYears(model);
-    const after = newYears(model);
+    const after = selectableYears(model, currentYear);
     const gained = after.filter((year) => !before.includes(year));
     const lost = before.filter((year) => !after.includes(year));
 
@@ -100,6 +102,7 @@ for (const make of catalog) {
     }
 
     const label = `${make.name} ${model.name}`;
+    if (after.join() !== expectedYears(model).join()) mismatches.push(label);
     if (filters.length > 0 && filters.some((f) => label.toLowerCase().includes(f))) {
       samples.push({ label, before, after, gained });
     }
@@ -120,6 +123,12 @@ console.log(`Models losing years:     ${regressions}`);
 
 if (regressions > 0) {
   console.error("\nFAIL: the new rule must never remove a year that was available before.");
+  process.exit(1);
+}
+if (mismatches.length > 0) {
+  console.error(
+    `\nFAIL: ${mismatches.length} models differ from the expected years, e.g. ${mismatches.slice(0, 5).join("; ")}`,
+  );
   process.exit(1);
 }
 console.log("\nOK: strictly additive — no model lost a selectable year.");
