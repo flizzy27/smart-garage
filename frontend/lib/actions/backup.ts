@@ -15,6 +15,7 @@ export type ImportBackupActionResult = {
     documents: number;
     notes: number;
     wishlistItems: number;
+    skipped: number;
   };
 };
 

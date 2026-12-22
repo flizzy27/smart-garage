@@ -210,6 +210,7 @@
         "importBackup": "Import backup",
         "importing": "Importing…",
         "imported": "Import complete: {vehicles} vehicles, {records} maintenance records, {documents} documents.",
+        "importSkipped": "{count, plural, one {# entry was} other {# entries were}} skipped because the vehicle is not part of this backup or the file type is not allowed. Existing entries on vehicles shared with you stay unchanged.",
         "errors": {
           "noFile": "Please choose a backup file.",
           "invalidJson": "The file is not valid JSON.",

@@ -16,7 +16,7 @@ export type SavedFile = {
   sizeBytes: bigint;
 };
 
-function extensionForMime(mimeType: string): string {
+export function extensionForMime(mimeType: string): string {
   switch (mimeType) {
     case "image/jpeg":
       return ".jpg";

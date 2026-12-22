@@ -1,11 +1,18 @@
-import type { Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { APP_VERSION } from "@/lib/app-version";
 import {
   deleteStoredFile,
+  extensionForMime,
   readStoredFile,
   restoreStoredFile,
 } from "@/lib/storage/local";
+import {
+  ALLOWED_DOCUMENT_MIME_TYPES,
+  ALLOWED_IMAGE_MIME_TYPES,
+} from "@/lib/storage/paths";
+import { vehicleAccessWhere } from "@/lib/vehicles/access";
 
 const BACKUP_FORMAT = "smart-garage-user-backup";
 /**
@@ -63,11 +70,56 @@ function jsonOrUndefined(value: unknown): Prisma.InputJsonValue | undefined {
   return value == null ? undefined : (value as Prisma.InputJsonValue);
 }
 
+function rowsOf(value: unknown): JsonRecord[] {
+  return Array.isArray(value)
+    ? value.filter((row) => row !== null && typeof row === "object")
+    : [];
+}
+
+const SAFE_ID = /^[\w-]{1,64}$/;
+
+/**
+ * Maps the ids in a backup to the ids to write. An id is kept when it is free
+ * or `reusable` (the user's own row); if another user's row has it, the import
+ * gets a fresh one, so a backup can never address data it does not own.
+ */
+function planIds<T extends { id: string }>(
+  rows: JsonRecord[],
+  existing: T[],
+  reusable: (row: T) => boolean,
+): Map<string, string> {
+  const taken = new Set(existing.filter((row) => !reusable(row)).map((row) => row.id));
+  return new Map(
+    rows.map((row) => {
+      const id = String(row.id);
+      return [id, row.id != null && SAFE_ID.test(id) && !taken.has(id) ? id : randomUUID()];
+    }),
+  );
+}
+
+function idsOf(rows: JsonRecord[]) {
+  return { id: { in: rows.map((row) => String(row.id)) } };
+}
+
+/**
+ * Storage keys this app writes for documents and for a user's own background.
+ * Older versions imported keys unchecked, so rows may still name other files.
+ */
+function isDocumentKey(key: string): boolean {
+  return /^vehicles\/[\w-]+\/(documents\/)?[\w-]+(\.\w+)?$/.test(key);
+}
+
+function isOwnBackgroundKey(userId: string, key: string | null | undefined): key is string {
+  const prefix = `users/${userId}/`;
+  return Boolean(key?.startsWith(prefix) && /^[\w-]+\.\w+$/.test(key.slice(prefix.length)));
+}
+
 async function documentWithFile(document: {
   storageKey: string;
   [key: string]: unknown;
 }) {
   try {
+    if (!isDocumentKey(document.storageKey)) throw new Error("INVALID_STORAGE_KEY");
     const file = await readStoredFile(document.storageKey);
     return {
       ...document,
@@ -82,7 +134,21 @@ async function documentWithFile(document: {
   }
 }
 
+async function preferencesWithBackground(userId: string) {
+  const preferences = await prisma.userPreferences.findUnique({ where: { userId } });
+  if (!isOwnBackgroundKey(userId, preferences?.backgroundImageKey)) return preferences;
+  const file = await readStoredFile(preferences!.backgroundImageKey!).catch(() => null);
+  return { ...preferences, backgroundFileBase64: file?.toString("base64") ?? null };
+}
+
 export async function buildUserExport(userId: string) {
+  // Everything on the user's own vehicles, including what people they share
+  // with added, plus their own entries on vehicles shared with them.
+  const vehicleRows = {
+    vehicle: { deletedAt: null },
+    OR: [{ createdByUserId: userId }, { vehicle: { ownerUserId: userId } }],
+  };
+
   const [
     user,
     preferences,
@@ -102,7 +168,7 @@ export async function buildUserExport(userId: string) {
       where: { id: userId },
       select: { username: true, email: true, displayName: true },
     }),
-    prisma.userPreferences.findUnique({ where: { userId } }),
+    preferencesWithBackground(userId),
     prisma.userNotificationSettings.findUnique({ where: { userId } }),
     prisma.vehicle.findMany({
       where: { ownerUserId: userId, deletedAt: null },
@@ -110,21 +176,28 @@ export async function buildUserExport(userId: string) {
         factorySpecs: true,
         currentSpecs: true,
         modifications: true,
-        maintenanceSchedules: { include: { itemDefaults: true } },
+        maintenanceSchedules: {
+          // Template ids differ per installation, the slug does not.
+          include: { itemDefaults: true, template: { select: { slug: true } } },
+        },
         inspections: true,
         insurancePolicies: true,
       },
     }),
     prisma.maintenanceRecord.findMany({
-      where: { createdByUserId: userId },
+      where: vehicleRows,
       include: { items: true },
     }),
-    prisma.expense.findMany({ where: { createdByUserId: userId } }),
-    prisma.fuelEntry.findMany({ where: { createdByUserId: userId } }),
+    prisma.expense.findMany({ where: vehicleRows }),
+    prisma.fuelEntry.findMany({ where: vehicleRows }),
     prisma.document.findMany({
       where: {
         deletedAt: null,
-        OR: [{ uploadedByUserId: userId }, { vehicle: { ownerUserId: userId } }],
+        OR: [
+          { uploadedByUserId: userId, vehicleId: null },
+          { uploadedByUserId: userId, vehicle: { deletedAt: null } },
+          { vehicle: { ownerUserId: userId, deletedAt: null } },
+        ],
       },
     }),
     prisma.noteTag.findMany({ where: { ownerUserId: userId } }),
@@ -135,10 +208,12 @@ export async function buildUserExport(userId: string) {
     prisma.wishlistItem.findMany({ where: { userId } }),
     // Restoring deletes the user's vehicles, which cascades to these two.
     // They must be in the file or a restore would silently drop them.
-    prisma.odometerLog.findMany({ where: { vehicle: { ownerUserId: userId } } }),
+    prisma.odometerLog.findMany({
+      where: { vehicle: { ownerUserId: userId, deletedAt: null } },
+    }),
     prisma.vehicleCustomField.findMany({
       where: { userId },
-      include: { values: true },
+      include: { values: { where: { vehicle: { deletedAt: null } } } },
     }),
   ]);
 
@@ -169,6 +244,16 @@ export async function buildUserExport(userId: string) {
   });
 }
 
+/**
+ * Restores a backup into the user's account.
+ *
+ * The file is untrusted input: ids and references are resolved only through
+ * `planIds`, storage keys are always generated here, and rows for vehicles the
+ * file does not contain are skipped and counted.
+ *
+ * Vehicles, schedules, records, expenses and custom fields are updated in place
+ * rather than deleted, because other users' shares and entries hang off them.
+ */
 export async function importUserBackup(userId: string, backup: unknown) {
   if (!backup || typeof backup !== "object") {
     throw new Error("INVALID_BACKUP");
@@ -183,52 +268,270 @@ export async function importUserBackup(userId: string, backup: unknown) {
     throw new Error("UNSUPPORTED_BACKUP");
   }
 
-  const vehicles = Array.isArray(data.vehicles) ? (data.vehicles as JsonRecord[]) : [];
-  const maintenanceRecords = Array.isArray(data.maintenanceRecords)
-    ? (data.maintenanceRecords as JsonRecord[])
-    : [];
-  const expenses = Array.isArray(data.expenses) ? (data.expenses as JsonRecord[]) : [];
-  const fuelEntries = Array.isArray(data.fuelEntries)
-    ? (data.fuelEntries as JsonRecord[])
-    : [];
-  const documents = Array.isArray(data.documents) ? (data.documents as JsonRecord[]) : [];
-  const noteTags = Array.isArray(data.noteTags) ? (data.noteTags as JsonRecord[]) : [];
-  const notes = Array.isArray(data.notes) ? (data.notes as JsonRecord[]) : [];
-  const wishlistItems = Array.isArray(data.wishlistItems)
-    ? (data.wishlistItems as JsonRecord[])
-    : [];
-  // Absent in v2 backups — an empty list is the correct restore result there.
-  const odometerLogs = Array.isArray(data.odometerLogs)
-    ? (data.odometerLogs as JsonRecord[])
-    : [];
-  const customFields = Array.isArray(data.customFields)
-    ? (data.customFields as JsonRecord[])
-    : [];
+  const vehicles = rowsOf(data.vehicles);
+  // odometerLogs and customFields are absent in v2 backups — an empty list is
+  // the correct restore result there.
+  const customFields = rowsOf(data.customFields);
+  const noteTags = rowsOf(data.noteTags);
+  const notes = rowsOf(data.notes);
+  const wishlistItems = rowsOf(data.wishlistItems);
 
-  const oldDocuments = await prisma.document.findMany({
-    where: {
-      OR: [{ uploadedByUserId: userId }, { vehicle: { ownerUserId: userId } }],
-    },
-    select: { storageKey: true },
-  });
+  let skipped = 0;
+  const vehicleInFile = new Set(vehicles.map((vehicle) => String(vehicle.id)));
+  function onKnownVehicle(value: unknown, optional = false): JsonRecord[] {
+    const rows = rowsOf(value);
+    const known = rows.filter((row) =>
+      row.vehicleId == null ? optional : vehicleInFile.has(String(row.vehicleId)),
+    );
+    skipped += rows.length - known.length;
+    return known;
+  }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.document.deleteMany({
-      where: {
-        OR: [{ uploadedByUserId: userId }, { vehicle: { ownerUserId: userId } }],
-      },
+  const maintenanceRecords = onKnownVehicle(data.maintenanceRecords);
+  const expenses = onKnownVehicle(data.expenses);
+  const fuelEntries = onKnownVehicle(data.fuelEntries);
+  const odometerLogs = onKnownVehicle(data.odometerLogs);
+  const fieldValues = new Map(
+    customFields.map((field) => [field, onKnownVehicle(field.values)]),
+  );
+  const documentsOnVehicles = onKnownVehicle(data.documents, true);
+  const documents = documentsOnVehicles.filter((document) =>
+    (document.purpose === "VEHICLE_IMAGE"
+      ? ALLOWED_IMAGE_MIME_TYPES
+      : ALLOWED_DOCUMENT_MIME_TYPES
+    ).has(String(document.mimeType)),
+  );
+  skipped += documentsOnVehicles.length - documents.length;
+
+  // ── Resolve ids and references ────────────────────────────────────────────
+  const schedules = vehicles.flatMap((vehicle) => rowsOf(vehicle.maintenanceSchedules));
+  const authored = { id: true, vehicleId: true, createdByUserId: true } as const;
+  const [
+    ownVehicles,
+    takenVehicles,
+    takenSchedules,
+    takenRecords,
+    takenExpenses,
+    takenFuelEntries,
+    takenOdometerLogs,
+    takenDocuments,
+    takenNotes,
+    takenFields,
+    templates,
+    modelYears,
+    manufacturers,
+  ] = await Promise.all([
+    prisma.vehicle.findMany({ where: { ownerUserId: userId }, select: { id: true } }),
+    prisma.vehicle.findMany({
+      where: idsOf(vehicles),
+      select: { id: true, ownerUserId: true },
+    }),
+    prisma.vehicleMaintenanceSchedule.findMany({
+      where: idsOf(schedules),
+      select: { id: true, vehicleId: true },
+    }),
+    prisma.maintenanceRecord.findMany({ where: idsOf(maintenanceRecords), select: authored }),
+    prisma.expense.findMany({ where: idsOf(expenses), select: authored }),
+    prisma.fuelEntry.findMany({ where: idsOf(fuelEntries), select: authored }),
+    prisma.odometerLog.findMany({ where: idsOf(odometerLogs), select: authored }),
+    prisma.document.findMany({
+      where: idsOf(documents),
+      select: { id: true, vehicleId: true, uploadedByUserId: true },
+    }),
+    prisma.note.findMany({ where: idsOf(notes), select: { id: true, ownerUserId: true } }),
+    prisma.vehicleCustomField.findMany({
+      where: idsOf(customFields),
+      select: { id: true, userId: true },
+    }),
+    prisma.maintenanceTemplate.findMany({ select: { id: true, slug: true } }),
+    prisma.catalogModelYear.findMany({
+      where: { id: { in: vehicles.map((vehicle) => String(vehicle.catalogModelYearId)) } },
+      select: { id: true },
+    }),
+    prisma.catalogManufacturer.findMany({
+      where: { id: { in: vehicles.map((vehicle) => String(vehicle.manufacturerId)) } },
+      select: { id: true },
+    }),
+  ]);
+
+  const vehicleIds = planIds(vehicles, takenVehicles, (row) => row.ownerUserId === userId);
+  const restoredVehicleIds = new Set(vehicleIds.values());
+  const ownVehicleIds = new Set(ownVehicles.map((vehicle) => vehicle.id));
+  const isOwnVehicle = (id: string | null) => id !== null && ownVehicleIds.has(id);
+  /** Added by someone else to a vehicle that stays: left exactly as it is. */
+  const keptIds = (rows: Array<{ id: string; vehicleId: string | null; authorId: string }>) =>
+    new Set(
+      rows
+        .filter(
+          (row) =>
+            row.authorId !== userId &&
+            isOwnVehicle(row.vehicleId) &&
+            restoredVehicleIds.has(row.vehicleId!),
+        )
+        .map((row) => row.id),
+    );
+  const byCreator = <T extends { createdByUserId: string }>(rows: T[]) =>
+    rows.map((row) => ({ ...row, authorId: row.createdByUserId }));
+  const keptRecords = keptIds(byCreator(takenRecords));
+  const keptExpenses = keptIds(byCreator(takenExpenses));
+  const keptFuelEntries = keptIds(byCreator(takenFuelEntries));
+  const keptOdometerLogs = keptIds(byCreator(takenOdometerLogs));
+  const keptDocuments = keptIds(
+    takenDocuments.map((row) => ({ ...row, authorId: row.uploadedByUserId })),
+  );
+
+  const onOwnVehicle = (row: { vehicleId: string | null }) => isOwnVehicle(row.vehicleId);
+  const scheduleIds = planIds(schedules, takenSchedules, onOwnVehicle);
+  const recordIds = planIds(maintenanceRecords, takenRecords, onOwnVehicle);
+  const expenseIds = planIds(expenses, takenExpenses, onOwnVehicle);
+  const fuelEntryIds = planIds(fuelEntries, takenFuelEntries, onOwnVehicle);
+  const odometerLogIds = planIds(odometerLogs, takenOdometerLogs, onOwnVehicle);
+  const documentIds = planIds(
+    documents,
+    takenDocuments,
+    (row) => onOwnVehicle(row) || (row.vehicleId === null && row.uploadedByUserId === userId),
+  );
+  const noteIds = planIds(notes, takenNotes, (row) => row.ownerUserId === userId);
+  const fieldIds = planIds(customFields, takenFields, (row) => row.userId === userId);
+
+  const lookup = (ids: Map<string, string>, value: unknown) => ids.get(String(value)) ?? null;
+  const templateIds = new Map(templates.map((template) => [template.id, template.id]));
+  const templateIdsBySlug = new Map(templates.map((template) => [template.slug, template.id]));
+  const modelYearIds = new Map(modelYears.map((row) => [row.id, row.id]));
+  const manufacturerIds = new Map(manufacturers.map((row) => [row.id, row.id]));
+
+  // ── Write new files first, so a failure leaves the old state complete ─────
+  const newFiles: Array<{ storageKey: string; content: Buffer }> = [];
+  const documentFiles = new Map<JsonRecord, { storageKey: string; sizeBytes: bigint }>();
+  for (const document of documents) {
+    if (keptDocuments.has(String(document.id))) continue;
+    const folder = lookup(vehicleIds, document.vehicleId) ?? "unassigned";
+    const storageKey = `vehicles/${folder}/documents/${randomUUID()}${extensionForMime(String(document.mimeType))}`;
+    let sizeBytes = bigintOrZero(document.sizeBytes);
+    if (typeof document.fileBase64 === "string") {
+      const content = Buffer.from(document.fileBase64, "base64");
+      sizeBytes = BigInt(content.length);
+      newFiles.push({ storageKey, content });
+    }
+    documentFiles.set(document, { storageKey, sizeBytes });
+  }
+
+  const preferences = data.preferences as JsonRecord | null | undefined;
+  let background: { backgroundImageKey: string; backgroundMimeType: string } | undefined;
+  if (typeof preferences?.backgroundFileBase64 === "string") {
+    const backgroundMimeType = String(preferences.backgroundMimeType);
+    if (ALLOWED_IMAGE_MIME_TYPES.has(backgroundMimeType)) {
+      const backgroundImageKey = `users/${userId}/background-${randomUUID()}${extensionForMime(backgroundMimeType)}`;
+      newFiles.push({
+        storageKey: backgroundImageKey,
+        content: Buffer.from(preferences.backgroundFileBase64, "base64"),
+      });
+      background = { backgroundImageKey, backgroundMimeType };
+    } else {
+      skipped += 1;
+    }
+  }
+
+  let obsoleteKeys: string[];
+  try {
+    for (const file of newFiles) {
+      await restoreStoredFile(file.storageKey, file.content);
+    }
+    // The default limit of 5 s is too short for years of entries on a slow NAS.
+    obsoleteKeys = await prisma.$transaction(writeBackup, {
+      maxWait: 30_000,
+      timeout: 600_000,
     });
+  } catch (error) {
+    await Promise.all(
+      newFiles.map((file) => deleteStoredFile(file.storageKey).catch(() => undefined)),
+    );
+    throw error;
+  }
+
+  await Promise.all(obsoleteKeys.map((key) => deleteStoredFile(key)));
+
+  return {
+    vehicles: vehicles.length,
+    maintenanceRecords: maintenanceRecords.length,
+    expenses: expenses.length,
+    fuelEntries: fuelEntries.length,
+    documents: documents.length,
+    notes: notes.length,
+    wishlistItems: wishlistItems.length,
+    odometerLogs: odometerLogs.length,
+    customFields: customFields.length,
+    skipped,
+  };
+
+  /** Runs in one transaction; returns the storage keys that are no longer used. */
+  async function writeBackup(tx: Prisma.TransactionClient): Promise<string[]> {
+    const ownVehicle = { vehicle: { ownerUserId: userId } };
+    const ownEntry = { ...ownVehicle, createdByUserId: userId };
+    const vehicleRemoved = { ownerUserId: userId, id: { notIn: [...restoredVehicleIds] } };
+
+    const obsoleteDocuments = {
+      OR: [
+        { uploadedByUserId: userId, vehicleId: null },
+        { uploadedByUserId: userId, ...ownVehicle },
+        { vehicle: vehicleRemoved },
+      ],
+    };
+    const oldKeys = (
+      await tx.document.findMany({ where: obsoleteDocuments, select: { storageKey: true } })
+    )
+      .map((document) => document.storageKey)
+      .filter(isDocumentKey);
+    const oldBackground = await tx.userPreferences.findUnique({
+      where: { userId },
+      select: { backgroundImageKey: true },
+    });
+    if (background && isOwnBackgroundKey(userId, oldBackground?.backgroundImageKey)) {
+      oldKeys.push(oldBackground!.backgroundImageKey!);
+    }
+
+    await tx.document.deleteMany({ where: obsoleteDocuments });
     await tx.note.deleteMany({ where: { ownerUserId: userId } });
     await tx.noteTag.deleteMany({ where: { ownerUserId: userId } });
     await tx.wishlistItem.deleteMany({ where: { userId } });
-    await tx.expense.deleteMany({ where: { createdByUserId: userId } });
-    await tx.fuelEntry.deleteMany({ where: { createdByUserId: userId } });
-    await tx.maintenanceRecord.deleteMany({ where: { createdByUserId: userId } });
-    await tx.vehicleCustomField.deleteMany({ where: { userId } });
-    // Cascades to OdometerLog and VehicleCustomFieldValue.
-    await tx.vehicle.deleteMany({ where: { ownerUserId: userId } });
+    await tx.fuelEntry.deleteMany({ where: ownEntry });
+    await tx.odometerLog.deleteMany({ where: ownEntry });
+    await tx.vehicle.deleteMany({ where: vehicleRemoved });
+    await tx.vehicleFactorySpec.deleteMany({ where: ownVehicle });
+    await tx.vehicleCurrentSpec.deleteMany({ where: ownVehicle });
+    await tx.vehicleModification.deleteMany({ where: ownVehicle });
+    await tx.vehicleInspection.deleteMany({ where: ownVehicle });
+    await tx.insurancePolicy.deleteMany({ where: ownVehicle });
+    await tx.maintenanceItemDefault.deleteMany({ where: { schedule: ownVehicle } });
+    await tx.maintenanceItem.deleteMany({ where: { record: ownEntry } });
+    await tx.vehicleCustomFieldValue.deleteMany({ where: { field: { userId }, ...ownVehicle } });
 
-    const preferences = data.preferences as JsonRecord | null | undefined;
+    // Rows updated in place below: drop only the ones the backup does not have.
+    const id = { id: true } as const;
+    const notIn = (ids: Map<string, string>) => {
+      const planned = new Set(ids.values());
+      return (row: { id: string }) => !planned.has(row.id);
+    };
+    const oldExpenses = await tx.expense.findMany({ where: ownEntry, select: id });
+    for (const row of oldExpenses.filter(notIn(expenseIds))) {
+      await tx.expense.delete({ where: { id: row.id } });
+    }
+    const oldRecords = await tx.maintenanceRecord.findMany({ where: ownEntry, select: id });
+    for (const row of oldRecords.filter(notIn(recordIds))) {
+      await tx.maintenanceRecord.delete({ where: { id: row.id } });
+    }
+    const oldSchedules = await tx.vehicleMaintenanceSchedule.findMany({
+      where: ownVehicle,
+      select: id,
+    });
+    for (const row of oldSchedules.filter(notIn(scheduleIds))) {
+      await tx.vehicleMaintenanceSchedule.delete({ where: { id: row.id } });
+    }
+    const oldFields = await tx.vehicleCustomField.findMany({ where: { userId }, select: id });
+    for (const row of oldFields.filter(notIn(fieldIds))) {
+      await tx.vehicleCustomField.delete({ where: { id: row.id } });
+    }
+
     if (preferences) {
       await tx.userPreferences.upsert({
         where: { userId },
@@ -243,8 +546,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
           hiddenVehicleFields: String(preferences.hiddenVehicleFields ?? ""),
           designPreset: String(preferences.designPreset ?? "default"),
           backgroundBlurPx: intOrNull(preferences.backgroundBlurPx) ?? 8,
-          backgroundImageKey: textOrNull(preferences.backgroundImageKey),
-          backgroundMimeType: textOrNull(preferences.backgroundMimeType),
+          ...background,
           quickFuelEnabled: Boolean(preferences.quickFuelEnabled ?? true),
           maintenanceDueSoonKm: intOrNull(preferences.maintenanceDueSoonKm) ?? 1500,
           maintenanceDueSoonDays:
@@ -260,8 +562,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
           hiddenVehicleFields: String(preferences.hiddenVehicleFields ?? ""),
           designPreset: String(preferences.designPreset ?? "default"),
           backgroundBlurPx: intOrNull(preferences.backgroundBlurPx) ?? 8,
-          backgroundImageKey: textOrNull(preferences.backgroundImageKey),
-          backgroundMimeType: textOrNull(preferences.backgroundMimeType),
+          ...background,
           quickFuelEnabled: Boolean(preferences.quickFuelEnabled ?? true),
           maintenanceDueSoonKm: intOrNull(preferences.maintenanceDueSoonKm) ?? 1500,
           maintenanceDueSoonDays:
@@ -339,37 +640,41 @@ export async function importUserBackup(userId: string, backup: unknown) {
     }
 
     for (const vehicle of vehicles) {
-      await tx.vehicle.create({
-        data: {
-          id: String(vehicle.id),
-          ownerUserId: userId,
-          catalogModelYearId: textOrNull(vehicle.catalogModelYearId),
-          manufacturerId: textOrNull(vehicle.manufacturerId),
-          make: textOrNull(vehicle.make),
-          model: textOrNull(vehicle.model),
-          productionYear: intOrNull(vehicle.productionYear),
-          year: intOrNull(vehicle.year),
-          vin: textOrNull(vehicle.vin),
-          hsn: textOrNull(vehicle.hsn),
-          tsn: textOrNull(vehicle.tsn),
-          licensePlate: textOrNull(vehicle.licensePlate),
-          color: textOrNull(vehicle.color),
-          currentOdometerKm: intOrNull(vehicle.currentOdometerKm) ?? 0,
-          purchaseDate: dateOrNull(vehicle.purchaseDate),
-          purchasePriceCents: bigintOrNull(vehicle.purchasePriceCents),
-          purchaseCurrency: textOrNull(vehicle.purchaseCurrency) ?? "EUR",
-          notes: textOrNull(vehicle.notes),
-          metadata: jsonOrUndefined(vehicle.metadata),
-          createdAt: dateOrNull(vehicle.createdAt) ?? new Date(),
-          updatedAt: dateOrNull(vehicle.updatedAt) ?? new Date(),
-        },
+      const vehicleId = vehicleIds.get(String(vehicle.id))!;
+      const vehicleData = {
+        ownerUserId: userId,
+        deletedAt: null,
+        catalogModelYearId: lookup(modelYearIds, vehicle.catalogModelYearId),
+        manufacturerId: lookup(manufacturerIds, vehicle.manufacturerId),
+        make: textOrNull(vehicle.make),
+        model: textOrNull(vehicle.model),
+        productionYear: intOrNull(vehicle.productionYear),
+        year: intOrNull(vehicle.year),
+        vin: textOrNull(vehicle.vin),
+        hsn: textOrNull(vehicle.hsn),
+        tsn: textOrNull(vehicle.tsn),
+        licensePlate: textOrNull(vehicle.licensePlate),
+        color: textOrNull(vehicle.color),
+        currentOdometerKm: intOrNull(vehicle.currentOdometerKm) ?? 0,
+        purchaseDate: dateOrNull(vehicle.purchaseDate),
+        purchasePriceCents: bigintOrNull(vehicle.purchasePriceCents),
+        purchaseCurrency: textOrNull(vehicle.purchaseCurrency) ?? "EUR",
+        notes: textOrNull(vehicle.notes),
+        metadata: jsonOrUndefined(vehicle.metadata) ?? Prisma.DbNull,
+        createdAt: dateOrNull(vehicle.createdAt) ?? new Date(),
+        updatedAt: dateOrNull(vehicle.updatedAt) ?? new Date(),
+      };
+      await tx.vehicle.upsert({
+        where: { id: vehicleId },
+        create: { id: vehicleId, ...vehicleData },
+        update: vehicleData,
       });
 
       const factorySpecs = vehicle.factorySpecs as JsonRecord | null | undefined;
       if (factorySpecs) {
         await tx.vehicleFactorySpec.create({
           data: {
-            vehicleId: String(vehicle.id),
+            vehicleId,
             engineCode: textOrNull(factorySpecs.engineCode),
             engineDescription: textOrNull(factorySpecs.engineDescription),
             powerKw: intOrNull(factorySpecs.powerKw),
@@ -395,7 +700,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
       if (currentSpecs) {
         await tx.vehicleCurrentSpec.create({
           data: {
-            vehicleId: String(vehicle.id),
+            vehicleId,
             engineCode: textOrNull(currentSpecs.engineCode),
             engineDescription: textOrNull(currentSpecs.engineDescription),
             powerKw: intOrNull(currentSpecs.powerKw),
@@ -414,11 +719,10 @@ export async function importUserBackup(userId: string, backup: unknown) {
         });
       }
 
-      for (const modification of (vehicle.modifications as JsonRecord[] | undefined) ?? []) {
+      for (const modification of rowsOf(vehicle.modifications)) {
         await tx.vehicleModification.create({
           data: {
-            id: String(modification.id),
-            vehicleId: String(vehicle.id),
+            vehicleId,
             category: String(modification.category) as never,
             name: String(modification.name ?? "Modification"),
             description: textOrNull(modification.description),
@@ -436,35 +740,39 @@ export async function importUserBackup(userId: string, backup: unknown) {
         });
       }
 
-      for (const schedule of (vehicle.maintenanceSchedules as JsonRecord[] | undefined) ?? []) {
-        await tx.vehicleMaintenanceSchedule.create({
-          data: {
-            id: String(schedule.id),
-            vehicleId: String(vehicle.id),
-            templateId: textOrNull(schedule.templateId),
-            customName: textOrNull(schedule.customName),
-            category: String(schedule.category ?? "OTHER") as never,
-            intervalKm: intOrNull(schedule.intervalKm),
-            intervalMonths: intOrNull(schedule.intervalMonths),
-            lastPerformedAt: dateOrNull(schedule.lastPerformedAt),
-            lastOdometerKm: intOrNull(schedule.lastOdometerKm),
-            nextDueAt: dateOrNull(schedule.nextDueAt),
-            nextDueOdometerKm: intOrNull(schedule.nextDueOdometerKm),
-            estimatedCostCents: bigintOrNull(schedule.estimatedCostCents),
-            currency: textOrNull(schedule.currency) ?? "EUR",
-            notes: textOrNull(schedule.notes),
-            isActive: Boolean(schedule.isActive ?? true),
-            dueStatus: String(schedule.dueStatus ?? "OK") as never,
-            createdAt: dateOrNull(schedule.createdAt) ?? new Date(),
-            updatedAt: dateOrNull(schedule.updatedAt) ?? new Date(),
-          },
+      for (const schedule of rowsOf(vehicle.maintenanceSchedules)) {
+        const scheduleId = scheduleIds.get(String(schedule.id))!;
+        const scheduleData = {
+          vehicleId,
+          templateId:
+            lookup(templateIds, schedule.templateId) ??
+            lookup(templateIdsBySlug, (schedule.template as JsonRecord | null)?.slug),
+          customName: textOrNull(schedule.customName),
+          category: String(schedule.category ?? "OTHER") as never,
+          intervalKm: intOrNull(schedule.intervalKm),
+          intervalMonths: intOrNull(schedule.intervalMonths),
+          lastPerformedAt: dateOrNull(schedule.lastPerformedAt),
+          lastOdometerKm: intOrNull(schedule.lastOdometerKm),
+          nextDueAt: dateOrNull(schedule.nextDueAt),
+          nextDueOdometerKm: intOrNull(schedule.nextDueOdometerKm),
+          estimatedCostCents: bigintOrNull(schedule.estimatedCostCents),
+          currency: textOrNull(schedule.currency) ?? "EUR",
+          notes: textOrNull(schedule.notes),
+          isActive: Boolean(schedule.isActive ?? true),
+          dueStatus: String(schedule.dueStatus ?? "OK") as never,
+          createdAt: dateOrNull(schedule.createdAt) ?? new Date(),
+          updatedAt: dateOrNull(schedule.updatedAt) ?? new Date(),
+        };
+        await tx.vehicleMaintenanceSchedule.upsert({
+          where: { id: scheduleId },
+          create: { id: scheduleId, ...scheduleData },
+          update: scheduleData,
         });
 
-        for (const item of (schedule.itemDefaults as JsonRecord[] | undefined) ?? []) {
+        for (const item of rowsOf(schedule.itemDefaults)) {
           await tx.maintenanceItemDefault.create({
             data: {
-              id: String(item.id),
-              scheduleId: String(schedule.id),
+              scheduleId,
               category: String(item.category ?? "OTHER") as never,
               name: textOrNull(item.name),
               brand: textOrNull(item.brand),
@@ -486,11 +794,10 @@ export async function importUserBackup(userId: string, backup: unknown) {
         }
       }
 
-      for (const inspection of (vehicle.inspections as JsonRecord[] | undefined) ?? []) {
+      for (const inspection of rowsOf(vehicle.inspections)) {
         await tx.vehicleInspection.create({
           data: {
-            id: String(inspection.id),
-            vehicleId: String(vehicle.id),
+            vehicleId,
             type: String(inspection.type) as never,
             nextDueAt: dateOrNull(inspection.nextDueAt) ?? new Date(),
             lastPerformedAt: dateOrNull(inspection.lastPerformedAt),
@@ -503,11 +810,10 @@ export async function importUserBackup(userId: string, backup: unknown) {
         });
       }
 
-      for (const policy of (vehicle.insurancePolicies as JsonRecord[] | undefined) ?? []) {
+      for (const policy of rowsOf(vehicle.insurancePolicies)) {
         await tx.insurancePolicy.create({
           data: {
-            id: String(policy.id),
-            vehicleId: String(vehicle.id),
+            vehicleId,
             provider: String(policy.provider ?? ""),
             policyNumber: textOrNull(policy.policyNumber),
             premiumCents: bigintOrZero(policy.premiumCents),
@@ -526,29 +832,32 @@ export async function importUserBackup(userId: string, backup: unknown) {
     }
 
     for (const record of maintenanceRecords) {
-      await tx.maintenanceRecord.create({
-        data: {
-          id: String(record.id),
-          vehicleId: String(record.vehicleId),
-          scheduleId: textOrNull(record.scheduleId),
-          performedAt: dateOrNull(record.performedAt) ?? new Date(),
-          odometerKm: intOrNull(record.odometerKm),
-          costCents: bigintOrZero(record.costCents),
-          currency: textOrNull(record.currency) ?? "EUR",
-          vendorName: textOrNull(record.vendorName),
-          title: textOrNull(record.title),
-          note: textOrNull(record.note),
-          createdByUserId: userId,
-          createdAt: dateOrNull(record.createdAt) ?? new Date(),
-          updatedAt: dateOrNull(record.updatedAt) ?? new Date(),
-        },
+      if (keptRecords.has(String(record.id))) continue;
+      const recordId = recordIds.get(String(record.id))!;
+      const recordData = {
+        vehicleId: vehicleIds.get(String(record.vehicleId))!,
+        scheduleId: lookup(scheduleIds, record.scheduleId),
+        performedAt: dateOrNull(record.performedAt) ?? new Date(),
+        odometerKm: intOrNull(record.odometerKm),
+        costCents: bigintOrZero(record.costCents),
+        currency: textOrNull(record.currency) ?? "EUR",
+        vendorName: textOrNull(record.vendorName),
+        title: textOrNull(record.title),
+        note: textOrNull(record.note),
+        createdByUserId: userId,
+        createdAt: dateOrNull(record.createdAt) ?? new Date(),
+        updatedAt: dateOrNull(record.updatedAt) ?? new Date(),
+      };
+      await tx.maintenanceRecord.upsert({
+        where: { id: recordId },
+        create: { id: recordId, ...recordData },
+        update: recordData,
       });
 
-      for (const item of (record.items as JsonRecord[] | undefined) ?? []) {
+      for (const item of rowsOf(record.items)) {
         await tx.maintenanceItem.create({
           data: {
-            id: String(item.id),
-            recordId: String(record.id),
+            recordId,
             category: String(item.category ?? "OTHER") as never,
             name: textOrNull(item.name),
             brand: textOrNull(item.brand),
@@ -571,29 +880,34 @@ export async function importUserBackup(userId: string, backup: unknown) {
     }
 
     for (const expense of expenses) {
-      await tx.expense.create({
-        data: {
-          id: String(expense.id),
-          vehicleId: String(expense.vehicleId),
-          category: String(expense.category ?? "OTHER") as never,
-          occurredAt: dateOrNull(expense.occurredAt) ?? new Date(),
-          amountCents: bigintOrZero(expense.amountCents),
-          currency: textOrNull(expense.currency) ?? "EUR",
-          odometerKm: intOrNull(expense.odometerKm),
-          maintenanceRecordId: textOrNull(expense.maintenanceRecordId),
-          description: textOrNull(expense.description),
-          createdByUserId: userId,
-          createdAt: dateOrNull(expense.createdAt) ?? new Date(),
-          updatedAt: dateOrNull(expense.updatedAt) ?? new Date(),
-        },
+      if (keptExpenses.has(String(expense.id))) continue;
+      const expenseId = expenseIds.get(String(expense.id))!;
+      const expenseData = {
+        vehicleId: vehicleIds.get(String(expense.vehicleId))!,
+        category: String(expense.category ?? "OTHER") as never,
+        occurredAt: dateOrNull(expense.occurredAt) ?? new Date(),
+        amountCents: bigintOrZero(expense.amountCents),
+        currency: textOrNull(expense.currency) ?? "EUR",
+        odometerKm: intOrNull(expense.odometerKm),
+        maintenanceRecordId: lookup(recordIds, expense.maintenanceRecordId),
+        description: textOrNull(expense.description),
+        createdByUserId: userId,
+        createdAt: dateOrNull(expense.createdAt) ?? new Date(),
+        updatedAt: dateOrNull(expense.updatedAt) ?? new Date(),
+      };
+      await tx.expense.upsert({
+        where: { id: expenseId },
+        create: { id: expenseId, ...expenseData },
+        update: expenseData,
       });
     }
 
     for (const entry of fuelEntries) {
+      if (keptFuelEntries.has(String(entry.id))) continue;
       await tx.fuelEntry.create({
         data: {
-          id: String(entry.id),
-          vehicleId: String(entry.vehicleId),
+          id: fuelEntryIds.get(String(entry.id)),
+          vehicleId: vehicleIds.get(String(entry.vehicleId))!,
           filledAt: dateOrNull(entry.filledAt) ?? new Date(),
           odometerKm: intOrNull(entry.odometerKm),
           liters: entry.liters == null ? null : Number(entry.liters),
@@ -609,21 +923,22 @@ export async function importUserBackup(userId: string, backup: unknown) {
     }
 
     for (const document of documents) {
+      const file = documentFiles.get(document);
+      if (!file) continue;
       await tx.document.create({
         data: {
-          id: String(document.id),
+          id: documentIds.get(String(document.id)),
           uploadedByUserId: userId,
-          vehicleId: textOrNull(document.vehicleId),
-          maintenanceRecordId: textOrNull(document.maintenanceRecordId),
-          expenseId: textOrNull(document.expenseId),
+          vehicleId: lookup(vehicleIds, document.vehicleId),
+          maintenanceRecordId: lookup(recordIds, document.maintenanceRecordId),
+          expenseId: lookup(expenseIds, document.expenseId),
           purpose: String(document.purpose ?? "OTHER") as never,
           category: textOrNull(document.category) as never,
           title: textOrNull(document.title),
           originalFilename: String(document.originalFilename ?? "file"),
-          storageKey: String(document.storageKey),
-          storageBackend: textOrNull(document.storageBackend) ?? "local",
-          mimeType: String(document.mimeType ?? "application/octet-stream"),
-          sizeBytes: bigintOrZero(document.sizeBytes),
+          storageKey: file.storageKey,
+          mimeType: String(document.mimeType),
+          sizeBytes: file.sizeBytes,
           width: intOrNull(document.width),
           height: intOrNull(document.height),
           sha256: textOrNull(document.sha256),
@@ -634,30 +949,47 @@ export async function importUserBackup(userId: string, backup: unknown) {
       });
     }
 
+    const tagIdsByFileId = new Map<string, string>();
     for (const tag of noteTags) {
-      await tx.noteTag.create({
+      const created = await tx.noteTag.create({
         data: {
-          id: String(tag.id),
           ownerUserId: userId,
           name: String(tag.name ?? "Tag"),
           createdAt: dateOrNull(tag.createdAt) ?? new Date(),
         },
       });
+      tagIdsByFileId.set(String(tag.id), created.id);
+    }
+
+    // Notes and wishes may also point at a vehicle someone shares with the user.
+    const accessible = vehicleAccessWhere(userId);
+    for (const vehicle of await tx.vehicle.findMany({ where: accessible, select: id })) {
+      if (!vehicleIds.has(vehicle.id)) vehicleIds.set(vehicle.id, vehicle.id);
+    }
+    const linkedRecords = await tx.maintenanceRecord.findMany({
+      where: {
+        id: { in: notes.map((note) => String(note.maintenanceRecordId)) },
+        vehicle: accessible,
+      },
+      select: id,
+    });
+    for (const record of linkedRecords) {
+      if (!recordIds.has(record.id)) recordIds.set(record.id, record.id);
     }
 
     for (const note of notes) {
       const tagIds = Array.isArray(note.tagIds)
-        ? note.tagIds.map((id) => String(id))
+        ? note.tagIds.flatMap((id) => tagIdsByFileId.get(String(id)) ?? [])
         : [];
       await tx.note.create({
         data: {
-          id: String(note.id),
+          id: noteIds.get(String(note.id)),
           ownerUserId: userId,
           title: String(note.title ?? "Note"),
           content: String(note.content ?? ""),
-          vehicleId: textOrNull(note.vehicleId),
-          maintenanceTemplateId: textOrNull(note.maintenanceTemplateId),
-          maintenanceRecordId: textOrNull(note.maintenanceRecordId),
+          vehicleId: lookup(vehicleIds, note.vehicleId),
+          maintenanceTemplateId: lookup(templateIds, note.maintenanceTemplateId),
+          maintenanceRecordId: lookup(recordIds, note.maintenanceRecordId),
           isPinned: Boolean(note.isPinned),
           createdAt: dateOrNull(note.createdAt) ?? new Date(),
           updatedAt: dateOrNull(note.updatedAt) ?? new Date(),
@@ -667,10 +999,11 @@ export async function importUserBackup(userId: string, backup: unknown) {
     }
 
     for (const log of odometerLogs) {
+      if (keptOdometerLogs.has(String(log.id))) continue;
       await tx.odometerLog.create({
         data: {
-          id: String(log.id),
-          vehicleId: String(log.vehicleId),
+          id: odometerLogIds.get(String(log.id)),
+          vehicleId: vehicleIds.get(String(log.vehicleId))!,
           odometerKm: intOrNull(log.odometerKm) ?? 0,
           recordedAt: dateOrNull(log.recordedAt) ?? new Date(),
           source: textOrNull(log.source) ?? "manual",
@@ -683,25 +1016,27 @@ export async function importUserBackup(userId: string, backup: unknown) {
     }
 
     for (const field of customFields) {
-      await tx.vehicleCustomField.create({
-        data: {
-          id: String(field.id),
-          userId,
-          label: String(field.label ?? "Field"),
-          fieldType: textOrNull(field.fieldType) ?? "TEXT",
-          unit: textOrNull(field.unit),
-          position: intOrNull(field.position) ?? 0,
-          createdAt: dateOrNull(field.createdAt) ?? new Date(),
-          updatedAt: dateOrNull(field.updatedAt) ?? new Date(),
-        },
+      const fieldId = fieldIds.get(String(field.id))!;
+      const fieldData = {
+        userId,
+        label: String(field.label ?? "Field"),
+        fieldType: textOrNull(field.fieldType) ?? "TEXT",
+        unit: textOrNull(field.unit),
+        position: intOrNull(field.position) ?? 0,
+        createdAt: dateOrNull(field.createdAt) ?? new Date(),
+        updatedAt: dateOrNull(field.updatedAt) ?? new Date(),
+      };
+      await tx.vehicleCustomField.upsert({
+        where: { id: fieldId },
+        create: { id: fieldId, ...fieldData },
+        update: fieldData,
       });
 
-      for (const value of (field.values as JsonRecord[] | undefined) ?? []) {
+      for (const value of fieldValues.get(field) ?? []) {
         await tx.vehicleCustomFieldValue.create({
           data: {
-            id: String(value.id),
-            fieldId: String(field.id),
-            vehicleId: String(value.vehicleId),
+            fieldId,
+            vehicleId: vehicleIds.get(String(value.vehicleId))!,
             value: String(value.value ?? ""),
             createdAt: dateOrNull(value.createdAt) ?? new Date(),
             updatedAt: dateOrNull(value.updatedAt) ?? new Date(),
@@ -713,9 +1048,8 @@ export async function importUserBackup(userId: string, backup: unknown) {
     for (const item of wishlistItems) {
       await tx.wishlistItem.create({
         data: {
-          id: String(item.id),
           userId,
-          vehicleId: textOrNull(item.vehicleId),
+          vehicleId: lookup(vehicleIds, item.vehicleId),
           title: String(item.title ?? "Wishlist item"),
           description: textOrNull(item.description),
           category: String(item.category ?? "OTHER") as never,
@@ -734,30 +1068,9 @@ export async function importUserBackup(userId: string, backup: unknown) {
         },
       });
     }
-  });
 
-  await Promise.all(oldDocuments.map((doc) => deleteStoredFile(doc.storageKey)));
-  await Promise.all(
-    documents.map(async (document) => {
-      if (typeof document.fileBase64 !== "string") return;
-      await restoreStoredFile(
-        String(document.storageKey),
-        Buffer.from(document.fileBase64, "base64"),
-      );
-    }),
-  );
-
-  return {
-    vehicles: vehicles.length,
-    maintenanceRecords: maintenanceRecords.length,
-    expenses: expenses.length,
-    fuelEntries: fuelEntries.length,
-    documents: documents.length,
-    notes: notes.length,
-    wishlistItems: wishlistItems.length,
-    odometerLogs: odometerLogs.length,
-    customFields: customFields.length,
-  };
+    return oldKeys;
+  }
 }
 
 export function expensesToCsv(
