@@ -1137,7 +1137,8 @@
       "failed": "Action failed",
       "oidc": "Single sign-on failed. Please try again or use your username and password.",
       "accountDisabled": "This account is disabled. Ask an administrator to re-enable it.",
-      "oidcSignupDisabled": "No account is linked to this identity, and automatic sign-up is switched off."
+      "oidcSignupDisabled": "No account is linked to this identity, and automatic sign-up is switched off.",
+      "oidcEmailInUse": "An account with this e-mail address already exists and could not be linked: your provider has not confirmed the address, or the account belongs to another identity. Sign in with your username and password or ask an administrator."
     },
     "or": "or",
     "signInWith": "Sign in with {provider}"

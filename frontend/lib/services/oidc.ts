@@ -11,6 +11,7 @@ import { usernameFromClaims, type OidcClaims } from "@/lib/auth/oidc";
  *  1. `oidcSubject` — the durable link created on a previous SSO login.
  *  2. e-mail — links an existing local account the first time that person signs
  *     in through the provider, so nobody loses their vehicles by switching.
+ *     Only for an address the provider verified and an account without a link.
  *  3. create a new account (only when `allowSignup`).
  *
  * A disabled account is never signed in, whatever the provider says.
@@ -39,11 +40,14 @@ export async function loginWithOidcClaims(
   if (email) {
     const byEmail = await prisma.user.findUnique({ where: { email } });
     if (byEmail) {
+      if (claims.email_verified !== true) throw new Error("OIDC_EMAIL_IN_USE");
       if (!byEmail.isActive) throw new Error("ACCOUNT_DISABLED");
-      await prisma.user.update({
-        where: { id: byEmail.id },
+      // The condition is part of the write so parallel logins can't both link.
+      const { count } = await prisma.user.updateMany({
+        where: { id: byEmail.id, oidcSubject: null },
         data: { oidcSubject: claims.sub, oidcIssuer: options.issuer },
       });
+      if (count === 0) throw new Error("OIDC_EMAIL_IN_USE");
       return finishLogin(byEmail.id);
     }
   }
@@ -57,7 +61,10 @@ export async function loginWithOidcClaims(
 async function createUserFromClaims(claims: OidcClaims, issuer: string) {
   const base = usernameFromClaims(claims);
   const username = await findFreeUsername(base);
-  const email = claims.email?.trim().toLowerCase() || `${username}@smart-garage.local`;
+  // An unverified address is not stored: it would block its real owner later.
+  const email =
+    (claims.email_verified === true && claims.email?.trim().toLowerCase()) ||
+    `${username}@smart-garage.local`;
 
   const userCount = await prisma.user.count();
 

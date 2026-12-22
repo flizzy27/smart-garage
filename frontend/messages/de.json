@@ -1137,7 +1137,8 @@
       "failed": "Aktion fehlgeschlagen",
       "oidc": "Die Single-Sign-on-Anmeldung ist fehlgeschlagen. Bitte erneut versuchen oder Benutzername und Passwort verwenden.",
       "accountDisabled": "Dieses Konto ist deaktiviert. Bitte einen Administrator um Freischaltung.",
-      "oidcSignupDisabled": "Zu dieser Identität gehört kein Konto, und die automatische Kontoerstellung ist deaktiviert."
+      "oidcSignupDisabled": "Zu dieser Identität gehört kein Konto, und die automatische Kontoerstellung ist deaktiviert.",
+      "oidcEmailInUse": "Zu dieser E-Mail-Adresse gibt es bereits ein Konto, das nicht verknüpft werden konnte: Dein Anbieter hat die Adresse nicht bestätigt, oder das Konto gehört zu einer anderen Identität. Melde dich mit Benutzername und Passwort an oder frage einen Administrator."
     },
     "or": "oder",
     "signInWith": "Mit {provider} anmelden"
