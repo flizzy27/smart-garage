@@ -1,16 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
-import {
-  uploadDocumentAction,
-  type DocumentActionResult,
-} from "@/lib/actions/documents";
+import type { DocumentActionResult } from "@/lib/actions/documents";
+import { postUpload } from "@/lib/storage/post-upload";
 
 type RecordOption = {
   id: string;
@@ -24,10 +23,22 @@ type Props = {
 
 export function MaintenanceReceiptUpload({ vehicleId, records }: Props) {
   const t = useTranslations("maintenance.receipt");
+  const router = useRouter();
   const [state, formAction, uploading] = useActionState<
     DocumentActionResult | null,
     FormData
-  >(uploadDocumentAction, null);
+  >(
+    async (_prev, formData) => {
+      const result = await postUpload<DocumentActionResult>(
+        "/api/documents",
+        formData,
+        "uploadFailed",
+      );
+      if (result.ok) router.refresh();
+      return result;
+    },
+    null,
+  );
 
   if (records.length === 0) return null;
 

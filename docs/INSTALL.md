@@ -39,7 +39,7 @@ Or from this repo: `docker compose up -d` (see [docker-compose.yml](../docker-co
 | `DATABASE_URL` | `file:/data/smart-garage.db` | SQLite path |
 | `UPLOAD_DIR` | `/data/uploads` | File storage |
 | `MAX_UPLOAD_SIZE_MB` | `25` | Document upload limit |
-| `MAX_IMAGE_SIZE_MB` | `10` | Vehicle image limit |
+| `MAX_IMAGE_SIZE_MB` | `10` | Vehicle and background image limit. The whole form must stay below 10 MB, so higher values have no effect |
 | `NODE_ENV` | `production` | Do not change |
 | `SESSION_COOKIE_SECURE` | unset | Session cookie `Secure` flag — see below |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | unset | Optional single sign-on — see [OIDC.md](./OIDC.md) |
@@ -149,7 +149,8 @@ docker start smart-garage
 |-------|-----|
 | Image pull fails | Ensure `ghcr.io/flizzy27/smart-garage` package is **public** on GitHub |
 | Port in use | Change Web UI port in template (e.g. 3001) |
-| Upload rejected | Increase `MAX_UPLOAD_SIZE_MB` in template settings |
+| Document upload rejected | Increase `MAX_UPLOAD_SIZE_MB` in template settings |
+| Large document or backup rejected behind a reverse proxy | Raise the proxy's own upload limit (nginx: `client_max_body_size`). A backup file is about a third larger than the files in it; Smart Garage accepts up to 500 MB |
 | Permission errors | `chown -R 1000:1000 /mnt/user/appdata/smart-garage` |
 
 See also [UNRAID.md](./UNRAID.md).
