@@ -9,6 +9,12 @@ export async function hashPassword(password: string): Promise<string> {
   return `${salt}:${derived.toString("hex")}`;
 }
 
+/**
+ * Well-formed hash that no password matches. Checking against it makes an
+ * unknown or disabled name take as long as a real one.
+ */
+export const UNUSABLE_HASH = `${"0".repeat(32)}:${"0".repeat(128)}`;
+
 export async function verifyPassword(
   password: string,
   storedHash: string,

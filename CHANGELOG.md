@@ -7,7 +7,24 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- **Change your password** — new page under Settings → Account. All other
+  devices are signed out, the current one stays signed in.
+- **Sign out other devices** — the same page shows how many other sessions are
+  active and ends them with one click.
+
+### Changed
+
+- **Password guessing is slowed down** — after five wrong passwords for a
+  username you have to wait, 10 seconds at first and 60 at most. Accounts are
+  never locked for good, and single sign-on is not affected.
+- **Deactivating a user signs them out immediately**, and reactivating the
+  account does not bring old sessions back.
+
+### Fixed
+
+- The last active administrator can no longer be deactivated.
 
 ## [0.13.1] - 2026-12-22
 

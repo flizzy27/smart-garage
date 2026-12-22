@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { PASSWORD_MIN_LENGTH } from "@/lib/validations/password";
 
 type AdminUser = {
   id: string;
@@ -61,7 +62,7 @@ export function AdminUsersPanel({ users }: Props) {
             <Label htmlFor="new-password" required>
               {t("password")}
             </Label>
-            <Input id="new-password" name="password" type="password" required minLength={8} />
+            <Input id="new-password" name="password" type="password" required minLength={PASSWORD_MIN_LENGTH} />
           </div>
         </div>
         <Button type="submit" disabled={creating}>
@@ -101,13 +102,17 @@ function ToggleActiveForm({ userId, isActive }: { userId: string; isActive: bool
   );
 
   return (
-    <form action={action} className="flex items-center gap-2">
+    <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="isActive" value={isActive ? "false" : "true"} />
       <Button type="submit" variant="ghost" className="h-8 px-2 text-xs">
         {isActive ? t("deactivate") : t("activate")}
       </Button>
-      {state?.error ? <span className="text-xs text-danger">{t("errors.failed")}</span> : null}
+      {state?.error ? (
+        <span role="alert" className="text-xs text-danger">
+          {t(state.error === "lastAdmin" ? "errors.lastAdmin" : "errors.failed")}
+        </span>
+      ) : null}
     </form>
   );
 }

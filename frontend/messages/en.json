@@ -146,7 +146,8 @@
         "data": "Data & export",
         "catalog": "Catalog",
         "vehicleFields": "Vehicle fields",
-        "fuelPrices": "Fuel prices"
+        "fuelPrices": "Fuel prices",
+        "account": "Account"
       },
       "general": {
         "title": "General",
@@ -425,6 +426,38 @@
           "forbidden": "Only an administrator can change this.",
           "invalid": "That does not look like a Tankerkönig key. It should be a UUID like 00000000-0000-0000-0000-000000000000.",
           "failed": "The key could not be saved. Please try again."
+        }
+      },
+      "account": {
+        "title": "Account",
+        "description": "Password and signed-in devices",
+        "password": {
+          "title": "Change password",
+          "description": "All other devices are signed out afterwards. You stay signed in here.",
+          "sso": "This account is linked to single sign-on. If you only ever sign in that way, it has no password you could change here.",
+          "current": "Current password",
+          "new": "New password",
+          "newHint": "At least {min} characters",
+          "repeat": "Repeat new password",
+          "save": "Change password",
+          "saving": "Changing…",
+          "saved": "Password changed. All other devices have been signed out."
+        },
+        "devices": {
+          "title": "Other devices",
+          "description": "Sign out everywhere except in this browser, for example after losing a phone.",
+          "count": "{count, plural, =0 {No other device is signed in.} one {# other active session.} other {# other active sessions.}}",
+          "signOut": "Sign out other devices",
+          "signingOut": "Signing out…",
+          "done": "All other devices have been signed out."
+        },
+        "errors": {
+          "passwordTooShort": "The new password must be at least 8 characters",
+          "passwordMismatch": "The new passwords do not match",
+          "invalidCredentials": "The current password is wrong",
+          "tooManyAttempts": "Too many attempts. Please try again in {seconds, plural, one {# second} other {# seconds}}.",
+          "sessionExpired": "Your session has expired. Please sign in again.",
+          "failed": "Action failed"
         }
       }
     }
@@ -1141,7 +1174,8 @@
       "oidc": "Single sign-on failed. Please try again or use your username and password.",
       "accountDisabled": "This account is disabled. Ask an administrator to re-enable it.",
       "oidcSignupDisabled": "No account is linked to this identity, and automatic sign-up is switched off.",
-      "oidcEmailInUse": "An account with this e-mail address already exists and could not be linked: your provider has not confirmed the address, or the account belongs to another identity. Sign in with your username and password or ask an administrator."
+      "oidcEmailInUse": "An account with this e-mail address already exists and could not be linked: your provider has not confirmed the address, or the account belongs to another identity. Sign in with your username and password or ask an administrator.",
+      "tooManyAttempts": "Too many attempts. Please try again in {seconds, plural, one {# second} other {# seconds}}."
     },
     "or": "or",
     "signInWith": "Sign in with {provider}"
@@ -1329,7 +1363,8 @@
       "invalidUsername": "Invalid username",
       "passwordTooShort": "Password too short",
       "usernameTaken": "Username taken",
-      "failed": "Failed"
+      "failed": "Failed",
+      "lastAdmin": "The last active administrator cannot be deactivated."
     }
   },
   "errorBoundary": {
