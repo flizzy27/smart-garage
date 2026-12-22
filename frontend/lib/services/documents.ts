@@ -1,4 +1,5 @@
 import { getCurrentUserId } from "@/lib/auth/current-user";
+import { prisma } from "@/lib/prisma";
 import {
   createVehicleFileDocument,
   findAccessibleDocument,
@@ -42,6 +43,14 @@ export async function uploadVehicleDocument(
   const ownerUserId = await getCurrentUserId();
   const vehicle = await findVehicleById(input.vehicleId, ownerUserId);
   if (!vehicle) throw new Error("VEHICLE_NOT_FOUND");
+
+  if (input.maintenanceRecordId) {
+    const record = await prisma.maintenanceRecord.findFirst({
+      where: { id: input.maintenanceRecordId, vehicleId: input.vehicleId },
+      select: { id: true },
+    });
+    if (!record) throw new Error("MAINTENANCE_RECORD_NOT_FOUND");
+  }
 
   const saved = await saveVehicleDocument(input.vehicleId, file);
   const document = await createVehicleFileDocument({
