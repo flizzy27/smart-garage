@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "node scripts/test-watch-safe.mjs",
-    "verify:catalog": "node scripts/verify-catalog-years.mjs",
+    "verify:catalog": "tsx scripts/verify-catalog-years.mjs",
     "verify:catalog:db": "node scripts/smoke-catalog-import.mjs",
     "dev:oidc-provider": "node scripts/fake-oidc-provider.mjs",
     "postinstall": "prisma generate",
@@ -34,12 +34,12 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
-    "next": "16.2.9",
+    "next": "16.5.3",
     "next-intl": "^4.13.0",
     "prisma": "^6.19.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -48,7 +48,7 @@
     "@types/react-dom": "^19",
     "csv-parse": "^7.0.0",
     "eslint": "^9",
-    "eslint-config-next": "16.2.9",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "tsx": "^4.20.6",
     "typescript": "^5",
