@@ -1,19 +1,28 @@
 "use client";
 
 import { useActionState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { importBackupAction, type ImportBackupActionResult } from "@/lib/actions/backup";
+import type { ImportBackupResult } from "@/app/api/import/route";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { postUpload } from "@/lib/storage/post-upload";
 
 export function ExportSettings() {
   const t = useTranslations("pages.settings.export");
+  const router = useRouter();
   const [state, action, pending] = useActionState<
-    ImportBackupActionResult | null,
+    ImportBackupResult | null,
     FormData
-  >(importBackupAction, null);
+  >(async (_prev, formData) => {
+    const file = formData.get("backupFile");
+    if (!(file instanceof File) || file.size === 0) return { ok: false, error: "noFile" };
+    const result = await postUpload<ImportBackupResult>("/api/import", file, "importFailed");
+    if (result.ok) router.refresh();
+    return result;
+  }, null);
 
   const linkClass =
     "inline-flex items-center justify-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted";

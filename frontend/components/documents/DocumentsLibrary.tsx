@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { DocumentCategory } from "@prisma/client";
 import { Alert } from "@/components/ui/Alert";
@@ -11,9 +12,9 @@ import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import {
   deleteDocumentFormAction,
-  uploadDocumentAction,
   type DocumentActionResult,
 } from "@/lib/actions/documents";
+import { postUpload } from "@/lib/storage/post-upload";
 import { getDocumentUrl } from "@/lib/documents/urls";
 import type { SerializedDocument } from "@/lib/repositories/documents";
 
@@ -48,11 +49,23 @@ export function DocumentsLibrary({
 }: Props) {
   const t = useTranslations("documents");
   const tCat = useTranslations("documents.categories");
+  const router = useRouter();
   const [preview, setPreview] = useState<SerializedDocument | null>(null);
   const [uploadState, uploadAction, uploading] = useActionState<
     DocumentActionResult | null,
     FormData
-  >(uploadDocumentAction, null);
+  >(
+    async (_prev, formData) => {
+      const result = await postUpload<DocumentActionResult>(
+        "/api/documents",
+        formData,
+        "uploadFailed",
+      );
+      if (result.ok) router.refresh();
+      return result;
+    },
+    null,
+  );
 
   const errorKey = uploadState?.error;
 

@@ -214,6 +214,7 @@
         "importMissingFiles": "{count, plural, one {# Datei fehlt} other {# Dateien fehlen}}: weder im Backup enthalten noch auf diesem Server vorhanden.",
         "errors": {
           "noFile": "Bitte eine Backup-Datei auswählen.",
+          "fileTooLarge": "Die Backup-Datei ist zu groß. Falls Sie einen Reverse Proxy nutzen, prüfen Sie dessen Upload-Grenze.",
           "invalidJson": "Die Datei ist kein gültiges JSON.",
           "invalidBackup": "Diese Datei ist kein unterstütztes Smart-Garage-Backup.",
           "importFailed": "Import fehlgeschlagen."
