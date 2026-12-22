@@ -51,3 +51,19 @@ export function resolveStoredFilePath(storageKey: string): string {
   }
   return absolutePath;
 }
+
+/**
+ * Storage keys this app writes for documents and for a user's own background.
+ * Older versions imported keys unchecked, so rows may still name other files.
+ */
+export function isDocumentKey(key: string): boolean {
+  return /^vehicles\/[\w-]+\/(documents\/)?[\w-]+(\.\w+)?$/.test(key);
+}
+
+export function isOwnBackgroundKey(
+  userId: string,
+  key: string | null | undefined,
+): key is string {
+  const prefix = `users/${userId}/`;
+  return Boolean(key?.startsWith(prefix) && /^[\w-]+\.\w+$/.test(key.slice(prefix.length)));
+}

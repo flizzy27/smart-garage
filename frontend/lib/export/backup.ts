@@ -11,6 +11,8 @@ import {
 import {
   ALLOWED_DOCUMENT_MIME_TYPES,
   ALLOWED_IMAGE_MIME_TYPES,
+  isDocumentKey,
+  isOwnBackgroundKey,
 } from "@/lib/storage/paths";
 import { vehicleAccessWhere } from "@/lib/vehicles/access";
 
@@ -99,19 +101,6 @@ function planIds<T extends { id: string }>(
 
 function idsOf(rows: JsonRecord[]) {
   return { id: { in: rows.map((row) => String(row.id)) } };
-}
-
-/**
- * Storage keys this app writes for documents and for a user's own background.
- * Older versions imported keys unchecked, so rows may still name other files.
- */
-function isDocumentKey(key: string): boolean {
-  return /^vehicles\/[\w-]+\/(documents\/)?[\w-]+(\.\w+)?$/.test(key);
-}
-
-function isOwnBackgroundKey(userId: string, key: string | null | undefined): key is string {
-  const prefix = `users/${userId}/`;
-  return Boolean(key?.startsWith(prefix) && /^[\w-]+\.\w+$/.test(key.slice(prefix.length)));
 }
 
 async function documentWithFile(document: {
