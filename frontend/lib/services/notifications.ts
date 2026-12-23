@@ -103,15 +103,9 @@ export async function testAllNotificationChannels(
     locale === "de"
       ? "Testbenachrichtigung — alle aktivierten Kanäle sollten diese Nachricht erhalten."
       : "Test notification — all enabled channels should receive this message.";
-  const telegramHtml =
-    locale === "de"
-      ? "<b>Smart Garage Test</b>\nTestbenachrichtigung an alle aktivierten Kanäle."
-      : "<b>Smart Garage test</b>\nTest notification to all enabled channels.";
-
   const result = await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml,
   });
 
   if (result.sentChannels.length === 0) {
@@ -136,28 +130,6 @@ export async function testAllNotificationsForCurrentUser(locale: "en" | "de") {
   return testAllNotificationChannels(settings, locale);
 }
 
-export async function maybeSendMaintenanceAlerts(userId: string, locale: "en" | "de") {
-  const settings = await findNotificationSettings(userId);
-  if (!settings) return;
-
-  if (getEnabledChannels(settings).length === 0) return;
-  if (!canDeliverNow(settings)) return;
-
-  if (minIntervalElapsed(settings.lastMaintenanceAlertAt, settings.minIntervalHours)) {
-    await sendMaintenanceDueAlerts(userId, locale, settings);
-  }
-
-  if (
-    settings.eventOdometerReminder &&
-    minIntervalElapsed(
-      settings.lastOdometerReminderAt,
-      settings.odometerReminderDays * 24,
-    )
-  ) {
-    await sendOdometerReminder(userId, locale, settings);
-  }
-}
-
 /**
  * Background-worker entry point: iterates every user with notification
  * settings + at least one enabled channel and fires their due/overdue /
@@ -171,7 +143,11 @@ export async function runMaintenanceAlertsForAllUsers() {
       if (!canDeliverNow(settings)) continue;
 
       if (
-        minIntervalElapsed(settings.lastMaintenanceAlertAt, settings.minIntervalHours)
+        minIntervalElapsed(
+          settings,
+          settings.lastMaintenanceAlertAt,
+          settings.minIntervalHours,
+        )
       ) {
         await sendMaintenanceDueAlerts(userId, locale, settings);
       }
@@ -179,14 +155,16 @@ export async function runMaintenanceAlertsForAllUsers() {
       if (
         settings.eventOdometerReminder &&
         minIntervalElapsed(
+          settings,
           settings.lastOdometerReminderAt,
           settings.odometerReminderDays * 24,
         )
       ) {
         await sendOdometerReminder(userId, locale, settings);
       }
-    } catch {
+    } catch (error) {
       // Keep the worker resilient — one user failing must not stop others.
+      console.error(`[notifications] alerts for user ${userId} failed:`, error);
     }
   }
 }
@@ -255,12 +233,10 @@ async function sendMaintenanceDueAlerts(
   });
 
   const message = lines.join("\n");
-  const telegramText = `<b>${title}</b>\n${lines.join("\n")}`;
 
   const result = await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: telegramText,
     priority: matched.some((item) => item.dueStatus === "OVERDUE") ? 1 : 0,
   });
 
@@ -307,7 +283,6 @@ async function sendOdometerReminder(
   const result = await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: `<b>${title}</b>\n${message}`,
   });
 
   if (result.sentChannels.length === 0) return;
@@ -349,7 +324,6 @@ export async function notifyMaintenanceLogged(
   await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: `<b>${title}</b>\n${message}`,
   });
 }
 
@@ -381,7 +355,6 @@ export async function notifyExpenseAdded(
   await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: `<b>${title}</b>\n${message}`,
   });
 }
 
