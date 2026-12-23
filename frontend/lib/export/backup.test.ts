@@ -4,9 +4,6 @@ import path from "node:path";
 import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Real files and database writes: 5 s is too short on a busy machine.
-vi.setConfig({ testTimeout: 30_000 });
-
 const auth = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/auth/api-auth", () => ({
   requireApiUser: async () => ({ ok: true, userId: auth.userId }),
