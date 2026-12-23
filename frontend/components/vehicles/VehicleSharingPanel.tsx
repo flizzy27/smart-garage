@@ -33,6 +33,11 @@ export function VehicleSharingPanel({ vehicleId, shares }: Props) {
       <CardHeader>
         <h3 className="text-sm font-semibold text-foreground">{t("title")}</h3>
         <p className="text-xs text-muted-foreground">{t("subtitle")}</p>
+        <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted-foreground">
+          <li>{t("scope.viewer")}</li>
+          <li>{t("scope.editor")}</li>
+          <li>{t("scope.private")}</li>
+        </ul>
       </CardHeader>
       <CardContent className="space-y-4">
         {shares.length === 0 ? (

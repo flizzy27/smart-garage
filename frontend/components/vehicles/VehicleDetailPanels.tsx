@@ -24,6 +24,7 @@ export type SerializedInsurance = {
   startDate: string;
   endDate: string;
   autoRenew: boolean;
+  isSuperseded: boolean;
   reminderWeeksBefore: number;
   notes: string | null;
 };
@@ -52,15 +53,17 @@ export function VehicleDetailPanels({
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      {canEdit ? (
+      {canEdit || inspections.length > 0 ? (
         <VehicleInspectionsPanel
           vehicleId={vehicleId}
+          canEdit={canEdit}
           inspections={inspections}
         />
       ) : null}
-      {canEdit ? (
+      {canEdit || insurancePolicies.length > 0 ? (
         <VehicleInsurancePanel
           vehicleId={vehicleId}
+          canEdit={canEdit}
           policies={insurancePolicies}
         />
       ) : null}

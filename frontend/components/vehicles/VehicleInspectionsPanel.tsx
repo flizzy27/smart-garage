@@ -22,13 +22,14 @@ import type { SerializedInspection } from "./VehicleDetailPanels";
 type Props = {
   vehicleId: string;
   inspections: SerializedInspection[];
+  canEdit: boolean;
 };
 
 function dateValue(value: string | null | undefined) {
   return value ? value.slice(0, 10) : "";
 }
 
-export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
+export function VehicleInspectionsPanel({ vehicleId, inspections, canEdit }: Props) {
   const t = useTranslations("vehicles.inspections");
   const locale = useLocale();
   const router = useRouter();
@@ -81,25 +82,27 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
                       {insp.stickerNumber ? ` - ${insp.stickerNumber}` : ""}
                     </p>
                   </div>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="px-2 py-1 text-xs"
-                      onClick={() => setEditingType(editingType === insp.type ? null : insp.type)}
-                    >
-                      {t("edit")}
-                    </Button>
-                    <ConfirmButton
-                      label={t("remove")}
-                      subject={t(`types.${insp.type}`)}
-                      action={() => deleteInspectionAction(insp.id, vehicleId)}
-                      className="px-2 py-1 text-xs"
-                    />
-                  </div>
+                  {canEdit ? (
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="px-2 py-1 text-xs"
+                        onClick={() => setEditingType(editingType === insp.type ? null : insp.type)}
+                      >
+                        {t("edit")}
+                      </Button>
+                      <ConfirmButton
+                        label={t("remove")}
+                        subject={t(`types.${insp.type}`)}
+                        action={() => deleteInspectionAction(insp.id, vehicleId)}
+                        className="px-2 py-1 text-xs"
+                      />
+                    </div>
+                  ) : null}
                 </div>
               </div>
-            ) : (
+            ) : !canEdit ? null : (
               <div
                 key={index}
                 className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm"

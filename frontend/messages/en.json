@@ -1102,7 +1102,8 @@
         "unknown": "Something went wrong.",
         "reminderWeeksInvalid": "Please enter 1 to 52 weeks."
       },
-      "reminderWeeks": "Remind me (weeks before)"
+      "reminderWeeks": "Remind me (weeks before)",
+      "superseded": "Superseded by a newer policy"
     },
     "sharing": {
       "title": "Family garage",
@@ -1123,6 +1124,11 @@
         "userNotFound": "User not found.",
         "selfShare": "You already own this vehicle.",
         "unknown": "Could not share vehicle."
+      },
+      "scope": {
+        "viewer": "“View only” shows maintenance, fuel, odometer, expenses, costs, inspections and insurance.",
+        "editor": "“Can edit” also allows adding, changing and deleting there, plus vehicle data and modifications.",
+        "private": "Documents, receipts and notes stay private. Only you can delete, share or back up the vehicle."
       }
     },
     "delete": {
