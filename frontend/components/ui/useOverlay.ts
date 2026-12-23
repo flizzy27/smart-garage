@@ -88,3 +88,23 @@ export function useFocusTrap(
     };
   }, [active, containerRef]);
 }
+
+/** Escape closes only the overlay on top, not the form a question belongs to. */
+export function useCloseOnEscape(
+  containerRef: React.RefObject<HTMLElement | null>,
+  active: boolean,
+  onClose: () => void,
+) {
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const overlays = document.querySelectorAll('[aria-modal="true"]');
+      if (overlays[overlays.length - 1] !== containerRef.current) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [active, containerRef, onClose]);
+}

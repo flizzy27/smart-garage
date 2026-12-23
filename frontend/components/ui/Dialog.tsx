@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
-import { useBodyScrollLock, useFocusTrap } from "./useOverlay";
+import { useBodyScrollLock, useCloseOnEscape, useFocusTrap } from "./useOverlay";
 
 type DialogProps = {
   open: boolean;
@@ -33,15 +33,7 @@ export function Dialog({
   const panelRef = useRef<HTMLDivElement>(null);
   useBodyScrollLock(open);
   useFocusTrap(panelRef, open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onCancel]);
+  useCloseOnEscape(panelRef, open, onCancel);
 
   if (!open || typeof document === "undefined") return null;
 

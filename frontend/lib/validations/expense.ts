@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { optionalEuroAmountSchema } from "@/lib/validations/money";
+import { optionalOdometerSchema } from "@/lib/validations/odometer";
 
 export const expenseCategorySchema = z.enum([
   "MAINTENANCE",
@@ -18,7 +19,7 @@ export const createExpenseSchema = z.object({
   occurredAt: z.string().min(1),
   amountCents: optionalEuroAmountSchema,
   currency: z.string().length(3).optional(),
-  odometerKm: z.coerce.number().int().min(0).optional().nullable(),
+  odometerKm: optionalOdometerSchema,
   maintenanceRecordId: z.string().optional(),
   description: z.string().max(500).optional(),
 });

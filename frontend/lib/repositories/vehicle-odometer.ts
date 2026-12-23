@@ -24,6 +24,19 @@ export async function highestKnownOdometer(
   return readings.length > 0 ? Math.max(...readings) : null;
 }
 
+/** Moves the vehicle's current odometer forward, never back. */
+export async function raiseOdometer(
+  client: PrismaLike,
+  vehicleId: string,
+  odometerKm: number | null | undefined,
+): Promise<void> {
+  if (odometerKm == null) return;
+  await client.vehicle.updateMany({
+    where: { id: vehicleId, currentOdometerKm: { lt: odometerKm } },
+    data: { currentOdometerKm: odometerKm },
+  });
+}
+
 /**
  * Call after deleting or correcting a reading. If the vehicle's current
  * odometer came from it, fall back to the highest reading that is left, so a

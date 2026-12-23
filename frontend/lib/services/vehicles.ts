@@ -1,3 +1,6 @@
+import { findPreferencesForUser } from "@/lib/repositories/preferences";
+import { todayIsoDate } from "@/lib/regional/date";
+import { MAX_ODOMETER_KM } from "@/lib/validations/odometer";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { resolveCatalogModelYear } from "@/lib/catalog/resolve-spec";
 import {
@@ -242,7 +245,7 @@ export async function updateOdometerForCurrentUser(
   currentOdometerKm: number,
 ): Promise<{ success: boolean; error?: VehicleActionError }> {
   try {
-    if (!Number.isInteger(currentOdometerKm) || currentOdometerKm < 0) {
+    if (!Number.isInteger(currentOdometerKm) || currentOdometerKm < 0 || currentOdometerKm > MAX_ODOMETER_KM) {
       return { success: false, error: { code: "mileageInvalid" } };
     }
     const userId = await getCurrentUserId();
@@ -250,7 +253,9 @@ export async function updateOdometerForCurrentUser(
     if (result.count === 0) {
       return { success: false, error: { code: "notFound" } };
     }
-    await createOdometerLog(vehicleId, userId, currentOdometerKm);
+    const { timezone } = await findPreferencesForUser(userId);
+    const today = new Date(todayIsoDate(timezone));
+    await createOdometerLog(vehicleId, userId, currentOdometerKm, today);
     return { success: true };
   } catch {
     return { success: false, error: { code: "unknown" } };

@@ -1,3 +1,4 @@
+import { isSupersededPolicy } from "@/lib/insurance/superseded";
 import { prisma } from "@/lib/prisma";
 import { todayIsoDate } from "@/lib/regional/date";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
@@ -94,6 +95,7 @@ export async function getCostAnalytics(userId: string, locale: string, vehicleId
       startDay: toDay(p.startDate),
       endDay: toDay(p.endDate),
       autoRenew: p.autoRenew,
+      superseded: isSupersededPolicy(p, policyRows),
     })),
     expenses,
     today,

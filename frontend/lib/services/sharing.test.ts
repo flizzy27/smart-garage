@@ -250,3 +250,32 @@ it.each(["ADMIN", "toString", ""])("refuses to share with the unknown role %j", 
   expect(await sharing.shareVehicleAction(vehicleId, null, form)).toEqual({ ok: false, error: "unknown" });
   expect(await prisma.vehicleShare.count()).toBe(2);
 });
+
+it("lets editors change fill-ups and expenses, viewers and strangers not", async () => {
+  const fillUp = await prisma.fuelEntry.findFirstOrThrow();
+  const expense = await prisma.expense.findFirstOrThrow();
+  const changeFuel = (target = vehicleId) =>
+    fuel.updateFuelEntry(fillUp.id, { vehicleId: target, filledAt: today, totalCostCents: 700 });
+  const changeExpense = () =>
+    expenses.updateExpense(expense.id, {
+      vehicleId,
+      category: "OTHER",
+      occurredAt: today,
+      amountCents: 800,
+    });
+
+  for (const role of ["viewer", "stranger"] as const) {
+    as(role);
+    await expect(changeFuel()).rejects.toThrow();
+    await expect(changeExpense()).rejects.toThrow();
+  }
+
+  as("editor");
+  await changeFuel();
+  await changeExpense();
+  expect(Number((await prisma.fuelEntry.findFirstOrThrow()).totalCostCents)).toBe(700);
+  expect(Number((await prisma.expense.findFirstOrThrow()).amountCents)).toBe(800);
+
+  const foreign = await prisma.vehicle.create({ data: { ownerUserId: users.stranger } });
+  await expect(changeFuel(foreign.id)).rejects.toThrow();
+});
