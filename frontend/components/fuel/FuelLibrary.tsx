@@ -163,7 +163,7 @@ function EditFuelDialog({
   const tErrors = useTranslations("actionErrors");
   const checkOdometer = useOdometerCheck(
     (id) => vehicles.find((v) => v.id === id)?.currentKm,
-    { date: "filledAt" },
+    { editing: true },
   );
   const [state, form, pending] = useFormAction<FuelActionResult>(async (prev, formData) => {
     const result = await updateFuelEntryAction(prev, formData);

@@ -1,6 +1,10 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import type { FuelChartPoint } from "@/lib/fuel/analytics";
+
+const formatValue = (value: number, locale: string) =>
+  value.toLocaleString(locale, { maximumFractionDigits: 2 });
 
 type LineChartProps = {
   data: FuelChartPoint[];
@@ -15,6 +19,7 @@ export function FuelLineChart({
   height = 140,
   color = "var(--accent)",
 }: LineChartProps) {
+  const locale = useLocale();
   if (data.length < 2) return null;
 
   const width = 100;
@@ -39,7 +44,8 @@ export function FuelLineChart({
     <div className="space-y-2">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full text-accent"
+        className="w-full text-accent"
+        style={{ height }}
         preserveAspectRatio="none"
         role="img"
         aria-hidden
@@ -57,12 +63,13 @@ export function FuelLineChart({
           const x = padX + (i / (data.length - 1)) * (width - padX * 2);
           const y = height - padY - ((d.value - min) / range) * (height - padY * 2);
           return (
-            <circle
+            // A dot that stays round although the drawing is stretched.
+            <path
               key={d.date}
-              cx={x}
-              cy={y}
-              r="1.8"
-              fill={color}
+              d={`M${x} ${y}h0.001`}
+              stroke={color}
+              strokeWidth="6"
+              strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
           );
@@ -71,7 +78,7 @@ export function FuelLineChart({
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
         <span>{data[0]?.label}</span>
         <span className="font-medium tabular-nums text-foreground">
-          {last.value.toFixed(2)}
+          {formatValue(last.value, locale)}
           {unit}
         </span>
         <span>{last.label}</span>
@@ -93,6 +100,7 @@ export function FuelBarChart({
   height = 140,
   color = "var(--accent)",
 }: BarChartProps) {
+  const locale = useLocale();
   if (data.length === 0) return null;
 
   const width = 100;
@@ -106,7 +114,8 @@ export function FuelBarChart({
     <div className="space-y-2">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full"
+        className="w-full"
+        style={{ height }}
         preserveAspectRatio="none"
         role="img"
         aria-hidden
@@ -122,7 +131,8 @@ export function FuelBarChart({
               y={y}
               width={barWidth}
               height={barHeight}
-              rx="1.5"
+              rx="0.4"
+              ry="3"
               fill={color}
               opacity={0.85}
               vectorEffect="non-scaling-stroke"
@@ -133,7 +143,7 @@ export function FuelBarChart({
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
         <span>{data[0]?.label}</span>
         <span className="font-medium tabular-nums text-foreground">
-          {data[data.length - 1]?.value.toFixed(2)}
+          {formatValue(data[data.length - 1].value, locale)}
           {unit}
         </span>
         <span>{data[data.length - 1]?.label}</span>
