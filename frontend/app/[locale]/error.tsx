@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
+import { PageTitle } from "@/components/layout/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { recoverFromInvalidSession } from "@/lib/actions/auth";
 
@@ -91,6 +92,7 @@ export default function LocaleError({
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6 text-center shadow-sm">
+        <PageTitle title={t("title")} />
         <h1 className="text-lg font-semibold text-foreground">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">{t("description")}</p>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">

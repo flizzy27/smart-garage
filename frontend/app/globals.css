@@ -383,3 +383,18 @@ body {
   background: none;
   padding: 0;
 }
+
+/* On paper: black on white, whatever theme, design or background is set. */
+@media print {
+  html,
+  body,
+  .app-main,
+  :has(> main) {
+    background: #fff !important;
+  }
+  .print-sheet {
+    --foreground: #000;
+    --muted-foreground: #444;
+    --border: #bbb;
+  }
+}

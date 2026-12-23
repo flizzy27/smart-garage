@@ -1,9 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { SubmitFailureAlert } from "@/components/ui/ActionForm";
 import { Link } from "@/lib/i18n/navigation";
 import { toggleNotePinnedAction } from "@/lib/actions/notes";
+import { useActionCall } from "@/lib/forms/use-action-call";
 import { markdownToPlainText } from "@/lib/notes/markdown";
 import { formatDate } from "@/lib/regional/format";
 import type { SerializedNote } from "@/lib/repositories/notes";
@@ -15,7 +16,7 @@ type NoteCardProps = {
 
 export function NoteCard({ note, locale }: NoteCardProps) {
   const t = useTranslations("notes");
-  const [isPending, startTransition] = useTransition();
+  const { call, pending, failure } = useActionCall();
 
   return (
     <div className="group relative flex flex-col rounded-xl border border-border bg-card p-4 transition hover:border-accent/40 hover:shadow-sm">
@@ -27,12 +28,8 @@ export function NoteCard({ note, locale }: NoteCardProps) {
         </Link>
         <button
           type="button"
-          disabled={isPending}
-          onClick={() =>
-            startTransition(() => {
-              void toggleNotePinnedAction(note.id, note.vehicleId);
-            })
-          }
+          disabled={pending}
+          onClick={() => call(() => toggleNotePinnedAction(note.id, note.vehicleId))}
           aria-label={note.isPinned ? t("unpin") : t("pin")}
           className={`shrink-0 rounded-lg p-1.5 text-lg leading-none transition ${
             note.isPinned ? "text-amber-500" : "text-muted-foreground hover:text-amber-500"
@@ -41,6 +38,7 @@ export function NoteCard({ note, locale }: NoteCardProps) {
           {note.isPinned ? "★" : "☆"}
         </button>
       </div>
+      <SubmitFailureAlert failure={failure} />
 
       <Link href={`/notes/${note.id}`} className="mt-1 min-h-[2.5rem] flex-1">
         <p className="line-clamp-2 text-xs text-muted-foreground">

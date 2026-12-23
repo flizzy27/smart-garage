@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { PageTitle } from "@/components/layout/PageTitle";
 import { formatIntervalLabel } from "@/lib/maintenance/display";
 import { formatDistance } from "@/lib/regional/distance";
 import type { DistanceUnit } from "@/lib/settings/types";
@@ -49,6 +50,7 @@ export async function ScheduleDetailHeader({
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {schedule.vehicleName}
           </p>
+          <PageTitle title={schedule.name} />
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
             {schedule.name}
           </h1>

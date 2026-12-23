@@ -60,5 +60,6 @@ export function parseFormDistanceToKm(
   if (value == null || value === "") return undefined;
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return undefined;
-  return roundDistanceForStorage(parsed, unit);
+  // Not clamped: a negative entry has to reach the validation.
+  return Math.round(preferredToKm(parsed, unit));
 }
