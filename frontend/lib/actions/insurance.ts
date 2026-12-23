@@ -29,6 +29,7 @@ export async function saveInsuranceAction(
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
       return { ok: false, error: "dateInvalid" };
     }
+    if (endDate < startDate) return { ok: false, error: "dateOrder" };
 
     const coverageRaw = String(formData.get("coverageType") ?? "LIABILITY");
     const coverageType = coverageRaw as InsuranceCoverageType;
@@ -60,9 +61,7 @@ export async function saveInsuranceAction(
   }
 }
 
-export async function deleteInsuranceFormAction(formData: FormData) {
-  const policyId = String(formData.get("policyId") ?? "");
-  const vehicleId = String(formData.get("vehicleId") ?? "");
+export async function deleteInsuranceAction(policyId: string, vehicleId: string) {
   const userId = await getCurrentUserId();
   await deleteInsurancePolicy(policyId, userId);
   revalidatePath(`/vehicles/${vehicleId}`);

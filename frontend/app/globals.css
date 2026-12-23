@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* One column by default. Without it, long names widen a grid past the screen. */
+@layer base {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {

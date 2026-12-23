@@ -1,3 +1,4 @@
+import { formatCalendarDate } from "@/lib/regional/date";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
@@ -199,7 +200,7 @@ export async function VehicleStatusCard({ locale }: { locale: string }) {
           <p className="text-xs text-muted-foreground">{t("inspection")}</p>
           <p className="mt-0.5 font-medium text-foreground">
             {nextInspection
-              ? `${t(`inspectionTypes.${nextInspection.type}`)} - ${new Date(nextInspection.nextDueAt).toLocaleDateString(locale)}`
+              ? `${t(`inspectionTypes.${nextInspection.type}`)} - ${formatCalendarDate(nextInspection.nextDueAt, locale)}`
               : t("emptyInspection")}
           </p>
         </div>
@@ -207,7 +208,7 @@ export async function VehicleStatusCard({ locale }: { locale: string }) {
           <p className="text-xs text-muted-foreground">{t("insurance")}</p>
           <p className="mt-0.5 font-medium text-foreground">
             {currentInsurance
-              ? `${currentInsurance.provider} - ${new Date(currentInsurance.endDate).toLocaleDateString(locale)}`
+              ? `${currentInsurance.provider} - ${formatCalendarDate(currentInsurance.endDate, locale)}`
               : t("emptyInsurance")}
           </p>
         </div>
@@ -222,7 +223,7 @@ export async function VehicleStatusCard({ locale }: { locale: string }) {
               {recentFuel.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/20 px-3 py-2 text-xs">
                   <span className="min-w-0 truncate">
-                    {new Date(entry.filledAt).toLocaleDateString(locale)} - {entry.vehicleName}
+                    {formatCalendarDate(entry.filledAt, locale)} - {entry.vehicleName}
                   </span>
                   <span className="shrink-0 font-medium tabular-nums text-foreground">
                     {formatCurrency(entry.totalCostCents, entry.currency, locale)}

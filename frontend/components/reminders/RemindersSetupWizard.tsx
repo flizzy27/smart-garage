@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { setupWarningAction } from "@/lib/actions/maintenance";
 import { CIRCA_MONTHS_OPTIONS } from "@/lib/maintenance/setup-estimate";
-import { formatDateInputValue } from "@/lib/maintenance/setup-estimate";
+import { submitFailure } from "@/lib/forms/submit-failure";
+import { todayIsoDate } from "@/lib/regional/date";
 import { formatDistance } from "@/lib/regional/distance";
 import type { SerializedSchedule } from "@/lib/repositories/maintenance";
 import { Modal } from "@/components/ui/Modal";
@@ -26,53 +27,43 @@ export function RemindersSetupWizard({ open, onClose, queue }: RemindersSetupWiz
   const tErrors = useTranslations("actionErrors");
   const { settings } = useUserSettings();
   const router = useRouter();
-  const [index, setIndex] = useState(0);
-  const [exactDate, setExactDate] = useState(() => formatDateInputValue(new Date()));
+  const today = todayIsoDate(settings.timezone);
+  const [exactDate, setExactDate] = useState(today);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [skippedIds, setSkippedIds] = useState<Set<string>>(() => new Set());
+  // Saving also refreshes `queue`, so remember what was handled, not a position.
+  const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
 
-  const activeQueue = useMemo(
-    () => queue.filter((item) => !skippedIds.has(item.id)),
-    [queue, skippedIds],
-  );
+  const remaining = queue.filter((item) => !handledIds.has(item.id));
+  const current = remaining[0] ?? null;
+  const progress = handledIds.size + 1;
+  const total = handledIds.size + remaining.length;
 
-  const current = activeQueue[index] ?? null;
-  const total = activeQueue.length;
-  const progress = total > 0 ? index + 1 : 0;
-
-  const resetAndClose = useCallback(() => {
-    setIndex(0);
-    setSkippedIds(new Set());
+  const resetAndClose = () => {
+    setHandledIds(new Set());
     setError(null);
     onClose();
-  }, [onClose]);
+  };
 
-  const advance = useCallback(() => {
+  const advance = () => {
     setError(null);
-    setExactDate(formatDateInputValue(new Date()));
-    if (index + 1 >= total) {
+    setExactDate(today);
+    if (remaining.length <= 1) {
       resetAndClose();
       router.refresh();
       return;
     }
-    setIndex((i) => i + 1);
-  }, [index, total, resetAndClose, router]);
+    setHandledIds((ids) => new Set(ids).add(current.id));
+  };
 
-  const runAction = useCallback(
-    (
-      action: "done" | "circa" | "unknown" | "skip",
-      extra?: { performedAt?: string; circaMonthsAgo?: number },
-    ) => {
-      if (!current) return;
-      setError(null);
-      startTransition(async () => {
-        if (action === "skip") {
-          setSkippedIds((prev) => new Set(prev).add(current.id));
-          advance();
-          return;
-        }
-
+  const runAction = (
+    action: "done" | "circa" | "unknown" | "skip",
+    extra?: { performedAt?: string; circaMonthsAgo?: number },
+  ) => {
+    if (!current) return;
+    setError(null);
+    startTransition(async () => {
+      try {
         const result = await setupWarningAction({
           scheduleId: current.id,
           vehicleId: current.vehicleId,
@@ -80,17 +71,13 @@ export function RemindersSetupWizard({ open, onClose, queue }: RemindersSetupWiz
           performedAt: extra?.performedAt,
           circaMonthsAgo: extra?.circaMonthsAgo,
         });
-
-        if (!result.ok) {
-          setError(tErrors(result.error ?? "failed"));
-          return;
-        }
-
-        advance();
-      });
-    },
-    [advance, current, tErrors],
-  );
+        if (result.ok) advance();
+        else setError(tErrors(result.error ?? "failed"));
+      } catch (failure) {
+        setError(tErrors(submitFailure(failure)));
+      }
+    });
+  };
 
   return (
     <Modal

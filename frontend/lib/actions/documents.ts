@@ -29,10 +29,3 @@ export async function deleteDocumentAction(
     return { ok: false, error: "deleteFailed" };
   }
 }
-
-export async function deleteDocumentFormAction(
-  documentId: string,
-  vehicleId?: string | null,
-): Promise<void> {
-  await deleteDocumentAction(documentId, vehicleId);
-}

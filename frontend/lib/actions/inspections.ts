@@ -45,9 +45,7 @@ export async function saveInspectionAction(
   }
 }
 
-export async function deleteInspectionFormAction(formData: FormData) {
-  const inspectionId = String(formData.get("inspectionId") ?? "");
-  const vehicleId = String(formData.get("vehicleId") ?? "");
+export async function deleteInspectionAction(inspectionId: string, vehicleId: string) {
   const userId = await getCurrentUserId();
   await deleteInspection(inspectionId, userId);
   revalidatePath(`/vehicles/${vehicleId}`);
