@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink, readFile } from "node:fs/promises";
+import { mkdir, writeFile, unlink, readFile, rename } from "node:fs/promises";
 import path from "node:path";
 import {
   ALLOWED_DOCUMENT_MIME_TYPES,
@@ -33,6 +33,20 @@ export function extensionForMime(mimeType: string): string {
   }
 }
 
+/** A full disk must not leave a truncated file behind or destroy the one being replaced. */
+async function writeWhole(absolutePath: string, data: Buffer): Promise<void> {
+  const temporaryPath = `${absolutePath}.${randomUUID()}.tmp`;
+  try {
+    await mkdir(path.dirname(absolutePath), { recursive: true });
+    await writeFile(temporaryPath, data);
+    await rename(temporaryPath, absolutePath);
+  } catch (error) {
+    await unlink(temporaryPath).catch(() => {});
+    console.error(`[storage] could not write ${absolutePath}:`, error);
+    throw error;
+  }
+}
+
 async function saveFileToStorage(
   storageKey: string,
   file: File,
@@ -49,9 +63,7 @@ async function saveFileToStorage(
 
   const absolutePath = resolveStoredFilePath(storageKey);
 
-  await mkdir(path.dirname(absolutePath), { recursive: true });
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(absolutePath, buffer);
+  await writeWhole(absolutePath, Buffer.from(await file.arrayBuffer()));
 
   return {
     storageKey,
@@ -120,8 +132,7 @@ export async function restoreStoredFile(
   data: Buffer,
 ): Promise<void> {
   const absolutePath = resolveStoredFilePath(storageKey);
-  await mkdir(path.dirname(absolutePath), { recursive: true });
-  await writeFile(absolutePath, data);
+  await writeWhole(absolutePath, data);
 }
 
 export async function deleteStoredFile(storageKey: string): Promise<void> {
