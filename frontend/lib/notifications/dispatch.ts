@@ -1,21 +1,30 @@
 import { sendPushoverNotification } from "@/lib/notifications/pushover";
-import { sendTelegramNotification } from "@/lib/notifications/telegram";
+import {
+  escapeTelegramHtml,
+  sendTelegramNotification,
+} from "@/lib/notifications/telegram";
 import type { NotificationSettingsRecord } from "@/lib/repositories/notifications";
 
 export type NotificationPayload = {
   title: string;
   message: string;
-  telegramHtml?: string;
   priority?: -2 | -1 | 0 | 1 | 2;
 };
 
+export type NotificationChannel = "pushover" | "telegram";
+
 export type DispatchResult = {
-  sentChannels: ("pushover" | "telegram")[];
-  errors: string[];
+  sentChannels: NotificationChannel[];
+  failures: { channel: NotificationChannel; error: string }[];
+};
+
+export const CHANNEL_NAMES: Record<NotificationChannel, string> = {
+  pushover: "Pushover",
+  telegram: "Telegram",
 };
 
 export function getEnabledChannels(settings: NotificationSettingsRecord) {
-  const channels: ("pushover" | "telegram")[] = [];
+  const channels: NotificationChannel[] = [];
 
   if (
     settings.pushoverEnabled &&
@@ -36,12 +45,22 @@ export function getEnabledChannels(settings: NotificationSettingsRecord) {
   return channels;
 }
 
+/**
+ * Says why a request failed. Leaves out the message, because it can contain the
+ * request URL and with it the Telegram bot token.
+ */
+function failureReason(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown error";
+  const { code } = (error.cause ?? {}) as { code?: unknown };
+  return typeof code === "string" ? code : error.name;
+}
+
 export async function dispatchToEnabledChannels(
   settings: NotificationSettingsRecord,
   payload: NotificationPayload,
 ): Promise<DispatchResult> {
-  const sentChannels: ("pushover" | "telegram")[] = [];
-  const errors: string[] = [];
+  const sentChannels: DispatchResult["sentChannels"] = [];
+  const failures: DispatchResult["failures"] = [];
 
   const tasks: Promise<void>[] = [];
 
@@ -57,13 +76,18 @@ export async function dispatchToEnabledChannels(
         title: payload.title,
         message: payload.message,
         priority: payload.priority,
-      }).then((result) => {
-        if (result.ok) {
-          sentChannels.push("pushover");
-        } else {
-          errors.push(`Pushover: ${result.error}`);
-        }
-      }),
+      }).then(
+        (result) => {
+          if (result.ok) {
+            sentChannels.push("pushover");
+          } else {
+            failures.push({ channel: "pushover", error: result.error });
+          }
+        },
+        (error: unknown) => {
+          failures.push({ channel: "pushover", error: `request failed (${failureReason(error)})` });
+        },
+      ),
     );
   }
 
@@ -76,18 +100,27 @@ export async function dispatchToEnabledChannels(
       sendTelegramNotification({
         botToken: settings.telegramBotToken,
         chatId: settings.telegramChatId,
-        text: payload.telegramHtml ?? payload.message,
-      }).then((result) => {
-        if (result.ok) {
-          sentChannels.push("telegram");
-        } else {
-          errors.push(`Telegram: ${result.error}`);
-        }
-      }),
+        text: `<b>${escapeTelegramHtml(payload.title)}</b>\n${escapeTelegramHtml(payload.message)}`,
+      }).then(
+        (result) => {
+          if (result.ok) {
+            sentChannels.push("telegram");
+          } else {
+            failures.push({ channel: "telegram", error: result.error });
+          }
+        },
+        (error: unknown) => {
+          failures.push({ channel: "telegram", error: `request failed (${failureReason(error)})` });
+        },
+      ),
     );
   }
 
   await Promise.all(tasks);
 
-  return { sentChannels, errors };
+  for (const { channel, error } of failures) {
+    console.error(`[notifications] ${CHANNEL_NAMES[channel]}: ${error}`);
+  }
+
+  return { sentChannels, failures };
 }

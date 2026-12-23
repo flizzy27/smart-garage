@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -60,6 +60,37 @@ function ToggleRow({
   );
 }
 
+function ChannelState({
+  sentAt,
+  error,
+  errorAt,
+  timeZone,
+}: {
+  sentAt?: Date | null;
+  error?: string | null;
+  errorAt?: Date | null;
+  timeZone?: string;
+}) {
+  const t = useTranslations("pages.settings.notifications");
+  const locale = useLocale();
+  if (!sentAt && !errorAt) return null;
+
+  const format = (date: Date) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
+  const isFailing = errorAt && (!sentAt || errorAt > sentAt);
+
+  return (
+    <div className="space-y-1 text-xs text-muted-foreground">
+      {sentAt ? <p>{t("lastSent", { date: format(sentAt) })}</p> : null}
+      {errorAt ? (
+        <p className={`break-words ${isFailing ? "text-danger" : ""}`}>
+          {t("lastError", { date: format(errorAt), error: error ?? "" })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function SectionCard({
   title,
   description,
@@ -84,18 +115,13 @@ function SectionCard({
 
 export function NotificationSettings({ initial }: Props) {
   const t = useTranslations("pages.settings.notifications");
+  const tErrors = useTranslations("actionErrors");
   const tDays = useTranslations("pages.settings.notifications.days");
   const { settings: userSettings } = useUserSettings();
   const scheduledDays = (initial?.scheduledDays ?? "MO,TU,WE,TH,FR,SA,SU").split(",");
 
-  const [saveState, saveAction, saving] = useActionState<
-    NotificationActionResult | null,
-    FormData
-  >(saveNotificationSettingsAction, null);
-  const [testState, testAction, testing] = useActionState<
-    NotificationActionResult | null,
-    FormData
-  >(testAllNotificationsAction, null);
+  const [saveState, saveForm, saving] = useFormAction<NotificationActionResult>(saveNotificationSettingsAction, null);
+  const [testState, testForm, testing] = useFormAction<NotificationActionResult>(testAllNotificationsAction, null);
 
   return (
     <div className="space-y-6">
@@ -104,14 +130,14 @@ export function NotificationSettings({ initial }: Props) {
           <p className="text-sm font-medium text-foreground">{t("testAllTitle")}</p>
           <p className="text-xs text-muted-foreground">{t("testAllDescription")}</p>
         </div>
-        <form action={testAction}>
+        <ActionForm form={testForm}>
           <Button type="submit" disabled={testing}>
             {testing ? t("sending") : t("testAllButton")}
           </Button>
-        </form>
+        </ActionForm>
       </div>
 
-      {testState?.error ? <Alert variant="error">{testState.error}</Alert> : null}
+      {testState?.error ? <Alert variant="error">{tErrors(testState.error)}</Alert> : null}
       {testState?.ok ? (
         <Alert variant="success">
           {t("testSuccessChannels", {
@@ -123,8 +149,8 @@ export function NotificationSettings({ initial }: Props) {
         <Alert variant="error">{testState.partialErrors.join("; ")}</Alert>
       ) : null}
 
-      <form id="notification-settings-form" action={saveAction} className="space-y-6">
-        {saveState?.error ? <Alert variant="error">{saveState.error}</Alert> : null}
+      <ActionForm id="notification-settings-form" form={saveForm} className="space-y-6">
+        {saveState?.error ? <Alert variant="error">{tErrors(saveState.error)}</Alert> : null}
         {saveState?.ok ? <Alert variant="success">{t("saved")}</Alert> : null}
 
         <input
@@ -148,6 +174,12 @@ export function NotificationSettings({ initial }: Props) {
                 label={t("pushoverEnabled")}
                 description={t("pushoverChannelHint")}
                 defaultChecked={initial?.pushoverEnabled ?? false}
+              />
+              <ChannelState
+                sentAt={initial?.pushoverLastSentAt}
+                error={initial?.pushoverLastError}
+                errorAt={initial?.pushoverLastErrorAt}
+                timeZone={initial?.timezone}
               />
               <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -188,6 +220,12 @@ export function NotificationSettings({ initial }: Props) {
                 description={t("telegramChannelHint")}
                 defaultChecked={initial?.telegramEnabled ?? false}
               />
+              <ChannelState
+                sentAt={initial?.telegramLastSentAt}
+                error={initial?.telegramLastError}
+                errorAt={initial?.telegramLastErrorAt}
+                timeZone={initial?.timezone}
+              />
               <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="telegramBotToken">{t("telegramBotToken")}</Label>
@@ -227,6 +265,18 @@ export function NotificationSettings({ initial }: Props) {
               label={t("eventMaintenanceDueSoon")}
               description={t("eventMaintenanceDueSoonHint")}
               defaultChecked={initial?.eventMaintenanceDueSoon ?? true}
+            />
+            <ToggleRow
+              id="eventInspectionDue"
+              label={t("eventInspectionDue")}
+              description={t("eventInspectionDueHint")}
+              defaultChecked={initial?.eventInspectionDue ?? true}
+            />
+            <ToggleRow
+              id="eventInsuranceExpiring"
+              label={t("eventInsuranceExpiring")}
+              description={t("eventInsuranceExpiringHint")}
+              defaultChecked={initial?.eventInsuranceExpiring ?? true}
             />
           </div>
         </SectionCard>
@@ -294,7 +344,7 @@ export function NotificationSettings({ initial }: Props) {
               <Select
                 id="minIntervalHours"
                 name="minIntervalHours"
-                defaultValue={String(initial?.minIntervalHours ?? 6)}
+                defaultValue={String(initial?.minIntervalHours ?? 24)}
               >
                 <option value="0">{t("intervalImmediate")}</option>
                 <option value="1">{t("interval1h")}</option>
@@ -303,6 +353,7 @@ export function NotificationSettings({ initial }: Props) {
                 <option value="24">{t("interval24h")}</option>
                 <option value="168">{t("interval7d")}</option>
               </Select>
+              <p className="text-xs text-muted-foreground">{t("minIntervalHint")}</p>
             </div>
           </div>
 
@@ -332,7 +383,7 @@ export function NotificationSettings({ initial }: Props) {
               id="quietHoursEnabled"
               label={t("quietHoursEnabled")}
               description={t("quietHoursHint")}
-              defaultChecked={initial?.quietHoursEnabled ?? false}
+              defaultChecked={initial?.quietHoursEnabled ?? true}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -376,7 +427,7 @@ export function NotificationSettings({ initial }: Props) {
         <Button type="submit" disabled={saving}>
           {saving ? t("saving") : t("save")}
         </Button>
-      </form>
+      </ActionForm>
 
       <div className="sticky bottom-4 z-10 flex justify-end lg:hidden">
         <Button

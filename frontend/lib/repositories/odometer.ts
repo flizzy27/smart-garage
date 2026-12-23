@@ -97,19 +97,19 @@ export async function createOdometerLogEntry(input: {
 
 /** Deletes a reading, scoped to vehicles the user may edit. */
 export async function deleteOdometerLogEntry(logId: string, userId: string) {
-  const deleted = await withDbRetry(() =>
-    prisma.odometerLog.deleteMany({
-      where: {
-        id: logId,
-        vehicle: {
-          deletedAt: null,
-          OR: [
-            { ownerUserId: userId },
-            { shares: { some: { userId, role: "EDITOR" } } },
-          ],
-        },
+  const log = await prisma.odometerLog.findFirst({
+    where: {
+      id: logId,
+      vehicle: {
+        deletedAt: null,
+        OR: [
+          { ownerUserId: userId },
+          { shares: { some: { userId, role: "EDITOR" } } },
+        ],
       },
-    }),
-  );
-  return deleted.count > 0;
+    },
+  });
+  if (!log) return null;
+  await withDbRetry(() => prisma.odometerLog.delete({ where: { id: logId } }));
+  return log;
 }

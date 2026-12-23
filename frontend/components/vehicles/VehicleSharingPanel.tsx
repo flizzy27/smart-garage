@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -21,7 +22,7 @@ export function VehicleSharingPanel({ vehicleId, shares }: Props) {
   const t = useTranslations("vehicles.sharing");
   const router = useRouter();
   const boundAction = shareVehicleAction.bind(null, vehicleId);
-  const [state, action, pending] = useActionState(boundAction, null);
+  const [state, form, pending] = useFormAction(boundAction, null);
 
   useEffect(() => {
     if (state?.ok) router.refresh();
@@ -51,13 +52,13 @@ export function VehicleSharingPanel({ vehicleId, shares }: Props) {
                     @{share.username} · {t(`roles.${share.role}`)}
                   </p>
                 </div>
-                <form action={removeShareFormAction}>
+                <VoidActionForm action={removeShareFormAction}>
                   <input type="hidden" name="shareId" value={share.id} />
                   <input type="hidden" name="vehicleId" value={vehicleId} />
                   <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
                     {t("remove")}
                   </Button>
-                </form>
+                </VoidActionForm>
               </li>
             ))}
           </ul>
@@ -67,7 +68,7 @@ export function VehicleSharingPanel({ vehicleId, shares }: Props) {
           <Alert variant="error">{t(`errors.${state.error}` as "errors.unknown")}</Alert>
         ) : null}
 
-        <form action={action} className="flex flex-wrap items-end gap-3 border-t border-border pt-4">
+        <ActionForm form={form} className="flex flex-wrap items-end gap-3 border-t border-border pt-4">
           <div className="space-y-1">
             <Label htmlFor="share-username">{t("username")}</Label>
             <Input id="share-username" name="username" required placeholder={t("usernamePlaceholder")} />
@@ -82,7 +83,7 @@ export function VehicleSharingPanel({ vehicleId, shares }: Props) {
           <Button type="submit" className="px-3 py-1.5 text-xs" disabled={pending}>
             {pending ? t("sharing") : t("share")}
           </Button>
-        </form>
+        </ActionForm>
       </CardContent>
     </Card>
   );

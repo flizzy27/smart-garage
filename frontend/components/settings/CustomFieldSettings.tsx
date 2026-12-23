@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -35,18 +36,13 @@ export function CustomFieldSettings({ fields }: Props) {
   const [editing, setEditing] = useState<SerializedCustomField | null>(null);
   const [deleting, setDeleting] = useState<SerializedCustomField | null>(null);
 
-  const [createState, createFormAction, creating] = useActionState<
-    CustomFieldActionResult | null,
-    FormData
-  >(createCustomFieldAction, null);
-  const [updateState, updateFormAction, updating] = useActionState<
-    CustomFieldActionResult | null,
-    FormData
-  >(updateCustomFieldAction, null);
-  const [deleteState, deleteFormAction, isDeleting] = useActionState<
-    CustomFieldActionResult | null,
-    FormData
-  >(deleteCustomFieldAction, null);
+  const [createState, createForm, creating] = useFormAction<CustomFieldActionResult>(createCustomFieldAction, null);
+  const [updateState, updateForm, updating] = useFormAction<CustomFieldActionResult>(async (previous, formData) => {
+    const result = await updateCustomFieldAction(previous, formData);
+    if (result.ok) setEditing(null);
+    return result;
+  }, null);
+  const [deleteState, deleteForm, isDeleting] = useFormAction<CustomFieldActionResult>(deleteCustomFieldAction, null);
 
   const atLimit = fields.length >= MAX_CUSTOM_FIELDS_PER_USER;
 
@@ -57,12 +53,10 @@ export function CustomFieldSettings({ fields }: Props) {
       {createState?.error ? (
         <Alert variant="error">{t(`errors.${createState.error}`)}</Alert>
       ) : null}
-      {updateState?.error ? (
-        <Alert variant="error">{t(`errors.${updateState.error}`)}</Alert>
-      ) : null}
       {deleteState?.error ? (
         <Alert variant="error">{t(`errors.${deleteState.error}`)}</Alert>
       ) : null}
+      <SubmitFailureAlert failure={deleteForm.failure} />
 
       {fields.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
@@ -105,8 +99,8 @@ export function CustomFieldSettings({ fields }: Props) {
         </ul>
       )}
 
-      <form
-        action={createFormAction}
+      <ActionForm
+        form={createForm}
         className="space-y-4 rounded-xl border border-border bg-card p-4"
       >
         <h3 className="text-sm font-semibold text-foreground">{t("addTitle")}</h3>
@@ -151,7 +145,7 @@ export function CustomFieldSettings({ fields }: Props) {
             {t("limitReached", { max: MAX_CUSTOM_FIELDS_PER_USER })}
           </p>
         ) : null}
-      </form>
+      </ActionForm>
 
       <Modal
         open={editing !== null}
@@ -160,14 +154,14 @@ export function CustomFieldSettings({ fields }: Props) {
         size="md"
       >
         {editing ? (
-          <form
+          <ActionForm
             id="edit-custom-field-form"
-            action={(formData) => {
-              updateFormAction(formData);
-              setEditing(null);
-            }}
+            form={updateForm}
             className="space-y-4"
           >
+            {updateState?.error ? (
+              <Alert variant="error">{t(`errors.${updateState.error}`)}</Alert>
+            ) : null}
             <input type="hidden" name="fieldId" value={editing.id} />
             <div className="space-y-2">
               <Label htmlFor="edit-custom-field-label" required>
@@ -212,7 +206,7 @@ export function CustomFieldSettings({ fields }: Props) {
                 {t("save")}
               </Button>
             </div>
-          </form>
+          </ActionForm>
         ) : null}
       </Modal>
 
@@ -231,7 +225,7 @@ export function CustomFieldSettings({ fields }: Props) {
           if (!deleting) return;
           const formData = new FormData();
           formData.set("fieldId", deleting.id);
-          deleteFormAction(formData);
+          deleteForm.submit(formData);
           setDeleting(null);
         }}
       />

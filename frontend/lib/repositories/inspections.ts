@@ -82,20 +82,3 @@ export async function deleteInspection(
 
   return prisma.vehicleInspection.deleteMany({ where: { id } });
 }
-
-export async function listDueInspectionsForUser(userId: string, withinDays = 30) {
-  const now = new Date();
-  const until = new Date(now);
-  until.setDate(until.getDate() + withinDays);
-
-  return prisma.vehicleInspection.findMany({
-    where: {
-      vehicle: vehicleAccessWhere(userId),
-      nextDueAt: { lte: until },
-    },
-    include: {
-      vehicle: { select: { id: true, make: true, model: true, licensePlate: true } },
-    },
-    orderBy: { nextDueAt: "asc" },
-  });
-}

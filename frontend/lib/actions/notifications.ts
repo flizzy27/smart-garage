@@ -11,10 +11,11 @@ import {
   notificationSettingsSchema,
   parseScheduledDays,
 } from "@/lib/validations/notifications";
+import { actionErrorCode, type ActionErrorCode } from "@/lib/forms/action-error";
 
 export type NotificationActionResult = {
   ok: boolean;
-  error?: string;
+  error?: ActionErrorCode;
   sentChannels?: string[];
   partialErrors?: string[];
 };
@@ -32,12 +33,14 @@ function parseSettingsForm(formData: FormData) {
     eventMaintenanceLogged: formData.get("eventMaintenanceLogged") === "on",
     eventExpenseAdded: formData.get("eventExpenseAdded") === "on",
     eventOdometerReminder: formData.get("eventOdometerReminder") === "on",
+    eventInspectionDue: formData.get("eventInspectionDue") === "on",
+    eventInsuranceExpiring: formData.get("eventInsuranceExpiring") === "on",
     odometerReminderDays: formData.get("odometerReminderDays") || 7,
     deliveryImmediate: formData.get("deliveryImmediate") === "on",
     deliveryScheduled: formData.get("deliveryScheduled") === "on",
     scheduledTime: formData.get("scheduledTime") || null,
     scheduledDays: parseScheduledDays(formData),
-    minIntervalHours: formData.get("minIntervalHours") || 6,
+    minIntervalHours: formData.get("minIntervalHours") || 24,
     quietHoursEnabled: formData.get("quietHoursEnabled") === "on",
     quietHoursStart: formData.get("quietHoursStart") || null,
     quietHoursEnd: formData.get("quietHoursEnd") || null,
@@ -60,10 +63,7 @@ export async function saveNotificationSettingsAction(
     revalidateSettingsPaths();
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to save settings",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -73,9 +73,14 @@ export async function testAllNotificationsAction(
   try {
     const locale = (await getLocale()) as Locale;
     const result = await testAllNotificationsForCurrentUser(locale);
+    revalidateSettingsPaths();
 
     if (!result.ok) {
-      return { ok: false, error: result.error };
+      const code = actionErrorCode(new Error(result.error));
+      // Anything unknown is the provider's own answer: useful, but not ours to translate.
+      return code === "failed"
+        ? { ok: false, error: "sendFailed", partialErrors: [result.error] }
+        : { ok: false, error: code };
     }
 
     return {
@@ -84,9 +89,6 @@ export async function testAllNotificationsAction(
       partialErrors: result.errors.length > 0 ? result.errors : undefined,
     };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Test notification failed",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }

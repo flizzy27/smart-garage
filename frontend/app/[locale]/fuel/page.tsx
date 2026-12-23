@@ -6,6 +6,7 @@ import { FuelLibrary } from "@/components/fuel/FuelLibrary";
 import { computeFuelAnalytics } from "@/lib/fuel/analytics";
 import { getFuelPageData } from "@/lib/services/fuel";
 import { listVehiclesByOwner } from "@/lib/repositories/vehicles";
+import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,10 @@ export default async function FuelPage({ params, searchParams }: Props) {
   const t = await getTranslations("fuel");
 
   const ownerUserId = await getCurrentUserId();
-  const [{ entries }, vehicles] = await Promise.all([
+  const [{ entries }, vehicles, preferences] = await Promise.all([
     getFuelPageData(vehicleFilter),
     listVehiclesByOwner(ownerUserId),
+    findPreferencesForUser(ownerUserId),
   ]);
 
   const vehicleOptions = vehicles.map((vehicle) => ({
@@ -35,7 +37,7 @@ export default async function FuelPage({ params, searchParams }: Props) {
       vehicle.id,
   }));
 
-  const analytics = computeFuelAnalytics(entries);
+  const analytics = computeFuelAnalytics(entries, preferences.currency);
 
   return (
     <MainContentWidth className="space-y-6">

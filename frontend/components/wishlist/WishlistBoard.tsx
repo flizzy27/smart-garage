@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -43,7 +44,7 @@ export function WishlistBoard({
 }) {
   const t = useTranslations("wishlist");
   const router = useRouter();
-  const [state, action, pending] = useActionState(createWishlistAction, null);
+  const [state, form, pending] = useFormAction(createWishlistAction, null);
 
   useEffect(() => {
     if (state?.ok) router.refresh();
@@ -59,7 +60,7 @@ export function WishlistBoard({
           {state?.error ? (
             <Alert variant="error">{t(`errors.${state.error}` as "errors.unknown")}</Alert>
           ) : null}
-          <form action={action} className="grid gap-3 sm:grid-cols-2">
+          <ActionForm form={form} className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="wl-title" required>{t("itemTitle")}</Label>
               <Input id="wl-title" name="title" required />
@@ -106,7 +107,7 @@ export function WishlistBoard({
                 {pending ? t("saving") : t("add")}
               </Button>
             </div>
-          </form>
+          </ActionForm>
         </CardContent>
       </Card>
 

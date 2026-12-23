@@ -6,12 +6,12 @@ export type InsurancePolicyInput = {
   provider: string;
   policyNumber?: string | null;
   premiumCents: bigint;
-  currency?: string;
   sfClass?: string | null;
   coverageType: InsuranceCoverageType;
   startDate: Date;
   endDate: Date;
   autoRenew?: boolean;
+  reminderWeeksBefore?: number;
   notes?: string | null;
 };
 
@@ -41,7 +41,7 @@ export async function listInsurancePoliciesForVehicle(vehicleId: string, userId:
 export async function createInsurancePolicy(
   vehicleId: string,
   userId: string,
-  data: InsurancePolicyInput,
+  data: InsurancePolicyInput & { currency: string },
 ) {
   const access = await import("@/lib/vehicles/access").then((m) =>
     m.resolveVehicleAccess(userId, vehicleId),
@@ -54,17 +54,19 @@ export async function createInsurancePolicy(
       provider: data.provider.trim(),
       policyNumber: data.policyNumber?.trim() || null,
       premiumCents: data.premiumCents,
-      currency: data.currency ?? "EUR",
+      currency: data.currency,
       sfClass: data.sfClass?.trim() || null,
       coverageType: data.coverageType,
       startDate: data.startDate,
       endDate: data.endDate,
       autoRenew: data.autoRenew ?? true,
+      reminderWeeksBefore: data.reminderWeeksBefore,
       notes: data.notes?.trim() || null,
     },
   });
 }
 
+/** Keeps the stored currency: the premium was entered in it. */
 export async function updateInsurancePolicy(
   id: string,
   userId: string,
@@ -87,12 +89,12 @@ export async function updateInsurancePolicy(
       provider: data.provider.trim(),
       policyNumber: data.policyNumber?.trim() || null,
       premiumCents: data.premiumCents,
-      currency: data.currency ?? "EUR",
       sfClass: data.sfClass?.trim() || null,
       coverageType: data.coverageType,
       startDate: data.startDate,
       endDate: data.endDate,
       autoRenew: data.autoRenew ?? true,
+      reminderWeeksBefore: data.reminderWeeksBefore,
       notes: data.notes?.trim() || null,
     },
   });
@@ -111,21 +113,4 @@ export async function deleteInsurancePolicy(id: string, userId: string) {
   if (!access?.canEdit) return { count: 0 };
 
   return prisma.insurancePolicy.deleteMany({ where: { id } });
-}
-
-export async function listExpiringPolicies(userId: string, withinDays = 45) {
-  const now = new Date();
-  const until = new Date(now);
-  until.setDate(until.getDate() + withinDays);
-
-  return prisma.insurancePolicy.findMany({
-    where: {
-      vehicle: vehicleAccessWhere(userId),
-      endDate: { lte: until, gte: now },
-    },
-    include: {
-      vehicle: { select: { id: true, make: true, model: true, licensePlate: true } },
-    },
-    orderBy: { endDate: "asc" },
-  });
 }

@@ -2,15 +2,14 @@ import { cache } from "react";
 import { getLocale } from "next-intl/server";
 import type { Locale } from "@/lib/i18n/routing";
 import { getCurrentUserId } from "@/lib/auth/current-user";
-import {
-  getMonthlyExpenseSummary,
-  getPrimaryVehicleForOwner,
-} from "@/lib/repositories/dashboard";
+import { getCostAnalytics, type CostAnalytics } from "@/lib/costs/analytics";
+import type { Money } from "@/lib/costs/money";
+import { getPrimaryVehicleForOwner } from "@/lib/repositories/dashboard";
 import {
   countDueSchedulesForOwner,
   getUpcomingSchedulesForOwner,
 } from "@/lib/repositories/maintenance";
-import { computeNextDue } from "@/lib/maintenance/scheduler";
+import { dueState } from "@/lib/maintenance/scheduler";
 import { scheduleDisplayName } from "@/lib/maintenance/display";
 import {
   findPreferencesForUser,
@@ -18,14 +17,24 @@ import {
 } from "@/lib/repositories/preferences";
 import { prisma } from "@/lib/prisma";
 
+/** This month against last month in the main currency; null without costs. */
+function monthTrendPercent({ currency, thisMonth, lastMonth }: CostAnalytics): number | null {
+  const cents = (amounts: Money[]) => amounts.find((m) => m.currency === currency)?.cents ?? 0;
+  const previous = cents(lastMonth);
+  if (previous > 0) return Math.round(((cents(thisMonth) - previous) / previous) * 100);
+  return cents(thisMonth) > 0 ? 100 : null;
+}
+
 export const getDashboardStats = cache(async () => {
   const ownerUserId = await getCurrentUserId();
   const locale = (await getLocale()) as Locale;
 
+  // First, so that everything below reads current deadlines.
+  const dueSoonCount = await countDueSchedulesForOwner(ownerUserId);
+
   const [
     primaryVehicle,
-    rawExpenses,
-    dueSoonCount,
+    costs,
     upcomingMaintenance,
     thresholds,
     preferences,
@@ -33,8 +42,7 @@ export const getDashboardStats = cache(async () => {
   ] =
     await Promise.all([
       getPrimaryVehicleForOwner(ownerUserId),
-      getMonthlyExpenseSummary(ownerUserId),
-      countDueSchedulesForOwner(ownerUserId),
+      getCostAnalytics(ownerUserId, locale),
       getUpcomingSchedulesForOwner(ownerUserId, locale, 8),
       getMaintenanceThresholds(ownerUserId),
       findPreferencesForUser(ownerUserId),
@@ -65,15 +73,9 @@ export const getDashboardStats = cache(async () => {
 
   const vehicleAlerts =
     primaryVehicle?.maintenanceSchedules.map((schedule) => {
-      const computed = computeNextDue(
-        {
-          intervalKm: schedule.intervalKm,
-          intervalMonths: schedule.intervalMonths,
-        },
-        {
-          performedAt: schedule.lastPerformedAt,
-          odometerKm: schedule.lastOdometerKm,
-        },
+      const computed = dueState(
+        schedule.nextDueAt,
+        schedule.nextDueOdometerKm,
         primaryVehicle.currentOdometerKm,
         new Date(),
         thresholds,
@@ -91,7 +93,10 @@ export const getDashboardStats = cache(async () => {
   return {
     primaryVehicle,
     vehicleAlerts,
-    expenses: { ...rawExpenses, currency: preferences.currency },
+    expenses: {
+      current: costs.thisMonth,
+      trendPercent: monthTrendPercent(costs),
+    },
     dueSoonCount,
     upcomingMaintenance,
     nextInspection,

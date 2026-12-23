@@ -348,9 +348,9 @@
         "odometerEvery30d": "Monatlich",
         "odometerEvery60d": "Alle 2 Monate",
         "deliveryImmediate": "Sofort senden",
-        "deliveryImmediateHint": "Zustellung sobald ein Ereignis zu Ihren Regeln passt",
+        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu Ihren Regeln passt. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
         "deliveryScheduled": "Zeitfenster",
-        "deliveryScheduledHint": "Nur um die gewählte Uhrzeit an ausgewählten Wochentagen",
+        "deliveryScheduledHint": "Höchstens einmal am Tag ab der gewählten Uhrzeit an den ausgewählten Wochentagen. Liegt sie in der Ruhezeit, wird nach deren Ende zugestellt.",
         "scheduledTime": "Bevorzugte Uhrzeit",
         "scheduledDays": "Wochentage",
         "minIntervalHours": "Mindestabstand zwischen Benachrichtigungen",
@@ -378,7 +378,14 @@
           "FR": "Fr",
           "SA": "Sa",
           "SU": "So"
-        }
+        },
+        "eventInspectionDue": "HU/AU fällig",
+        "eventInspectionDueHint": "Ab den beim Fahrzeug eingestellten Wochen vorher: wöchentlich, in der letzten Woche und nach Ablauf im gewählten Mindestabstand",
+        "eventInsuranceExpiring": "Versicherung läuft aus oder verlängert sich",
+        "eventInsuranceExpiringHint": "Ab den bei der Police eingestellten Wochen vorher, damit Sie rechtzeitig an die Kündigungsfrist denken",
+        "lastSent": "Zuletzt gesendet: {date}",
+        "lastError": "Letzter Fehler: {date} – {error}",
+        "minIntervalHint": "Mit Zeitfenster sowie bei HU/AU und Versicherung höchstens einmal am Tag."
       },
       "vehicleFields": {
         "title": "Fahrzeugfelder",
@@ -1081,9 +1088,12 @@
         "providerRequired": "Bitte Versicherer eingeben.",
         "premiumInvalid": "Bitte gültigen Beitrag eingeben.",
         "dateInvalid": "Bitte gültige Daten eingeben.",
+        "endBeforeStart": "Das Ende liegt vor dem Beginn.",
         "notAllowed": "Nicht erlaubt.",
-        "unknown": "Etwas ist schiefgelaufen."
-      }
+        "unknown": "Etwas ist schiefgelaufen.",
+        "reminderWeeksInvalid": "Bitte 1 bis 52 Wochen eingeben."
+      },
+      "reminderWeeks": "Erinnern (Wochen vorher)"
     },
     "sharing": {
       "title": "Familien-Garage",
@@ -1244,19 +1254,19 @@
       "consumptionChart": "Verbrauch ({unit})",
       "costChart": "Tankkosten pro Monat",
       "totalVolume": "{volume} {unit} gesamt",
-      "costPerDistance": "Kosten / 100 {unit}"
+      "costPerDistance": "Kosten / 100 {unit}",
+      "mainCurrencyOnly": "Preise und Verläufe zeigen nur Tankvorgänge in {currency}."
     },
     "volume": "Menge ({unit})"
   },
   "reminders": {
     "title": "Erinnerungen",
-    "subtitle": "Überfällige und bald fällige Wartungen",
-    "allClear": "Alles erledigt — keine fälligen Wartungen.",
+    "subtitle": "Fällige Wartungen, Prüfungen und Versicherungen",
+    "allClear": "Keine fälligen Wartungen.",
     "overdue": "Überfällig",
     "dueSoon": "Bald fällig",
     "dueInDays": "in {days} Tagen",
     "dueInKm": "in {km}",
-    "inspectionsTitle": "TÜV / Prüfungen",
     "inspectionDue": "Fällig {date}",
     "setup": {
       "prompt": "Schnell einrichten",
@@ -1284,9 +1294,14 @@
       "logService": "Service eintragen",
       "statusOverdue": "Überfällig",
       "statusDueSoon": "Bald fällig",
-      "statusUnset": "Noch nicht eingerichtet",
-      "error": "Speichern fehlgeschlagen — bitte erneut versuchen"
-    }
+      "statusUnset": "Noch nicht eingerichtet"
+    },
+    "deadlinesTitle": "HU/AU und Versicherung",
+    "insurance": "Versicherung {provider}",
+    "insuranceRenews": "Verlängert sich {date}",
+    "insuranceEnds": "Endet {date}",
+    "insuranceEnded": "Abgelaufen {date}",
+    "checkNotice": "Kündigungsfrist im Vertrag prüfen"
   },
   "costs": {
     "title": "Kostenübersicht",
@@ -1306,8 +1321,18 @@
       "REGISTRATION": "Zulassung",
       "REPAIR": "Reparatur",
       "ACCESSORY": "Zubehör",
-      "OTHER": "Sonstige"
-    }
+      "OTHER": "Sonstige",
+      "MODIFICATION": "Umbauten"
+    },
+    "allVehicles": "Alle meine Fahrzeuge",
+    "byYear": "Nach Kalenderjahr",
+    "mainCurrencyOnly": "Das Diagramm zeigt nur Kosten in {currency}. Andere Währungen stehen getrennt und werden nie umgerechnet.",
+    "perDistance": "{amount} pro {unit}",
+    "perDistanceUnknown": "Für Kosten pro Strecke fehlen Kilometerstände mit mindestens 30 Tagen Abstand",
+    "includedTitle": "Was enthalten ist",
+    "included": "Ausgaben, Wartungen, Tankvorgänge, Umbauten und Versicherung. Ein Tankvorgang oder Umbau, der mit gleichem Datum und Betrag auch als Ausgabe erfasst ist, zählt einmal.",
+    "insuranceNote": "Jahresbeiträge werden auf die versicherten Monate verteilt. In Jahren mit Ausgaben für Versicherung zählen stattdessen diese.",
+    "undatedModifications": "{count, plural, one {# Umbau hat} other {# Umbauten haben}} kein Einbaudatum und {count, plural, one {ist} other {sind}} nicht enthalten."
   },
   "wishlist": {
     "title": "Wunschliste",
@@ -1426,9 +1451,6 @@
     "delete": "Löschen",
     "listTitle": "Erfasste Stände",
     "empty": "Noch keine Stände erfasst.",
-    "errors": {
-      "failed": "Der Stand konnte nicht gespeichert werden. Bitte Werte prüfen."
-    },
     "stats": {
       "latest": "Letzter Stand",
       "tracked": "Erfasste Strecke",
@@ -1714,5 +1736,31 @@
       "network": "Keine Verbindung zum Server.",
       "unauthorized": "Deine Sitzung ist abgelaufen. Bitte melde dich neu an."
     }
+  },
+  "actionErrors": {
+    "offline": "Keine Verbindung zum Server. Es wurde nichts gespeichert, deine Eingaben sind noch da.",
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    "vehicleNotFound": "Bitte wähle eines deiner Fahrzeuge.",
+    "notFound": "Diesen Eintrag gibt es nicht mehr.",
+    "invalidInput": "Bitte prüfe deine Angaben.",
+    "volumeInvalid": "Bitte prüfe die Menge. Höchstens 500 Liter sind möglich.",
+    "amountInvalid": "Bitte gib einen gültigen Betrag ein.",
+    "odometerInvalid": "Bitte gib einen gültigen Kilometerstand ein.",
+    "dateInvalid": "Bitte gib ein gültiges Datum ein.",
+    "titleInvalid": "Bitte gib einen Titel mit höchstens 160 Zeichen ein.",
+    "nameInvalid": "Der Name ist zu lang. Höchstens 120 Zeichen sind möglich.",
+    "textTooLong": "Der Text ist zu lang.",
+    "tagsInvalid": "Schlagwörter dürfen je höchstens 30 Zeichen haben.",
+    "intervalInvalid": "Bitte prüfe das Intervall. Höchstens 500.000 km und 120 Monate sind möglich.",
+    "itemsInvalid": "Bitte prüfe die Teile und Materialien.",
+    "timeInvalid": "Bitte gib eine gültige Uhrzeit ein.",
+    "noChannel": "Kein Kanal ist eingeschaltet. Schalte Pushover oder Telegram ein und speichere.",
+    "settingsMissing": "Bitte speichere zuerst die Benachrichtigungseinstellungen.",
+    "sendFailed": "Die Testnachricht konnte nicht gesendet werden.",
+    "pushoverIncomplete": "Pushover braucht einen User Key und ein App Token.",
+    "telegramIncomplete": "Telegram braucht ein Bot-Token und eine Chat-ID.",
+    "noDelivery": "Bitte wähle mindestens eine Zustellung.",
+    "noEvent": "Bitte wähle mindestens ein Ereignis."
   }
 }

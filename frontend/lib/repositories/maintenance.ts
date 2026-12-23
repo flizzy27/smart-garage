@@ -7,11 +7,13 @@ import type {
 import type { Locale } from "@/lib/i18n/routing";
 import {
   computeNextDue,
+  dueState,
   pickLastService,
   DEFAULT_MAINTENANCE_THRESHOLDS,
   type MaintenanceThresholds,
 } from "@/lib/maintenance/scheduler";
 import { scheduleDisplayName } from "@/lib/maintenance/display";
+import { highestKnownOdometer } from "@/lib/repositories/vehicle-odometer";
 import { getMaintenanceThresholds } from "@/lib/repositories/preferences";
 import { prisma } from "@/lib/prisma";
 
@@ -82,6 +84,10 @@ type PrismaLike = PrismaClient | Prisma.TransactionClient;
  * The schedule's own `lastPerformedAt`/`lastOdometerKm` columns are treated as
  * a derived cache and are only used as a fallback baseline when no records
  * exist yet (e.g. a rough estimate captured during setup).
+ *
+ * Without any known service the schedule counts from its own start
+ * (`createdAt`, `baselineOdometerKm`). This is the only place that decides on
+ * the deadline; readers use the stored `nextDueAt`/`nextDueOdometerKm`.
  */
 export async function refreshScheduleDueStatus(
   client: PrismaLike,
@@ -108,12 +114,21 @@ export async function refreshScheduleDueStatus(
         odometerKm: schedule.lastOdometerKm,
       };
 
+  // 0 means the odometer was not entered yet; start at the first real reading.
+  const startKm = schedule.baselineOdometerKm || schedule.vehicle.currentOdometerKm;
+  const baseKm =
+    baseline.odometerKm ??
+    (baseline.performedAt
+      ? await highestKnownOdometer(client, schedule.vehicleId, baseline.performedAt)
+      : null) ??
+    startKm;
+
   const computed = computeNextDue(
     {
       intervalKm: schedule.intervalKm,
       intervalMonths: schedule.intervalMonths,
     },
-    baseline,
+    { performedAt: baseline.performedAt ?? schedule.createdAt, odometerKm: baseKm },
     schedule.vehicle.currentOdometerKm,
     new Date(),
     thresholds,
@@ -124,6 +139,7 @@ export async function refreshScheduleDueStatus(
     data: {
       lastPerformedAt: baseline.performedAt,
       lastOdometerKm: baseline.odometerKm,
+      baselineOdometerKm: startKm,
       nextDueAt: computed.nextDueAt,
       nextDueOdometerKm: computed.nextDueOdometerKm,
       dueStatus: computed.dueStatus,
@@ -179,15 +195,9 @@ export function serializeSchedule(
   locale: Locale,
   thresholds: MaintenanceThresholds = DEFAULT_MAINTENANCE_THRESHOLDS,
 ): SerializedSchedule {
-  const computed = computeNextDue(
-    {
-      intervalKm: schedule.intervalKm,
-      intervalMonths: schedule.intervalMonths,
-    },
-    {
-      performedAt: schedule.lastPerformedAt,
-      odometerKm: schedule.lastOdometerKm,
-    },
+  const computed = dueState(
+    schedule.nextDueAt,
+    schedule.nextDueOdometerKm,
     schedule.vehicle.currentOdometerKm,
     new Date(),
     thresholds,
@@ -207,8 +217,8 @@ export function serializeSchedule(
     intervalMonths: schedule.intervalMonths,
     lastPerformedAt: schedule.lastPerformedAt?.toISOString() ?? null,
     lastOdometerKm: schedule.lastOdometerKm,
-    nextDueAt: computed.nextDueAt?.toISOString() ?? schedule.nextDueAt?.toISOString() ?? null,
-    nextDueOdometerKm: computed.nextDueOdometerKm ?? schedule.nextDueOdometerKm,
+    nextDueAt: schedule.nextDueAt?.toISOString() ?? null,
+    nextDueOdometerKm: schedule.nextDueOdometerKm,
     estimatedCostCents: schedule.estimatedCostCents
       ? Number(schedule.estimatedCostCents)
       : null,

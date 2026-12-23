@@ -1,4 +1,5 @@
 import type { FuelChartPoint } from "@/lib/fuel/analytics";
+import { plausibleReadings } from "@/lib/fuel/plausible-readings";
 import type { SerializedOdometerLog } from "@/lib/repositories/odometer";
 
 export type OdometerSegment = {
@@ -59,8 +60,8 @@ const EMPTY: OdometerAnalytics = {
  *
  * Readings are grouped per vehicle before differencing: two vehicles' odometers
  * are unrelated, and subtracting one from the other would invent huge negative
- * or positive jumps. Readings that go *backwards* for a vehicle (a correction,
- * or an engine/cluster swap) are skipped rather than counted as distance.
+ * or positive jumps. Mistyped readings are left out, and a lasting step back
+ * (a replaced cluster) is not counted as distance.
  */
 export function computeOdometerAnalytics(
   logs: SerializedOdometerLog[],
@@ -83,13 +84,18 @@ export function computeOdometerAnalytics(
   const segments: OdometerSegment[] = [];
   const monthlyDistance = new Map<string, number>();
 
-  for (const vehicleLogs of byVehicle.values()) {
+  let kmPerDay = 0;
+
+  for (const allLogs of byVehicle.values()) {
+    const vehicleLogs = plausibleReadings(allLogs);
+    let vehicleKm = 0;
     for (let i = 1; i < vehicleLogs.length; i += 1) {
       const previous = vehicleLogs[i - 1];
       const current = vehicleLogs[i];
       const distanceKm = current.odometerKm - previous.odometerKm;
       if (distanceKm <= 0) continue;
 
+      vehicleKm += distanceKm;
       const days = Math.max(daysBetween(previous.recordedAt, current.recordedAt), 0);
       segments.push({
         id: current.id,
@@ -103,6 +109,10 @@ export function computeOdometerAnalytics(
       const monthKey = current.recordedAt.slice(0, 7);
       monthlyDistance.set(monthKey, (monthlyDistance.get(monthKey) ?? 0) + distanceKm);
     }
+
+    // First to last reading, so time without driving counts as well.
+    const days = daysBetween(vehicleLogs[0].recordedAt, vehicleLogs.at(-1)!.recordedAt);
+    if (days > 0) kmPerDay += vehicleKm / days;
   }
 
   segments.sort(
@@ -110,10 +120,7 @@ export function computeOdometerAnalytics(
   );
 
   const trackedDistanceKm = segments.reduce((sum, s) => sum + s.distanceKm, 0);
-  const trackedDays = segments.reduce((sum, s) => sum + s.days, 0);
-
-  const avgKmPerDay =
-    trackedDays > 0 && trackedDistanceKm > 0 ? trackedDistanceKm / trackedDays : null;
+  const avgKmPerDay = kmPerDay > 0 ? kmPerDay : null;
 
   const latest = sorted[sorted.length - 1];
 

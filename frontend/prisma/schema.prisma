@@ -226,6 +226,7 @@ model User {
   notes                Note[]
   noteTags             NoteTag[]
   customFields         VehicleCustomField[]
+  reminderDeliveries   ReminderDelivery[]
 }
 
 model Session {
@@ -297,6 +298,14 @@ model UserNotificationSettings {
   timezone                String    @default("Europe/Berlin")
   lastMaintenanceAlertAt  DateTime?
   lastOdometerReminderAt  DateTime?
+  eventInspectionDue      Boolean   @default(true)
+  eventInsuranceExpiring  Boolean   @default(true)
+  pushoverLastSentAt      DateTime?
+  pushoverLastError       String?
+  pushoverLastErrorAt     DateTime?
+  telegramLastSentAt      DateTime?
+  telegramLastError       String?
+  telegramLastErrorAt     DateTime?
   updatedAt               DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -591,6 +600,9 @@ model VehicleMaintenanceSchedule {
   intervalMonths     Int?
   lastPerformedAt    DateTime?
   lastOdometerKm     Int?
+  /// Vehicle odometer when the schedule started. Together with `createdAt` the
+  /// starting point as long as no service is known.
+  baselineOdometerKm Int?
   nextDueAt          DateTime?
   nextDueOdometerKm  Int?
   estimatedCostCents BigInt?
@@ -744,6 +756,11 @@ model FuelEntry {
   liters          Float?
   totalCostCents  BigInt
   currency        String   @default("EUR")
+  /// Tank filled to the top. Consumption is only measured between two full tanks.
+  isFullTank      Boolean  @default(true)
+  /// At least one earlier fill-up was not logged, so no consumption can be
+  /// measured up to this entry.
+  missedPrevious  Boolean  @default(false)
   stationName     String?
   note            String?
   createdByUserId String
@@ -857,7 +874,8 @@ model VehicleInspection {
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
 
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicle            Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  reminderDeliveries ReminderDelivery[]
 
   @@unique([vehicleId, type])
   @@index([vehicleId])
@@ -865,25 +883,49 @@ model VehicleInspection {
 }
 
 model InsurancePolicy {
-  id           String                @id @default(cuid())
-  vehicleId    String
-  provider     String
-  policyNumber String?
-  premiumCents BigInt
-  currency     String                @default("EUR")
-  sfClass      String?
-  coverageType InsuranceCoverageType @default(LIABILITY)
-  startDate    DateTime
-  endDate      DateTime
-  autoRenew    Boolean               @default(true)
-  notes        String?
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
+  id                  String                @id @default(cuid())
+  vehicleId           String
+  provider            String
+  policyNumber        String?
+  premiumCents        BigInt
+  currency            String                @default("EUR")
+  sfClass             String?
+  coverageType        InsuranceCoverageType @default(LIABILITY)
+  startDate           DateTime
+  endDate             DateTime
+  autoRenew           Boolean               @default(true)
+  /// When to remind. Not a notice period: that is in the contract.
+  reminderWeeksBefore Int                   @default(8)
+  notes               String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicle            Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  reminderDeliveries ReminderDelivery[]
 
   @@index([vehicleId])
   @@index([endDate])
+}
+
+/// Last reminder sent to one person about one inspection or insurance policy.
+/// Exactly one of the two references is set. A different `dueAt` means the
+/// deadline has moved, so the reminders start over.
+model ReminderDelivery {
+  id                String   @id @default(cuid())
+  userId            String
+  inspectionId      String?
+  insurancePolicyId String?
+  dueAt             DateTime
+  sentAt            DateTime
+
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inspection      VehicleInspection? @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  insurancePolicy InsurancePolicy?   @relation(fields: [insurancePolicyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, inspectionId])
+  @@unique([userId, insurancePolicyId])
+  @@index([inspectionId])
+  @@index([insurancePolicyId])
 }
 
 model WishlistItem {

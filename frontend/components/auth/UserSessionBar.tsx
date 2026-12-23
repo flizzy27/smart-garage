@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { logoutAction } from "@/lib/actions/auth";
 import { Link } from "@/lib/i18n/navigation";
 import { useAuthSession } from "@/providers/AuthSessionProvider";
+import { VoidActionForm } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 
 type Props = {
@@ -26,7 +27,7 @@ export function UserSessionBar({ collapsed = false }: Props) {
         >
           {initial}
         </div>
-        <form action={logoutAction}>
+        <VoidActionForm action={logoutAction}>
           <Button
             type="submit"
             variant="ghost"
@@ -49,7 +50,7 @@ export function UserSessionBar({ collapsed = false }: Props) {
               />
             </svg>
           </Button>
-        </form>
+        </VoidActionForm>
       </div>
     );
   }
@@ -68,11 +69,11 @@ export function UserSessionBar({ collapsed = false }: Props) {
           {t("admin")}
         </Link>
       ) : null}
-      <form action={logoutAction}>
+      <VoidActionForm action={logoutAction}>
         <Button type="submit" variant="ghost" className="h-7 px-0 text-xs">
           {t("signOut")}
         </Button>
-      </form>
+      </VoidActionForm>
     </div>
   );
 }

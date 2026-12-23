@@ -47,12 +47,7 @@ async function writeWhole(absolutePath: string, data: Buffer): Promise<void> {
   }
 }
 
-async function saveFileToStorage(
-  storageKey: string,
-  file: File,
-  allowedMimeTypes: Set<string>,
-  maxBytes: number,
-): Promise<SavedFile> {
+function assertFile(file: File, allowedMimeTypes: Set<string>, maxBytes: number) {
   if (!allowedMimeTypes.has(file.type)) {
     throw new Error("INVALID_FILE_TYPE");
   }
@@ -60,6 +55,20 @@ async function saveFileToStorage(
   if (file.size > maxBytes) {
     throw new Error("FILE_TOO_LARGE");
   }
+}
+
+/** Lets callers refuse a photo before they save anything else. */
+export function assertImageFile(file: File) {
+  assertFile(file, ALLOWED_IMAGE_MIME_TYPES, getMaxImageSizeBytes());
+}
+
+async function saveFileToStorage(
+  storageKey: string,
+  file: File,
+  allowedMimeTypes: Set<string>,
+  maxBytes: number,
+): Promise<SavedFile> {
+  assertFile(file, allowedMimeTypes, maxBytes);
 
   const absolutePath = resolveStoredFilePath(storageKey);
 
