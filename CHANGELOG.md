@@ -5,19 +5,80 @@ All notable changes are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-23
+
+**Before updating:** back up your AppData folder. The database is upgraded
+automatically on the first start.
+
+**Please check your vehicle shares.** People you already share a vehicle with can
+now see its maintenance, fill-ups, mileage, expenses, costs, HU/AU and
+insurance. Editors can also add, change and delete these.
+
+### Added
+
+- **Reminders for inspections (HU/AU) and insurance** by Pushover or Telegram
+  and on the Reminders page. They are on by default, also for existing users, so
+  expect one combined message if something is already due. Set the lead time per
+  entry (HU/AU 4 weeks, insurance 8 weeks by default), or switch them off under
+  Settings → Notifications. Check the notice period in your insurance contract.
+- **Edit fill-ups and expenses**, not only delete and re-enter them.
+- **Partial fill-ups:** mark a fill-up as partial or note that one is missing, so
+  consumption is measured from full tank to full tank. Older entries count as
+  full.
+- **Complete costs per vehicle:** fuel, maintenance, modifications and insurance
+  by calendar year and per kilometre, with currencies kept apart.
+- **Receipts** can be seen and opened on the service or fill-up they belong to.
+- **Service book:** a printable page per vehicle with services, inspections and
+  mileage, for example for a sale. Costs are hidden unless you turn them on. Use
+  your browser's print dialog to save it as a PDF.
+- **Automatic database backups** to `/data/backups` (the folder can be changed),
+  with old copies removed, plus a snapshot before the database is upgraded.
+  Admins can see when the last backup ran and whether it failed. Uploaded files
+  are not included, so keep backing up the AppData folder.
+- A question before unusual mileage jumps and before deleting entries.
+- The model year of a catalog vehicle can be typed if your year is not listed.
+- The backup under Settings → Data includes the new information; older backup
+  files can still be restored.
+- Notification settings show when each channel last sent and its last error.
 
 ### Changed
 
-- Reminders for inspections (HU/AU) and insurance arrive in one message a day,
-  from 09:00 in your time zone, unless you use a delivery window.
+- Inspection and insurance reminders arrive in one message a day, from 09:00 in
+  your time zone, unless you use a delivery window.
+- With a delivery window switched on, only the window counts; "send immediately"
+  then has no effect.
+- New accounts start with daily reminders and quiet hours.
 - Maintenance alerts keep the interval you saved. Existing users may still have
   6 hours, which means several alerts a day, also at night. Change the minimum
   interval and the quiet hours under Settings → Notifications.
+- A fresh installation is ready much faster, the image is smaller and the health
+  check allows more time on slow hardware.
+- Large photos are made smaller in the browser before upload.
 
 ### Fixed
 
+- Forms keep what you typed when saving fails or you are offline.
+- Editing a vehicle no longer resets values such as corrected engine power, and
+  adding an AU no longer overwrites the HU.
+- Mileage stays correct after deleting or correcting entries, and services
+  without a known history now become due.
+- Editing no longer changes the currency of a service, or the mileage when you
+  use miles.
+- Dates show the right day in every time zone and in your language.
+- Reminders: delivery windows no longer skip days, a failing channel no longer
+  makes the other one repeat, and deactivated users get no messages.
 - A receipt moves along when you move its fill-up to another vehicle of yours.
+- A full disk no longer leaves broken upload files behind.
+- Wrong permissions on the data folder now give a message that says what to do.
+- Many smaller layout, translation and keyboard problems.
+
+### Security
+
+- **Documents on shared vehicles:** people you shared a vehicle with could open
+  its documents through a direct link. Documents, receipts and notes are now
+  visible to the owner only.
+- `/api/health` no longer shows how many users and vehicles you have.
+- Expense exports (CSV) can no longer run as formulas in a spreadsheet.
 
 ## [0.14.0] - 2026-12-23
 
