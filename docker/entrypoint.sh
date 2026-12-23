@@ -2,14 +2,30 @@
 set -e
 
 # Say what is wrong: without this, wrong ownership only shows up as "disk I/O error".
+# Really opens the file, because `-w` does not notice a read-only mount. Other
+# errors, such as a full disk, do not keep the app from starting.
 for path in /data /data/uploads /data/smart-garage.db /data/smart-garage.db-wal /data/smart-garage.db-shm; do
-  if [ -e "$path" ] && [ ! -w "$path" ]; then
+  [ -e "$path" ] || continue
+  target="$path"
+  [ ! -d "$path" ] || target="$path/.write-test"
+  problem="$( (: >> "$target") 2>&1 )" || true
+  [ ! -d "$path" ] || rm -f "$target" 2>/dev/null || true
+  case "$problem" in
+  *"Read-only file system"*)
+    echo "[startup] ERROR: $path is mounted read-only."
+    echo "[startup] Set the access mode of the AppData path to Read/Write in the Unraid template"
+    echo "[startup] (with docker, remove ':ro' from the volume), then start again."
+    exit 1
+    ;;
+  *"Permission denied"*)
     echo "[startup] ERROR: no write access to $path."
     echo "[startup] The app runs as UID $(id -u), GID $(id -g); $path belongs to $(stat -c '%u:%g, mode %a' "$path")."
     echo "[startup] Fix it in the Unraid terminal (or use your own data folder), then start again:"
     echo "[startup]   chown -R $(id -u):$(id -g) /mnt/user/appdata/smart-garage"
+    echo "[startup]   chmod -R u+rwX /mnt/user/appdata/smart-garage"
     exit 1
-  fi
+    ;;
+  esac
 done
 
 mkdir -p /data/uploads
