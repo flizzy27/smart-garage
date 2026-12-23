@@ -1,4 +1,5 @@
-import type { InspectionType, InsuranceCoverageType } from "@prisma/client";
+import type { InspectionType } from "@prisma/client";
+import { isSupersededPolicy } from "@/lib/insurance/superseded";
 
 const DAY_MS = 86_400_000;
 
@@ -34,7 +35,6 @@ type PolicyRow = {
   id: string;
   vehicleId: string;
   provider: string;
-  coverageType: InsuranceCoverageType;
   startDate: Date;
   endDate: Date;
   autoRenew: boolean;
@@ -65,23 +65,6 @@ function lastSentFor(deliveries: Delivery[], dueAt: Date): Date | null {
   return delivery?.sentAt ?? null;
 }
 
-/** Only the newest policy per vehicle and kind of cover; it replaced the others. */
-function currentPolicies(policies: PolicyRow[]): PolicyRow[] {
-  const current = new Map<string, PolicyRow>();
-  for (const policy of policies) {
-    const key = `${policy.vehicleId} ${policy.coverageType}`;
-    const other = current.get(key);
-    if (
-      !other ||
-      policy.startDate > other.startDate ||
-      (policy.startDate.getTime() === other.startDate.getTime() && policy.endDate > other.endDate)
-    ) {
-      current.set(key, policy);
-    }
-  }
-  return [...current.values()];
-}
-
 /** Every inspection and insurance date, most urgent first. */
 export function toDeadlines(
   inspections: InspectionRow[],
@@ -99,7 +82,7 @@ export function toDeadlines(
       reminderWeeksBefore: row.reminderWeeksBefore,
       deliveries: row.reminderDeliveries,
     })),
-    ...currentPolicies(policies).map((row) => ({
+    ...policies.filter((row) => !isSupersededPolicy(row, policies)).map((row) => ({
       kind: "INSURANCE" as const,
       id: row.id,
       vehicle: row.vehicle,
