@@ -5,6 +5,20 @@ All notable changes are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Reminders for inspections (HU/AU) and insurance arrive in one message a day,
+  from 09:00 in your time zone, unless you use a delivery window.
+- Maintenance alerts keep the interval you saved. Existing users may still have
+  6 hours, which means several alerts a day, also at night. Change the minimum
+  interval and the quiet hours under Settings → Notifications.
+
+### Fixed
+
+- A receipt moves along when you move its fill-up to another vehicle of yours.
+
 ## [0.14.0] - 2026-12-23
 
 ### Added

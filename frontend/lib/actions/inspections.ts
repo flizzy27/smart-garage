@@ -25,11 +25,16 @@ export async function saveInspectionAction(
     const lastRaw = String(formData.get("lastPerformedAt") ?? "");
     const lastPerformedAt = lastRaw ? new Date(lastRaw) : null;
 
+    const reminderWeeksBefore = Number(formData.get("reminderWeeksBefore") || 4);
+    if (!Number.isInteger(reminderWeeksBefore) || reminderWeeksBefore < 1 || reminderWeeksBefore > 52) {
+      return { ok: false, error: "reminderWeeksInvalid" };
+    }
+
     const data: InspectionInput = {
       type,
       nextDueAt,
       lastPerformedAt,
-      reminderWeeksBefore: Number(formData.get("reminderWeeksBefore") ?? 4),
+      reminderWeeksBefore,
       stickerNumber: String(formData.get("stickerNumber") ?? "") || null,
       notes: String(formData.get("notes") ?? "") || null,
     };

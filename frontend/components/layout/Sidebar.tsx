@@ -52,7 +52,7 @@ export function Sidebar({ mobileOpen, onMobileClose, translucent = false, blurSt
 
       <aside
         ref={menuRef}
-        className={`group/sidebar safe-pt safe-pb safe-pl fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r border-sidebar-border ${sidebarBg} transition-[width,transform] duration-200 lg:sticky lg:bottom-auto lg:z-auto lg:h-dvh lg:translate-x-0 ${
+        className={`group/sidebar print:hidden safe-pt safe-pb safe-pl fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r border-sidebar-border ${sidebarBg} transition-[width,transform] duration-200 lg:sticky lg:bottom-auto lg:z-auto lg:h-dvh lg:translate-x-0 ${
           collapsed ? "w-[4.5rem]" : "w-64"
         } ${
           mobileOpen

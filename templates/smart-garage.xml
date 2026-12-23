@@ -37,6 +37,9 @@ Docs: https://github.com/flizzy27/smart-garage/blob/main/docs/UNRAID.md
   <TemplateURL>https://raw.githubusercontent.com/flizzy27/smart-garage/main/templates/smart-garage.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/flizzy27/smart-garage/main/templates/icon.png</Icon>
   <Changes>
+### Unreleased
+- Maintenance alerts keep your saved interval (6 hours for many existing users). Change it and the quiet hours under Settings → Notifications
+
 ### 2026-12-23 — v0.14.0
 - Security update, updating is recommended
 - Change your password under Settings → Account, and sign out all other devices

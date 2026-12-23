@@ -28,12 +28,12 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", databaseUrl);
   ({ prisma } = await import("@/lib/prisma"));
   ({ runMaintenanceAlertsForAllUsers: runWorker } = await import("./notifications"));
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 function createUser(username: string, settings: Record<string, unknown> = {}) {
@@ -159,6 +159,60 @@ it("collects everything in one message after an update", async () => {
   await runDays("2026-03-01", 1);
   expect(sent).toHaveLength(1);
   expect(sent[0].text.split("\n")).toHaveLength(3);
+});
+
+describe("immediate delivery", () => {
+  /** Hourly worker runs, times in Europe/Berlin. */
+  async function runTicks(from: string, days: number) {
+    const start = Date.parse(`${from}T00:00:00Z`);
+    const times: string[] = [];
+    for (let tick = 0; tick < days * 24; tick++) {
+      vi.setSystemTime(start + tick * 3_600_000);
+      const before = sent.length;
+      await runWorker();
+      const time = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }).slice(5, 16);
+      for (let i = before; i < sent.length; i++) times.push(time);
+    }
+    return times;
+  }
+  const settings = (data: object) => prisma.userNotificationSettings.updateMany({ data });
+
+  it.each(["2026-03-27", "2026-10-23"])("sends one message a day from 09:00, clock change after %s", async (from) => {
+    await settings({ minIntervalHours: 6 });
+    await addInspection("2026-01-01");
+    // Reaches its last week in the middle, which used to start a second clock.
+    await addPolicy(new Date(Date.parse(from) + 9 * 86_400_000).toISOString().slice(0, 10), true);
+    const times = await runTicks(from, 4);
+    expect(times.map((time) => time.slice(6))).toEqual(["09:00", "09:00", "09:00", "09:00"]);
+    expect(sent[3].text.split("\n")).toHaveLength(2);
+  });
+
+  it("waits for the end of quiet hours that cover 09:00", async () => {
+    await settings({ quietHoursEnabled: true, quietHoursStart: "06:00", quietHoursEnd: "22:00" });
+    await addInspection("2026-01-01");
+    expect(await runTicks("2026-03-02", 2)).toEqual(["03-02 22:00", "03-03 22:00"]);
+  });
+
+  it.each(["00:00", "23:59", "07:00"])("ignores 09:00 when quiet hours last until %s", async (quietHoursEnd) => {
+    await settings({ quietHoursEnabled: true, quietHoursStart: "09:00", quietHoursEnd });
+    await addInspection("2026-01-01");
+    const days = (await runTicks("2026-03-02", 3)).map((time) => time.slice(0, 5));
+    expect(new Set(days).size).toBe(days.length);
+    expect(days.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("puts a date entered after today's message into tomorrow's", async () => {
+    await addInspection("2026-01-01");
+    vi.setSystemTime(new Date("2026-03-02T10:00:00Z"));
+    await runWorker();
+    await addInspection("2026-01-01", "AU");
+    vi.setSystemTime(new Date("2026-03-02T11:00:00Z"));
+    await runWorker();
+    expect(sent).toHaveLength(1);
+    vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
+    await runWorker();
+    expect(sent[1].text.split("\n")).toHaveLength(2);
+  });
 });
 
 it("reaches owner and editors, not viewers, former editors or deleted vehicles", async () => {

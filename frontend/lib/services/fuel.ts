@@ -8,6 +8,7 @@ import {
   updateFuelEntryRecord,
   type SerializedFuelEntry,
 } from "@/lib/repositories/fuel";
+import { moveFuelReceipts } from "@/lib/repositories/documents";
 import { prisma } from "@/lib/prisma";
 import { dropOdometerReading, raiseOdometer } from "@/lib/repositories/vehicle-odometer";
 import { findEditableVehicle } from "@/lib/vehicles/access";
@@ -51,15 +52,17 @@ export async function updateFuelEntry(entryId: string, input: CreateFuelEntryInp
   const ownerUserId = await getCurrentUserId();
   const entry = await findFuelEntryForOwner(entryId, ownerUserId);
   if (!entry) throw new Error("FUEL_ENTRY_NOT_FOUND");
-  if (!(await findEditableVehicle(ownerUserId, input.vehicleId))) {
-    throw new Error("VEHICLE_NOT_FOUND");
-  }
+  const target = await findEditableVehicle(ownerUserId, input.vehicleId);
+  if (!target) throw new Error("VEHICLE_NOT_FOUND");
 
   await updateFuelEntryRecord(entryId, {
     ...input,
     filledAt: new Date(input.filledAt),
     totalCostCents: BigInt(input.totalCostCents ?? 0),
   });
+  if (entry.vehicleId !== target.id) {
+    await moveFuelReceipts(entryId, target.id, target.ownerUserId);
+  }
 
   if (entry.vehicleId !== input.vehicleId || entry.odometerKm !== (input.odometerKm ?? null)) {
     await dropOdometerReading(prisma, entry);

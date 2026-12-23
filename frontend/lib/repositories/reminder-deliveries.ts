@@ -19,6 +19,15 @@ export async function listDeadlineRows(userId: string, vehicle: Prisma.VehicleWh
   return { inspections, policies };
 }
 
+/** When the user last got any reminder about a deadline. */
+export async function findLastReminderSentAt(userId: string): Promise<Date | null> {
+  const { _max } = await prisma.reminderDelivery.aggregate({
+    where: { userId },
+    _max: { sentAt: true },
+  });
+  return _max.sentAt;
+}
+
 export async function markRemindersSent(userId: string, deadlines: Deadline[], sentAt: Date) {
   return withDbRetry(() =>
     prisma.$transaction(

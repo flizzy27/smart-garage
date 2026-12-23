@@ -29,13 +29,13 @@ beforeAll(async () => {
   maintenance = await import("@/lib/services/maintenance");
   fuel = await import("@/lib/services/fuel");
   odometer = await import("@/lib/services/odometer");
-}, 60_000);
+});
 
 afterAll(async () => {
   vi.useRealTimers();
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 const NOW = new Date("2026-12-23T12:00:00Z");

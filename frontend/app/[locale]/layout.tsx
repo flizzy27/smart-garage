@@ -19,8 +19,8 @@ import { findAppearanceForUser } from "@/lib/repositories/preferences";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  // The title comes from each page, see PageTitle.
   applicationName: "Smart Garage",
-  title: "Smart Garage",
   description: "Self-hosted vehicle management and maintenance tracking",
   // Favicon / home-screen icons come from the app/icon.png, app/apple-icon.png,
   // and app/favicon.ico file conventions (root of app/) — Next injects the

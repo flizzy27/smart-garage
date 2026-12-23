@@ -349,7 +349,7 @@
         "odometerEvery30d": "Monatlich",
         "odometerEvery60d": "Alle 2 Monate",
         "deliveryImmediate": "Sofort senden",
-        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu deinen Regeln passt. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
+        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu deinen Regeln passt. HU/AU und Versicherung kommen gesammelt ab 9 Uhr. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
         "deliveryScheduled": "Zeitfenster",
         "deliveryScheduledHint": "Höchstens einmal am Tag ab der gewählten Uhrzeit an den ausgewählten Wochentagen. Liegt sie in der Ruhezeit, wird nach deren Ende zugestellt.",
         "scheduledTime": "Bevorzugte Uhrzeit",
@@ -1099,6 +1099,7 @@
       "errors": {
         "invalidType": "Ungültige Prüfungsart.",
         "invalidDate": "Bitte gültiges Datum eingeben.",
+        "reminderWeeksInvalid": "Bitte 1 bis 52 Wochen eingeben.",
         "notAllowed": "Nicht erlaubt.",
         "unknown": "Etwas ist schiefgelaufen."
       }
@@ -1202,7 +1203,8 @@
       "INVALID_IMAGE_TYPE": "Nicht unterstütztes Bildformat.",
       "IMAGE_TOO_LARGE": "Das Bild überschreitet die maximale Größe.",
       "validationFailed": "Bitte prüfe die Eingaben."
-    }
+    },
+    "serviceBook": "Serviceheft"
   },
   "auth": {
     "loginTitle": "Anmelden",
@@ -1839,5 +1841,27 @@
     "title": "Seite nicht gefunden",
     "description": "Diese Adresse gibt es nicht, oder der Eintrag wurde gelöscht.",
     "home": "Zum Dashboard"
+  },
+  "serviceBook": {
+    "title": "Serviceheft {vehicle}",
+    "asOf": "Stand {date}",
+    "back": "Zum Fahrzeug",
+    "print": "Drucken / als PDF",
+    "showCosts": "Kosten zeigen",
+    "hideCosts": "Kosten ausblenden",
+    "services": "Wartungen und Reparaturen",
+    "noServices": "Keine Wartungen eingetragen.",
+    "date": "Datum",
+    "work": "Arbeit",
+    "vendor": "Werkstatt",
+    "cost": "Kosten",
+    "inspections": "HU und AU",
+    "noInspections": "Keine Prüfung eingetragen.",
+    "inspection": "Prüfung",
+    "lastInspection": "Letzte Prüfung",
+    "nextInspection": "Nächste Fälligkeit",
+    "readings": "Kilometerstände",
+    "noReadings": "Keine Kilometerstände eingetragen.",
+    "footer": "Alle Angaben wurden vom Halter in Smart Garage eingetragen."
   }
 }

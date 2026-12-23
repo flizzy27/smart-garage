@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Alert } from "@/components/ui/Alert";
+import { useActionCall } from "@/lib/forms/use-action-call";
 import { formatCurrency } from "@/lib/regional/format";
 import {
   createWishlistAction,
@@ -46,6 +47,7 @@ export function WishlistBoard({
   const t = useTranslations("wishlist");
   const router = useRouter();
   const [state, form, pending] = useFormAction(createWishlistAction, null);
+  const statusChange = useActionCall();
 
   useEffect(() => {
     if (state?.ok) router.refresh();
@@ -112,6 +114,7 @@ export function WishlistBoard({
         </CardContent>
       </Card>
 
+      <SubmitFailureAlert failure={statusChange.failure} />
       <div className="grid gap-4 md:grid-cols-2">
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground md:col-span-2">{t("empty")}</p>
@@ -152,9 +155,11 @@ export function WishlistBoard({
                           type="button"
                           variant="ghost"
                           className="px-3 py-1.5 text-xs"
+                          disabled={statusChange.pending}
                           onClick={() =>
-                            void updateWishlistStatusAction(item.id, status).then(() =>
-                              router.refresh(),
+                            statusChange.call(
+                              () => updateWishlistStatusAction(item.id, status),
+                              () => router.refresh(),
                             )
                           }
                         >

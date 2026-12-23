@@ -67,7 +67,7 @@ export function SidebarNav({ onNavigate, collapsed = false }: SidebarNavProps) {
       {navGroups.map((group) => (
         <div key={group.labelKey} className="mb-4 last:mb-0">
           {!collapsed ? (
-            <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground">
               {t(`groups.${group.labelKey}`)}
             </p>
           ) : null}
