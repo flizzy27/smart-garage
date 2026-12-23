@@ -6,6 +6,8 @@ import {
   serializeFuelEntry,
   type SerializedFuelEntry,
 } from "@/lib/repositories/fuel";
+import { prisma } from "@/lib/prisma";
+import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
 import { findVehicleById } from "@/lib/repositories/vehicles";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import type { CreateFuelEntryInput } from "@/lib/validations/fuel";
@@ -37,7 +39,6 @@ export async function createFuelEntry(input: CreateFuelEntryInput) {
   });
 
   if (input.odometerKm != null && input.odometerKm > vehicle.currentOdometerKm) {
-    const { prisma } = await import("@/lib/prisma");
     await prisma.vehicle.update({
       where: { id: input.vehicleId },
       data: { currentOdometerKm: input.odometerKm },
@@ -51,4 +52,5 @@ export async function deleteFuelEntry(entryId: string) {
   const ownerUserId = await getCurrentUserId();
   const deleted = await deleteFuelEntryRecord(entryId, ownerUserId);
   if (!deleted) throw new Error("FUEL_ENTRY_NOT_FOUND");
+  await dropOdometerReading(prisma, deleted.vehicleId, deleted.odometerKm);
 }

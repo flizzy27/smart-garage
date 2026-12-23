@@ -10,7 +10,7 @@ import {
   countDueSchedulesForOwner,
   getUpcomingSchedulesForOwner,
 } from "@/lib/repositories/maintenance";
-import { computeNextDue } from "@/lib/maintenance/scheduler";
+import { dueState } from "@/lib/maintenance/scheduler";
 import { scheduleDisplayName } from "@/lib/maintenance/display";
 import {
   findPreferencesForUser,
@@ -22,10 +22,12 @@ export const getDashboardStats = cache(async () => {
   const ownerUserId = await getCurrentUserId();
   const locale = (await getLocale()) as Locale;
 
+  // First, so that everything below reads current deadlines.
+  const dueSoonCount = await countDueSchedulesForOwner(ownerUserId);
+
   const [
     primaryVehicle,
     rawExpenses,
-    dueSoonCount,
     upcomingMaintenance,
     thresholds,
     preferences,
@@ -34,7 +36,6 @@ export const getDashboardStats = cache(async () => {
     await Promise.all([
       getPrimaryVehicleForOwner(ownerUserId),
       getMonthlyExpenseSummary(ownerUserId),
-      countDueSchedulesForOwner(ownerUserId),
       getUpcomingSchedulesForOwner(ownerUserId, locale, 8),
       getMaintenanceThresholds(ownerUserId),
       findPreferencesForUser(ownerUserId),
@@ -65,15 +66,9 @@ export const getDashboardStats = cache(async () => {
 
   const vehicleAlerts =
     primaryVehicle?.maintenanceSchedules.map((schedule) => {
-      const computed = computeNextDue(
-        {
-          intervalKm: schedule.intervalKm,
-          intervalMonths: schedule.intervalMonths,
-        },
-        {
-          performedAt: schedule.lastPerformedAt,
-          odometerKm: schedule.lastOdometerKm,
-        },
+      const computed = dueState(
+        schedule.nextDueAt,
+        schedule.nextDueOdometerKm,
         primaryVehicle.currentOdometerKm,
         new Date(),
         thresholds,
