@@ -4,6 +4,9 @@ import path from "node:path";
 import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+// Real files and database writes: 5 s is too short on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 const auth = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/auth/api-auth", () => ({
   requireApiUser: async () => ({ ok: true, userId: auth.userId }),
@@ -27,7 +30,8 @@ vi.mock("@/lib/storage/local", async (importOriginal) => {
   };
 });
 
-type Backup = Record<string, unknown> & Record<string, Array<Record<string, unknown>>>;
+type Row = Record<string, unknown>;
+type Backup = Row & Record<string, Row[]>;
 
 const frontendDir = path.resolve(__dirname, "..", "..");
 const HTML = Buffer.from("<script>alert(1)</script>").toString("base64");
@@ -232,6 +236,86 @@ describe("restoring a user's own backup", () => {
     expect(summary).toMatchObject({ vehicles: 1, expenses: 1, notes: 1, skipped: 1 });
     expect(await prisma.expense.count()).toBe(1);
     expect((await prisma.note.findFirstOrThrow()).vehicleId).toBeNull();
+  });
+
+  it("keeps the fields added in schema version 4, and fills them in for older files", async () => {
+    const vehicle = await prisma.vehicle.create({
+      data: {
+        ownerUserId: alice,
+        maintenanceSchedules: { create: { baselineOdometerKm: 40_000 } },
+        insurancePolicies: {
+          create: {
+            provider: "A",
+            premiumCents: BigInt(1),
+            startDate: DAY,
+            endDate: DAY,
+            reminderWeeksBefore: 12,
+          },
+        },
+      },
+    });
+    const fuel = await prisma.fuelEntry.create({
+      data: {
+        vehicleId: vehicle.id,
+        filledAt: DAY,
+        totalCostCents: BigInt(5_000),
+        isFullTank: false,
+        missedPrevious: true,
+        createdByUserId: alice,
+      },
+    });
+    await prisma.odometerLog.create({
+      data: { vehicleId: vehicle.id, odometerKm: 1, source: "initial", createdByUserId: alice },
+    });
+    const receipt = await addDocument(alice, vehicle.id, "receipt");
+    await prisma.document.update({ where: { id: receipt.id }, data: { fuelEntryId: fuel.id } });
+    await prisma.userNotificationSettings.create({
+      data: {
+        userId: alice,
+        eventInspectionDue: false,
+        eventInsuranceExpiring: false,
+        pushoverLastError: "invalid token",
+      },
+    });
+    const state = async () => ({
+      schedule: (await prisma.vehicleMaintenanceSchedule.findFirstOrThrow()).baselineOdometerKm,
+      policy: (await prisma.insurancePolicy.findFirstOrThrow()).reminderWeeksBefore,
+      log: (await prisma.odometerLog.findFirstOrThrow()).source,
+      fuel: await prisma.fuelEntry.findFirstOrThrow({
+        select: { isFullTank: true, missedPrevious: true, documents: { select: { id: true } } },
+      }),
+      events: await prisma.userNotificationSettings.findFirstOrThrow({
+        select: { eventInspectionDue: true, eventInsuranceExpiring: true },
+      }),
+    });
+
+    const before = await state();
+    const backup = await exportFor(alice);
+    expect(backup.schemaVersion).toBe(4);
+    expect(backup.notificationSettings).not.toHaveProperty("pushoverLastError");
+    await prisma.vehicle.deleteMany();
+    await prisma.userNotificationSettings.deleteMany();
+    await importUserBackup(alice, backup);
+    expect(await state()).toEqual(before);
+
+    const older = structuredClone(backup);
+    older.schemaVersion = 3 as never;
+    delete (older.vehicles[0].maintenanceSchedules as Row[])[0].baselineOdometerKm;
+    delete (older.vehicles[0].insurancePolicies as Row[])[0].reminderWeeksBefore;
+    delete older.fuelEntries[0].isFullTank;
+    delete older.fuelEntries[0].missedPrevious;
+    delete older.documents[0].fuelEntryId;
+    const settings = older.notificationSettings as unknown as Record<string, unknown>;
+    delete settings.eventInspectionDue;
+    delete settings.eventInsuranceExpiring;
+    await importUserBackup(alice, older);
+    expect(await state()).toEqual({
+      schedule: null,
+      policy: 8,
+      log: "initial",
+      fuel: { isFullTank: true, missedPrevious: false, documents: [] },
+      events: { eventInspectionDue: true, eventInsuranceExpiring: true },
+    });
   });
 
   it("still accepts schema version 2", async () => {

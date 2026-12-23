@@ -18,14 +18,16 @@ import { vehicleAccessWhere } from "@/lib/vehicles/access";
 
 const BACKUP_FORMAT = "smart-garage-user-backup";
 /**
- * Version 3 adds odometer logs and user-defined custom fields.
+ * Version 3 adds odometer logs and user-defined custom fields. Version 4 adds
+ * full and missed fill-ups, receipts on fill-ups, the starting odometer of a
+ * schedule, the insurance reminder period and the two deadline events.
  *
  * Older backups stay restorable: a restore wipes and rebuilds the user's data,
- * so anything a v2 file does not carry simply comes back empty — which is
- * exactly what it was when the file was written.
+ * so anything an older file does not carry comes back empty or with its default,
+ * which is exactly what it was when the file was written.
  */
-const BACKUP_SCHEMA_VERSION = 3;
-const SUPPORTED_SCHEMA_VERSIONS = [2, 3];
+const BACKUP_SCHEMA_VERSION = 4;
+const SUPPORTED_SCHEMA_VERSIONS = [2, 3, 4];
 
 type JsonRecord = Record<string, unknown>;
 
@@ -158,7 +160,18 @@ export async function buildUserExport(userId: string) {
       select: { username: true, email: true, displayName: true },
     }),
     preferencesWithBackground(userId),
-    prisma.userNotificationSettings.findUnique({ where: { userId } }),
+    prisma.userNotificationSettings.findUnique({
+      where: { userId },
+      // What was last sent or failed here says nothing about another installation.
+      omit: {
+        pushoverLastSentAt: true,
+        pushoverLastError: true,
+        pushoverLastErrorAt: true,
+        telegramLastSentAt: true,
+        telegramLastError: true,
+        telegramLastErrorAt: true,
+      },
+    }),
     prisma.vehicle.findMany({
       where: { ownerUserId: userId, deletedAt: null },
       include: {
@@ -633,6 +646,8 @@ export async function importUserBackup(userId: string, backup: unknown) {
           eventMaintenanceLogged: false,
           eventExpenseAdded: false,
           eventOdometerReminder: Boolean(notifications.eventOdometerReminder),
+          eventInspectionDue: Boolean(notifications.eventInspectionDue ?? true),
+          eventInsuranceExpiring: Boolean(notifications.eventInsuranceExpiring ?? true),
           odometerReminderDays: intOrNull(notifications.odometerReminderDays) ?? 7,
           deliveryImmediate: Boolean(notifications.deliveryImmediate ?? true),
           deliveryScheduled: Boolean(notifications.deliveryScheduled),
@@ -663,6 +678,8 @@ export async function importUserBackup(userId: string, backup: unknown) {
           eventMaintenanceLogged: false,
           eventExpenseAdded: false,
           eventOdometerReminder: Boolean(notifications.eventOdometerReminder),
+          eventInspectionDue: Boolean(notifications.eventInspectionDue ?? true),
+          eventInsuranceExpiring: Boolean(notifications.eventInsuranceExpiring ?? true),
           odometerReminderDays: intOrNull(notifications.odometerReminderDays) ?? 7,
           deliveryImmediate: Boolean(notifications.deliveryImmediate ?? true),
           deliveryScheduled: Boolean(notifications.deliveryScheduled),
@@ -794,6 +811,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
           intervalMonths: intOrNull(schedule.intervalMonths),
           lastPerformedAt: dateOrNull(schedule.lastPerformedAt),
           lastOdometerKm: intOrNull(schedule.lastOdometerKm),
+          baselineOdometerKm: intOrNull(schedule.baselineOdometerKm),
           nextDueAt: dateOrNull(schedule.nextDueAt),
           nextDueOdometerKm: intOrNull(schedule.nextDueOdometerKm),
           estimatedCostCents: bigintOrNull(schedule.estimatedCostCents),
@@ -864,6 +882,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
             startDate: dateOrNull(policy.startDate) ?? new Date(),
             endDate: dateOrNull(policy.endDate) ?? new Date(),
             autoRenew: Boolean(policy.autoRenew ?? true),
+            reminderWeeksBefore: intOrNull(policy.reminderWeeksBefore) ?? 8,
             notes: textOrNull(policy.notes),
             createdAt: dateOrNull(policy.createdAt) ?? new Date(),
             updatedAt: dateOrNull(policy.updatedAt) ?? new Date(),
@@ -954,6 +973,8 @@ export async function importUserBackup(userId: string, backup: unknown) {
           liters: entry.liters == null ? null : Number(entry.liters),
           totalCostCents: bigintOrZero(entry.totalCostCents),
           currency: textOrNull(entry.currency) ?? "EUR",
+          isFullTank: Boolean(entry.isFullTank ?? true),
+          missedPrevious: Boolean(entry.missedPrevious),
           stationName: textOrNull(entry.stationName),
           note: textOrNull(entry.note),
           createdByUserId: userId,
