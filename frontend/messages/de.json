@@ -433,8 +433,8 @@
         "description": "Passwort und angemeldete Geräte",
         "password": {
           "title": "Passwort ändern",
-          "description": "Danach werden alle anderen Geräte abgemeldet. Hier bleibst du angemeldet.",
-          "sso": "Dieses Konto ist mit Single Sign-on verknüpft. Wenn du dich nur darüber anmeldest, hat es kein Passwort, das du hier ändern könntest.",
+          "description": "Danach werden alle anderen Geräte abgemeldet. Hier bleiben Sie angemeldet.",
+          "sso": "Dieses Konto ist mit Single Sign-on verknüpft. Wenn Sie sich nur darüber anmelden, hat es kein Passwort, das Sie hier ändern könnten.",
           "current": "Aktuelles Passwort",
           "new": "Neues Passwort",
           "newHint": "Mindestens {min} Zeichen",
@@ -456,7 +456,7 @@
           "passwordMismatch": "Die neuen Passwörter stimmen nicht überein",
           "invalidCredentials": "Das aktuelle Passwort ist falsch",
           "tooManyAttempts": "Zu viele Versuche. Bitte in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut versuchen.",
-          "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+          "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
           "failed": "Aktion fehlgeschlagen"
         }
       }
