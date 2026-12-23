@@ -60,24 +60,28 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby="dialog-title"
       >
-        <div className="safe-pt shrink-0 px-5 py-4">
-          <h2 id="dialog-title" className="text-lg font-semibold text-foreground">
-            {title}
-          </h2>
-          {description ? (
-            <p className="mt-2 text-sm text-muted-foreground">{description}</p>
-          ) : null}
+        <div className="safe-pt shrink-0">
+          <div className="px-5 py-4">
+            <h2 id="dialog-title" className="text-lg font-semibold text-foreground">
+              {title}
+            </h2>
+            {description ? (
+              <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+            ) : null}
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
           {children ? <div className="pb-4">{children}</div> : null}
         </div>
-        <div className="safe-pb shrink-0 flex flex-col-reverse gap-2 border-t border-border-subtle px-5 py-4 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
-            {cancelLabel}
-          </Button>
-          <Button variant={confirmVariant} onClick={onConfirm} disabled={loading}>
-            {confirmLabel}
-          </Button>
+        <div className="safe-pb shrink-0 border-t border-border-subtle">
+          <div className="flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={onCancel} disabled={loading}>
+              {cancelLabel}
+            </Button>
+            <Button variant={confirmVariant} onClick={onConfirm} disabled={loading}>
+              {confirmLabel}
+            </Button>
+          </div>
         </div>
       </div>
     </div>,
