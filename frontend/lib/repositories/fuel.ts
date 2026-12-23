@@ -11,6 +11,8 @@ export type SerializedFuelEntry = {
   currency: string;
   stationName: string | null;
   note: string | null;
+  isFullTank: boolean;
+  missedPrevious: boolean;
 };
 
 const fuelInclude = {
@@ -46,6 +48,8 @@ export function serializeFuelEntry(entry: FuelRow): SerializedFuelEntry {
     currency: entry.currency,
     stationName: entry.stationName,
     note: entry.note,
+    isFullTank: entry.isFullTank,
+    missedPrevious: entry.missedPrevious,
   };
 }
 
@@ -59,7 +63,7 @@ export async function listFuelEntriesForOwner(
       ...(vehicleId ? { vehicleId } : {}),
     },
     include: fuelInclude,
-    orderBy: [{ filledAt: "desc" }],
+    orderBy: [{ filledAt: "desc" }, { odometerKm: "desc" }, { createdAt: "desc" }],
   });
 }
 

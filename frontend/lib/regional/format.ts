@@ -1,3 +1,5 @@
+import type { Money } from "@/lib/costs/money";
+
 export { formatDistance } from "@/lib/regional/distance";
 
 export function formatCurrency(
@@ -11,6 +13,16 @@ export function formatCurrency(
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(amountCents / 100);
+}
+
+/** Amounts per currency side by side, e.g. "€100 + $50"; `currency` labels zero. */
+export function formatAmounts(
+  amounts: Money[],
+  currency: string,
+  locale: string,
+): string {
+  const list = amounts.length > 0 ? amounts : [{ currency, cents: 0 }];
+  return list.map((m) => formatCurrency(m.cents, m.currency, locale)).join(" + ");
 }
 
 export function formatDate(
