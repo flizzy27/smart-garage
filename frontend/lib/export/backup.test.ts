@@ -104,11 +104,11 @@ beforeAll(async () => {
   ({ prisma } = await import("@/lib/prisma"));
   ({ buildUserExport, importUserBackup } = await import("./backup"));
   storage = await import("@/lib/storage/local");
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
-  rmSync(workDir, { recursive: true, force: true, maxRetries: 5 });
+  try { rmSync(workDir, { recursive: true, force: true, maxRetries: 5 }); } catch {} // Windows may still hold the database file
 });
 
 beforeEach(async () => {

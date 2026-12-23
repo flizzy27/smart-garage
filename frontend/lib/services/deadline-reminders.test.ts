@@ -28,12 +28,12 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", databaseUrl);
   ({ prisma } = await import("@/lib/prisma"));
   ({ runMaintenanceAlertsForAllUsers: runWorker } = await import("./notifications"));
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 function createUser(username: string, settings: Record<string, unknown> = {}) {

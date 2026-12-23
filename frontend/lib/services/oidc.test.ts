@@ -21,12 +21,12 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", databaseUrl);
   ({ prisma } = await import("@/lib/prisma"));
   ({ loginWithOidcClaims } = await import("@/lib/services/oidc"));
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 beforeEach(async () => {
