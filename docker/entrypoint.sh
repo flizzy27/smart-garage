@@ -6,7 +6,8 @@ for path in /data /data/uploads /data/smart-garage.db /data/smart-garage.db-wal 
   if [ -e "$path" ] && [ ! -w "$path" ]; then
     echo "[startup] ERROR: no write access to $path."
     echo "[startup] The app runs as UID $(id -u), GID $(id -g); $path belongs to $(stat -c '%u:%g, mode %a' "$path")."
-    echo "[startup] Fix on the host: chown -R $(id -u):$(id -g) <your AppData folder, e.g. /mnt/user/appdata/smart-garage>"
+    echo "[startup] Fix it in the Unraid terminal (or use your own data folder), then start again:"
+    echo "[startup]   chown -R $(id -u):$(id -g) /mnt/user/appdata/smart-garage"
     exit 1
   fi
 done

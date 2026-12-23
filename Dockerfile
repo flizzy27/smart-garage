@@ -27,7 +27,7 @@ ENV HOSTNAME=0.0.0.0
 ENV DATABASE_URL="file:/data/smart-garage.db"
 ENV UPLOAD_DIR="/data/uploads"
 
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 --ingroup nodejs nextjs
 
 # Prisma CLI for `migrate deploy` at container start (not included in Next standalone)
 RUN npm install -g prisma@6.19.3 && npm cache clean --force
