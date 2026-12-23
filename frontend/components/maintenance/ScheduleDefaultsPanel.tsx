@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { MaintenanceItemCategory } from "@prisma/client";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
@@ -31,6 +32,7 @@ export function ScheduleDefaultsPanel({
   suggestedCategories,
 }: ScheduleDefaultsPanelProps) {
   const t = useTranslations("maintenance.defaults");
+  const tErrors = useTranslations("actionErrors");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<EditableMaintenanceItem[]>(() =>
@@ -38,10 +40,7 @@ export function ScheduleDefaultsPanel({
   );
   const [clearing, setClearing] = useState(false);
 
-  const [state, formAction, pending] = useActionState<
-    MaintenanceActionResult | null,
-    FormData
-  >(async (prev, formData) => {
+  const [state, form, pending] = useFormAction<MaintenanceActionResult>(async (prev, formData) => {
     const result = await saveScheduleDefaultsAction(prev, formData);
     if (result.ok) router.refresh();
     return result;
@@ -82,10 +81,10 @@ export function ScheduleDefaultsPanel({
       </CardHeader>
       {open ? (
         <CardContent className="space-y-4 pt-0">
-          {state?.error ? <Alert variant="error">{state.error}</Alert> : null}
+          {state?.error ? <Alert variant="error">{tErrors(state.error)}</Alert> : null}
           {state?.ok ? <Alert variant="success">{t("saved")}</Alert> : null}
 
-          <form action={formAction} className="space-y-4">
+          <ActionForm form={form} className="space-y-4">
             <input type="hidden" name="scheduleId" value={scheduleId} />
             <MaintenanceItemsEditor
               items={items}
@@ -109,7 +108,7 @@ export function ScheduleDefaultsPanel({
                 </Button>
               ) : null}
             </div>
-          </form>
+          </ActionForm>
         </CardContent>
       ) : null}
     </Card>

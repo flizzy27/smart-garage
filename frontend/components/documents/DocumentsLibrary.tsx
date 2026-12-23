@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { DocumentCategory } from "@prisma/client";
+import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -51,10 +52,7 @@ export function DocumentsLibrary({
   const tCat = useTranslations("documents.categories");
   const router = useRouter();
   const [preview, setPreview] = useState<SerializedDocument | null>(null);
-  const [uploadState, uploadAction, uploading] = useActionState<
-    DocumentActionResult | null,
-    FormData
-  >(
+  const [uploadState, uploadForm, uploading] = useFormAction<DocumentActionResult>(
     async (_prev, formData) => {
       const result = await postUpload<DocumentActionResult>(
         "/api/documents",
@@ -71,8 +69,8 @@ export function DocumentsLibrary({
 
   return (
     <div className="space-y-6">
-      <form
-        action={uploadAction}
+      <ActionForm
+        form={uploadForm}
         className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
       >
         <div>
@@ -139,7 +137,7 @@ export function DocumentsLibrary({
         <Button type="submit" disabled={uploading || vehicles.length === 0}>
           {uploading ? t("uploading") : t("upload")}
         </Button>
-      </form>
+      </ActionForm>
 
       {documents.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
@@ -186,11 +184,11 @@ export function DocumentsLibrary({
                 >
                   {t("download")}
                 </a>
-                <form action={deleteDocumentFormAction.bind(null, doc.id, doc.vehicleId)}>
+                <VoidActionForm action={deleteDocumentFormAction.bind(null, doc.id, doc.vehicleId)}>
                   <Button type="submit" variant="ghost" className="px-3 py-1.5 text-xs">
                     {t("delete")}
                   </Button>
-                </form>
+                </VoidActionForm>
               </div>
             </article>
           ))}

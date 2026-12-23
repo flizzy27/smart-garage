@@ -11,10 +11,11 @@ import {
   notificationSettingsSchema,
   parseScheduledDays,
 } from "@/lib/validations/notifications";
+import { actionErrorCode, type ActionErrorCode } from "@/lib/forms/action-error";
 
 export type NotificationActionResult = {
   ok: boolean;
-  error?: string;
+  error?: ActionErrorCode;
   sentChannels?: string[];
   partialErrors?: string[];
 };
@@ -60,10 +61,7 @@ export async function saveNotificationSettingsAction(
     revalidateSettingsPaths();
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to save settings",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -75,7 +73,11 @@ export async function testAllNotificationsAction(
     const result = await testAllNotificationsForCurrentUser(locale);
 
     if (!result.ok) {
-      return { ok: false, error: result.error };
+      const code = actionErrorCode(new Error(result.error));
+      // Anything unknown is the provider's own answer: useful, but not ours to translate.
+      return code === "failed"
+        ? { ok: false, error: "sendFailed", partialErrors: [result.error] }
+        : { ok: false, error: code };
     }
 
     return {
@@ -84,9 +86,6 @@ export async function testAllNotificationsAction(
       partialErrors: result.errors.length > 0 ? result.errors : undefined,
     };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Test notification failed",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }

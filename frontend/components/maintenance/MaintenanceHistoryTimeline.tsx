@@ -49,6 +49,7 @@ export function MaintenanceHistoryTimeline({
   compact = false,
 }: MaintenanceHistoryTimelineProps) {
   const t = useTranslations("history");
+  const tErrors = useTranslations("actionErrors");
   const tMaintenance = useTranslations("maintenance");
   const locale = useLocale();
   const { settings } = useUserSettings();
@@ -69,7 +70,7 @@ export function MaintenanceHistoryTimeline({
         record.scheduleId ?? undefined,
       );
       if (!result.ok) {
-        setDeleteError(result.error ?? "Failed to delete record");
+        setDeleteError(tErrors(result.error ?? "failed"));
         return;
       }
       setDeletingRecord(null);

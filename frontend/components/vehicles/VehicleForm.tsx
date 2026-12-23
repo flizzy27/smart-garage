@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BodyType, DriveType, FuelType } from "@prisma/client";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -280,10 +281,7 @@ export function VehicleForm({
     isVisible,
   );
 
-  const [state, formAction, pending] = useActionState<
-    VehicleActionResult | null,
-    FormData
-  >(action, null);
+  const [state, form, pending] = useFormAction<VehicleActionResult>(action, null);
 
   const isManualVehicle = Boolean(
     initialVehicle && !initialVehicle.catalogModelYearId && initialVehicle.make,
@@ -440,7 +438,7 @@ export function VehicleForm({
   };
 
   return (
-    <form action={formAction} className="space-y-8">
+    <ActionForm form={form} className="space-y-8">
       <input type="hidden" name="entryMode" value={entryMode} />
       <input type="hidden" name="distanceUnit" value={distanceUnit} />
 
@@ -1127,6 +1125,6 @@ export function VehicleForm({
           {pending ? t("saving") : submitLabel}
         </Button>
       </div>
-    </form>
+    </ActionForm>
   );
 }

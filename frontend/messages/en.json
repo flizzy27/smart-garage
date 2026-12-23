@@ -1284,8 +1284,7 @@
       "logService": "Log service",
       "statusOverdue": "Overdue",
       "statusDueSoon": "Due soon",
-      "statusUnset": "Not set up yet",
-      "error": "Could not save — try again"
+      "statusUnset": "Not set up yet"
     }
   },
   "costs": {
@@ -1426,9 +1425,6 @@
     "delete": "Delete",
     "listTitle": "Readings",
     "empty": "No readings logged yet.",
-    "errors": {
-      "failed": "Could not save the reading. Please check the values."
-    },
     "stats": {
       "latest": "Latest reading",
       "tracked": "Distance tracked",
@@ -1714,5 +1710,31 @@
       "network": "No connection to the server.",
       "unauthorized": "Your session has expired. Please sign in again."
     }
+  },
+  "actionErrors": {
+    "offline": "No connection to the server. Nothing was saved, your entries are still here.",
+    "failed": "That did not work. Please try again.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "vehicleNotFound": "Please choose one of your vehicles.",
+    "notFound": "This entry no longer exists.",
+    "invalidInput": "Please check what you entered.",
+    "volumeInvalid": "Please check the volume. At most 500 litres are possible.",
+    "amountInvalid": "Please enter a valid amount.",
+    "odometerInvalid": "Please enter a valid mileage.",
+    "dateInvalid": "Please enter a valid date.",
+    "titleInvalid": "Please enter a title of at most 160 characters.",
+    "nameInvalid": "That name is too long. At most 120 characters are possible.",
+    "textTooLong": "The text is too long.",
+    "tagsInvalid": "Tags can have at most 30 characters each.",
+    "intervalInvalid": "Please check the interval. At most 500,000 km and 120 months are possible.",
+    "itemsInvalid": "Please check the parts and materials.",
+    "timeInvalid": "Please enter a valid time.",
+    "noChannel": "No notification channel is switched on. Turn on Pushover or Telegram and save.",
+    "settingsMissing": "Please save the notification settings first.",
+    "sendFailed": "The test message could not be sent.",
+    "pushoverIncomplete": "Pushover needs a user key and an app token.",
+    "telegramIncomplete": "Telegram needs a bot token and a chat ID.",
+    "noDelivery": "Please choose at least one delivery time.",
+    "noEvent": "Please choose at least one event."
   }
 }

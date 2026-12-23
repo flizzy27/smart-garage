@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -47,10 +48,7 @@ export function OdometerQuickUpdate({
     },
     [router],
   );
-  const [state, action, pending] = useActionState<
-    OdometerActionResult | null,
-    FormData
-  >(actionWithClose, null);
+  const [state, form, pending] = useFormAction<OdometerActionResult>(actionWithClose, null);
 
   if (compact && !open) {
     return (
@@ -77,7 +75,7 @@ export function OdometerQuickUpdate({
       {state?.ok ? (
         <Alert variant="success">{t("saved")}</Alert>
       ) : null}
-      <form action={action} className="flex flex-wrap items-end gap-2">
+      <ActionForm form={form} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="vehicleId" value={vehicleId} />
         <input type="hidden" name="distanceUnit" value={distanceUnit} />
         <div className="space-y-1">
@@ -102,7 +100,7 @@ export function OdometerQuickUpdate({
             {t("cancel")}
           </Button>
         ) : null}
-      </form>
+      </ActionForm>
     </div>
   );
 }

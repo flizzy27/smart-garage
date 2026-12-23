@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -38,16 +39,14 @@ export function EditMaintenanceRecordDialog({
   onClose,
 }: EditMaintenanceRecordDialogProps) {
   const t = useTranslations("maintenance");
+  const tErrors = useTranslations("actionErrors");
   const { settings } = useUserSettings();
   const distanceUnit = settings.distanceUnit;
   const router = useRouter();
   const [items, setItems] = useState<EditableMaintenanceItem[]>(() =>
     itemsFromSerialized(record.items),
   );
-  const [state, formAction, pending] = useActionState<
-    MaintenanceActionResult | null,
-    FormData
-  >(async (prev, formData) => {
+  const [state, form, pending] = useFormAction<MaintenanceActionResult>(async (prev, formData) => {
     const result = await updateMaintenanceRecordAction(prev, formData);
     if (result.ok) {
       router.refresh();
@@ -64,7 +63,7 @@ export function EditMaintenanceRecordDialog({
       description={record.serviceName}
       size="xl"
     >
-      <form data-edit-form={record.id} action={formAction} className="space-y-4">
+      <ActionForm data-edit-form={record.id} form={form} className="space-y-4">
         <input type="hidden" name="recordId" value={record.id} />
         <input type="hidden" name="vehicleId" value={record.vehicleId} />
         <input type="hidden" name="currency" value={settings.currency} />
@@ -73,7 +72,7 @@ export function EditMaintenanceRecordDialog({
           <input type="hidden" name="scheduleId" value={record.scheduleId} />
         ) : null}
 
-        {state?.error ? <Alert variant="error">{state.error}</Alert> : null}
+        {state?.error ? <Alert variant="error">{tErrors(state.error)}</Alert> : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -143,7 +142,7 @@ export function EditMaintenanceRecordDialog({
             {t("saveAsDefault")}
           </label>
         ) : null}
-      </form>
+      </ActionForm>
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>

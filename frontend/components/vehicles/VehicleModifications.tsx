@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ModificationCategory } from "@prisma/client";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
@@ -167,10 +168,7 @@ function ModificationRow({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletePending, startDelete] = useTransition();
 
-  const [state, formAction, pending] = useActionState<
-    ModificationActionResult | null,
-    FormData
-  >(async (prev, formData) => {
+  const [state, form, pending] = useFormAction<ModificationActionResult>(async (prev, formData) => {
     const result = await updateModificationAction(vehicleId, mod.id, prev, formData);
     if (result.success) setEditing(false);
     return result;
@@ -191,7 +189,7 @@ function ModificationRow({
   if (editing) {
     return (
       <li className="py-4 first:pt-0 last:pb-0">
-        <form action={formAction} className="space-y-4">
+        <ActionForm form={form} className="space-y-4">
           {state && !state.success ? <Alert>{t("error")}</Alert> : null}
           <ModificationFormFields mod={mod} />
           <div className="flex flex-wrap gap-2">
@@ -202,7 +200,7 @@ function ModificationRow({
               {t("cancel")}
             </Button>
           </div>
-        </form>
+        </ActionForm>
       </li>
     );
   }
@@ -271,10 +269,7 @@ export function VehicleModificationsPanel({
 }: VehicleModificationsProps) {
   const t = useTranslations("vehicles.modifications");
   const boundCreate = createModificationAction.bind(null, vehicleId);
-  const [state, formAction, pending] = useActionState<
-    ModificationActionResult | null,
-    FormData
-  >(boundCreate, null);
+  const [state, form, pending] = useFormAction<ModificationActionResult>(boundCreate, null);
 
   return (
     <div className="space-y-6">
@@ -288,7 +283,7 @@ export function VehicleModificationsPanel({
         </ul>
       )}
 
-      <form action={formAction} className="space-y-4 border-t border-border pt-6">
+      <ActionForm form={form} className="space-y-4 border-t border-border pt-6">
         <h3 className="text-sm font-semibold text-foreground">{t("addTitle")}</h3>
         {state && !state.success ? (
           <Alert>{t("error")}</Alert>
@@ -301,7 +296,7 @@ export function VehicleModificationsPanel({
         <Button type="submit" disabled={pending}>
           {pending ? t("adding") : t("add")}
         </Button>
-      </form>
+      </ActionForm>
     </div>
   );
 }

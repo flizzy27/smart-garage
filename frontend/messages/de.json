@@ -1284,8 +1284,7 @@
       "logService": "Service eintragen",
       "statusOverdue": "Überfällig",
       "statusDueSoon": "Bald fällig",
-      "statusUnset": "Noch nicht eingerichtet",
-      "error": "Speichern fehlgeschlagen — bitte erneut versuchen"
+      "statusUnset": "Noch nicht eingerichtet"
     }
   },
   "costs": {
@@ -1426,9 +1425,6 @@
     "delete": "Löschen",
     "listTitle": "Erfasste Stände",
     "empty": "Noch keine Stände erfasst.",
-    "errors": {
-      "failed": "Der Stand konnte nicht gespeichert werden. Bitte Werte prüfen."
-    },
     "stats": {
       "latest": "Letzter Stand",
       "tracked": "Erfasste Strecke",
@@ -1714,5 +1710,31 @@
       "network": "Keine Verbindung zum Server.",
       "unauthorized": "Deine Sitzung ist abgelaufen. Bitte melde dich neu an."
     }
+  },
+  "actionErrors": {
+    "offline": "Keine Verbindung zum Server. Es wurde nichts gespeichert, deine Eingaben sind noch da.",
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    "vehicleNotFound": "Bitte wähle eines deiner Fahrzeuge.",
+    "notFound": "Diesen Eintrag gibt es nicht mehr.",
+    "invalidInput": "Bitte prüfe deine Angaben.",
+    "volumeInvalid": "Bitte prüfe die Menge. Höchstens 500 Liter sind möglich.",
+    "amountInvalid": "Bitte gib einen gültigen Betrag ein.",
+    "odometerInvalid": "Bitte gib einen gültigen Kilometerstand ein.",
+    "dateInvalid": "Bitte gib ein gültiges Datum ein.",
+    "titleInvalid": "Bitte gib einen Titel mit höchstens 160 Zeichen ein.",
+    "nameInvalid": "Der Name ist zu lang. Höchstens 120 Zeichen sind möglich.",
+    "textTooLong": "Der Text ist zu lang.",
+    "tagsInvalid": "Schlagwörter dürfen je höchstens 30 Zeichen haben.",
+    "intervalInvalid": "Bitte prüfe das Intervall. Höchstens 500.000 km und 120 Monate sind möglich.",
+    "itemsInvalid": "Bitte prüfe die Teile und Materialien.",
+    "timeInvalid": "Bitte gib eine gültige Uhrzeit ein.",
+    "noChannel": "Kein Kanal ist eingeschaltet. Schalte Pushover oder Telegram ein und speichere.",
+    "settingsMissing": "Bitte speichere zuerst die Benachrichtigungseinstellungen.",
+    "sendFailed": "Die Testnachricht konnte nicht gesendet werden.",
+    "pushoverIncomplete": "Pushover braucht einen User Key und ein App Token.",
+    "telegramIncomplete": "Telegram braucht ein Bot-Token und eine Chat-ID.",
+    "noDelivery": "Bitte wähle mindestens eine Zustellung.",
+    "noEvent": "Bitte wähle mindestens ein Ereignis."
   }
 }

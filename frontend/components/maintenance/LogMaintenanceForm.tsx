@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { MaintenanceItemCategory } from "@prisma/client";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -51,6 +52,7 @@ export function LogMaintenanceForm({
   lastServicePerformedAt,
 }: LogMaintenanceFormProps) {
   const t = useTranslations("maintenance");
+  const tErrors = useTranslations("actionErrors");
   const { settings } = useUserSettings();
   const distanceUnit = settings.distanceUnit;
   const router = useRouter();
@@ -77,19 +79,16 @@ export function LogMaintenanceForm({
       : lastServicePerformedAt != null && performedAt !== ""
         ? new Date(performedAt) < new Date(lastServicePerformedAt.slice(0, 10))
         : false;
-  const [state, formAction, pending] = useActionState<
-    MaintenanceActionResult | null,
-    FormData
-  >(async (prev, formData) => {
+  const [state, form, pending] = useFormAction<MaintenanceActionResult>(async (prev, formData) => {
     const result = await logMaintenanceAction(prev, formData);
     if (result.ok) router.refresh();
     return result;
   }, null);
 
   return (
-    <form
+    <ActionForm
       id="log-service"
-      action={formAction}
+      form={form}
       className="space-y-4 rounded-xl border border-accent/30 bg-accent/5 p-5"
     >
       <div>
@@ -97,7 +96,7 @@ export function LogMaintenanceForm({
         <p className="mt-0.5 text-xs text-muted-foreground">{t("logServiceHint")}</p>
       </div>
 
-      {state?.error ? <Alert variant="error">{state.error}</Alert> : null}
+      {state?.error ? <Alert variant="error">{tErrors(state.error)}</Alert> : null}
       {state?.ok ? <Alert variant="success">{t("serviceLogged")}</Alert> : null}
       {isBackdated ? <Alert variant="info">{t("backdatedHint")}</Alert> : null}
 
@@ -186,6 +185,6 @@ export function LogMaintenanceForm({
       <Button type="submit" disabled={pending}>
         {pending ? t("saving") : t("logService")}
       </Button>
-    </form>
+    </ActionForm>
   );
 }

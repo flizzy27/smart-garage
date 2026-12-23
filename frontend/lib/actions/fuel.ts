@@ -6,10 +6,11 @@ import { parseFormDistanceToKm } from "@/lib/regional/distance";
 import { parseFormVolumeToLiters } from "@/lib/regional/volume";
 import { sanitizeDistanceUnit, sanitizeVolumeUnit } from "@/lib/settings/sanitize";
 import { createFuelEntrySchema } from "@/lib/validations/fuel";
+import { actionErrorCode, type ActionErrorCode } from "@/lib/forms/action-error";
 
 export type FuelActionResult = {
   ok: boolean;
-  error?: string;
+  error?: ActionErrorCode;
 };
 
 export async function createFuelEntryAction(
@@ -39,10 +40,7 @@ export async function createFuelEntryAction(
     revalidatePath("/");
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to create fuel entry",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -57,9 +55,6 @@ export async function deleteFuelEntryAction(
     revalidatePath("/");
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to delete fuel entry",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
