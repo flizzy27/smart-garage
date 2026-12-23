@@ -19,7 +19,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 const { restoreStoredFile } = await import("./local");
 const root = mkdtempSync(path.join(tmpdir(), "sg-storage-"));
 process.env.UPLOAD_DIR = root;
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  try { rmSync(root, { recursive: true, force: true }); } catch {} // Windows may still hold a file
+});
 
 it("leaves no partial file and keeps the old one when the disk is full", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});

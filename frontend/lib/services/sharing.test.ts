@@ -48,12 +48,12 @@ beforeAll(async () => {
     import("@/lib/vehicles/access"),
     import("@/lib/actions/sharing"),
   ]);
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 beforeEach(async () => {

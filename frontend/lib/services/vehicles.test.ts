@@ -22,12 +22,12 @@ beforeAll(async () => {
   vi.stubEnv("UPLOAD_DIR", path.join(dir, "uploads"));
   ({ prisma } = await import("@/lib/prisma"));
   vehicles = await import("@/lib/services/vehicles");
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 const FIELDS = {
