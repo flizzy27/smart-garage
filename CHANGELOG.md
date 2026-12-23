@@ -46,6 +46,10 @@ insurance. Editors can also add, change and delete these.
 
 - Inspection and insurance reminders arrive in one message a day, from 09:00 in
   your time zone, unless you use a delivery window.
+- Editors of a shared vehicle now get its maintenance, HU/AU and insurance
+  reminders too. Viewers do not.
+- The expense export (CSV) contains only your own vehicles.
+- After signing in you land on the page you opened.
 - With a delivery window switched on, only the window counts; "send immediately"
   then has no effect.
 - New accounts start with daily reminders and quiet hours.
