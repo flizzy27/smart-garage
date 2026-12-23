@@ -108,6 +108,7 @@ export default async function EditVehiclePage({ params }: Props) {
         <VehicleModifications
           vehicleId={vehicle.id}
           modifications={vehicle.modifications}
+          canEdit
         />
       </div>
     </div>

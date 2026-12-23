@@ -35,6 +35,8 @@
     "subtitle": "Dein Fahrzeug im Überblick",
     "primaryVehicle": {
       "label": "Dein Fahrzeug",
+      "sharedLabel": "Mit dir geteiltes Fahrzeug",
+      "sharedHint": "Wartung, Kosten und Tankvorgänge dieses Fahrzeugs stehen in den Details. Die Startseite zählt nur eigene Fahrzeuge.",
       "emptyTitle": "Noch kein Fahrzeug",
       "emptyDescription": "Füge dein Auto hinzu, um Wartung, Kosten und Daten zu verfolgen.",
       "addVehicle": "Fahrzeug hinzufügen",
@@ -93,6 +95,7 @@
     "vehicleStatus": {
       "title": "Fahrzeugstatus",
       "description": "TÜV, Versicherung und letzte Tankvorgänge",
+      "sharedDescription": "TÜV und Versicherung",
       "inspection": "Nächster TÜV / HU & AU",
       "insurance": "Aktuelle Versicherung",
       "recentFuel": "Zuletzt getankt",
@@ -784,6 +787,8 @@
     "subtitle": "Rechnungen, Berichte und Fahrzeugdateien",
     "uploadTitle": "Dokument hochladen",
     "uploadHint": "PDF und Bilder werden auf der Festplatte gespeichert und bleiben bei gemountetem UPLOAD_DIR auch nach Container-Neustart erhalten.",
+    "noOwnVehicle": "Dokumente lassen sich nur bei eigenen Fahrzeugen ablegen. Lege zuerst eines an.",
+    "addVehicle": "Fahrzeug hinzufügen",
     "upload": "Hochladen",
     "uploading": "Wird hochgeladen…",
     "uploadSuccess": "Dokument hochgeladen.",
@@ -861,6 +866,7 @@
       "subtitle": "Tuning und Umbauten erfassen. Leistungsgewinne aktualisieren die aktuellen Werte automatisch.",
       "empty": "Noch keine Modifikationen erfasst.",
       "open": "Modifikationen verwalten",
+      "view": "Modifikationen ansehen",
       "count": "{count, plural, one {# Modifikation} other {# Modifikationen}}",
       "category": "Kategorie",
       "selectCategory": "Kategorie wählen",
@@ -1330,6 +1336,7 @@
     "dueInDays": "{days, plural, =0 {heute} one {in # Tag} other {in # Tagen}}",
     "dueInKm": "in {km}",
     "inspectionDue": "Fällig {date}",
+    "inspectionOverdue": "Überfällig seit {date}",
     "setup": {
       "prompt": "Schnell einrichten",
       "promptHint": "{count, plural, one {# Eintrag braucht deine Angabe} other {# Einträge brauchen deine Angabe}}",

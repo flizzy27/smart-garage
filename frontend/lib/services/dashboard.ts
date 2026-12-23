@@ -17,6 +17,7 @@ import {
 } from "@/lib/repositories/preferences";
 import { isSupersededPolicy } from "@/lib/insurance/superseded";
 import { prisma } from "@/lib/prisma";
+import { resolveVehicleAccess } from "@/lib/vehicles/access";
 
 /** This month against last month in the main currency; null without costs. */
 function monthTrendPercent({ currency, thisMonth, lastMonth }: CostAnalytics): number | null {
@@ -59,7 +60,7 @@ export const getDashboardStats = cache(async () => {
       }),
     ]);
 
-  const [nextInspection, currentInsurance] = primaryVehicle
+  const [nextInspection, currentInsurance, access] = primaryVehicle
     ? await Promise.all([
         prisma.vehicleInspection.findFirst({
           where: { vehicleId: primaryVehicle.id },
@@ -71,8 +72,9 @@ export const getDashboardStats = cache(async () => {
             orderBy: { endDate: "desc" },
           })
           .then((all) => all.find((policy) => !isSupersededPolicy(policy, all)) ?? null),
+        resolveVehicleAccess(ownerUserId, primaryVehicle.id),
       ])
-    : [null, null];
+    : [null, null, null];
 
   const vehicleAlerts =
     primaryVehicle?.maintenanceSchedules.map((schedule) => {
@@ -95,6 +97,9 @@ export const getDashboardStats = cache(async () => {
 
   return {
     primaryVehicle,
+    canEditPrimary: access?.canEdit ?? false,
+    /** Only shared vehicles: the totals below count own ones and would all be empty. */
+    onlyShared: primaryVehicle != null && access?.role !== "OWNER",
     vehicleAlerts,
     expenses: {
       current: costs.thisMonth,

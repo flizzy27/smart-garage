@@ -14,6 +14,7 @@ import {
 import { VehicleModificationsButton } from "./VehicleModifications";
 
 type VehicleDetailOverviewProps = {
+  canEdit: boolean;
   vehicle: SerializedVehicle;
   locale: string;
   distanceUnit: DistanceUnit;
@@ -101,6 +102,7 @@ export async function VehicleDetailOverview({
   distanceUnit,
   hiddenFields = [],
   customFields = [],
+  canEdit,
 }: VehicleDetailOverviewProps) {
   const t = await getTranslations("vehicles");
   const tFuel = await getTranslations("vehicles.fuelTypes");
@@ -295,6 +297,7 @@ export async function VehicleDetailOverview({
           <VehicleModificationsButton
             vehicleId={vehicle.id}
             modifications={vehicle.modifications}
+            canEdit={canEdit}
           />
         </CardContent>
       </Card>

@@ -17,7 +17,8 @@ import {
 
 export async function PrimaryVehicleCard({ locale }: { locale: string }) {
   const t = await getTranslations("dashboard.primaryVehicle");
-  const { primaryVehicle, vehicleAlerts } = await getDashboardStats();
+  const { primaryVehicle, vehicleAlerts, canEditPrimary, onlyShared, preferences } =
+    await getDashboardStats();
 
   if (!primaryVehicle) {
     return (
@@ -91,7 +92,7 @@ export async function PrimaryVehicleCard({ locale }: { locale: string }) {
         <CardContent className="flex flex-col justify-between gap-4 p-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {t("label")}
+              {t(onlyShared ? "sharedLabel" : "label")}
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
               {title || primaryVehicle.licensePlate}
@@ -100,11 +101,24 @@ export async function PrimaryVehicleCard({ locale }: { locale: string }) {
               <p className="mt-0.5 text-sm text-muted-foreground">{year}</p>
             ) : null}
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <DashboardOdometerUpdate
-                vehicleId={primaryVehicle.id}
-                currentKm={primaryVehicle.currentOdometerKm}
-                locale={locale}
-              />
+              {canEditPrimary ? (
+                <DashboardOdometerUpdate
+                  vehicleId={primaryVehicle.id}
+                  currentKm={primaryVehicle.currentOdometerKm}
+                  locale={locale}
+                />
+              ) : (
+                <div>
+                  <dt className="text-muted-foreground">{t("odometer")}</dt>
+                  <dd className="font-semibold text-foreground">
+                    {formatDistance(
+                      primaryVehicle.currentOdometerKm,
+                      locale,
+                      preferences.distanceUnit,
+                    )}
+                  </dd>
+                </div>
+              )}
               {power ? (
                 <div>
                   <dt className="text-muted-foreground">{t("power")}</dt>
@@ -126,6 +140,9 @@ export async function PrimaryVehicleCard({ locale }: { locale: string }) {
                 </div>
               ) : null}
             </dl>
+            {onlyShared ? (
+              <p className="mt-4 text-xs text-muted-foreground">{t("sharedHint")}</p>
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -149,7 +166,8 @@ export async function PrimaryVehicleCard({ locale }: { locale: string }) {
 
 export async function DueSoonCard() {
   const t = await getTranslations("dashboard.dueSoon");
-  const { dueSoonCount } = await getDashboardStats();
+  const { dueSoonCount, onlyShared } = await getDashboardStats();
+  if (onlyShared) return null;
 
   return (
     <StatCard
@@ -166,7 +184,8 @@ export async function DueSoonCard() {
 
 export async function CostOverviewCard({ locale }: { locale: string }) {
   const t = await getTranslations("dashboard.costOverview");
-  const { expenses, preferences: settings } = await getDashboardStats();
+  const { expenses, preferences: settings, onlyShared } = await getDashboardStats();
+  if (onlyShared) return null;
 
   return (
     <StatCard
@@ -188,13 +207,16 @@ export async function CostOverviewCard({ locale }: { locale: string }) {
 
 export async function VehicleStatusCard({ locale }: { locale: string }) {
   const t = await getTranslations("dashboard.vehicleStatus");
-  const { nextInspection, currentInsurance, recentFuel } = await getDashboardStats();
+  const { nextInspection, currentInsurance, recentFuel, onlyShared } =
+    await getDashboardStats();
 
   return (
     <Card>
       <CardHeader>
         <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">{t("description")}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {t(onlyShared ? "sharedDescription" : "description")}
+        </p>
       </CardHeader>
       <CardContent className="space-y-3 p-4 pt-0 text-sm">
         <div className="rounded-lg border border-border-subtle bg-muted/20 px-3 py-2">
@@ -213,27 +235,29 @@ export async function VehicleStatusCard({ locale }: { locale: string }) {
               : t("emptyInsurance")}
           </p>
         </div>
-        <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">{t("recentFuel")}</p>
-          {recentFuel.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-              {t("emptyFuel")}
-            </p>
-          ) : (
-            <ul className="space-y-1.5">
-              {recentFuel.map((entry) => (
-                <li key={entry.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/20 px-3 py-2 text-xs">
-                  <span className="min-w-0 truncate">
-                    {formatCalendarDate(entry.filledAt, locale)} - {entry.vehicleName}
-                  </span>
-                  <span className="shrink-0 font-medium tabular-nums text-foreground">
-                    {formatCurrency(entry.totalCostCents, entry.currency, locale)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {onlyShared ? null : (
+          <div>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">{t("recentFuel")}</p>
+            {recentFuel.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
+                {t("emptyFuel")}
+              </p>
+            ) : (
+              <ul className="space-y-1.5">
+                {recentFuel.map((entry) => (
+                  <li key={entry.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/20 px-3 py-2 text-xs">
+                    <span className="min-w-0 truncate">
+                      {formatCalendarDate(entry.filledAt, locale)} - {entry.vehicleName}
+                    </span>
+                    <span className="shrink-0 font-medium tabular-nums text-foreground">
+                      {formatCurrency(entry.totalCostCents, entry.currency, locale)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -241,7 +265,8 @@ export async function VehicleStatusCard({ locale }: { locale: string }) {
 
 export async function UpcomingMaintenanceCard() {
   const t = await getTranslations("dashboard.upcomingMaintenance");
-  const { upcomingMaintenance, preferences } = await getDashboardStats();
+  const { upcomingMaintenance, preferences, onlyShared } = await getDashboardStats();
+  if (onlyShared) return null;
 
   return (
     <Card>
