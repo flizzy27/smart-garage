@@ -136,6 +136,7 @@ export async function deleteMaintenanceRecord(
       scheduleId: true,
       vehicleId: true,
       odometerKm: true,
+      createdAt: true,
       vehicle: { select: { ownerUserId: true } },
     },
   });
@@ -144,7 +145,7 @@ export async function deleteMaintenanceRecord(
   await prisma.$transaction(async (tx) => {
     await tx.expense.deleteMany({ where: { maintenanceRecordId: record.id } });
     await tx.maintenanceRecord.delete({ where: { id: record.id } });
-    await dropOdometerReading(tx, record.vehicleId, record.odometerKm);
+    await dropOdometerReading(tx, record);
 
     // The schedule caches its last service. With the only record gone, that
     // cache would keep describing the service that was just deleted.

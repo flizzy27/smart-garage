@@ -48,8 +48,8 @@ export function ScheduleIntervalForm({
     <ActionForm form={form} className="mt-3 space-y-3 rounded-lg border border-border-subtle bg-muted/30 p-3">
       <input type="hidden" name="scheduleId" value={schedule.id} />
       <input type="hidden" name="vehicleId" value={schedule.vehicleId} />
-      <input type="hidden" name="currency" value={settings.currency} />
       <input type="hidden" name="distanceUnit" value={distanceUnit} />
+      <input type="hidden" name="storedIntervalKm" value={schedule.intervalKm ?? ""} />
       <p className="text-xs text-muted-foreground">
         {t("editIntervals")}:{" "}
         {formatIntervalLabel(
@@ -87,6 +87,7 @@ export function ScheduleIntervalForm({
           />
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">{t("intervalEmptyHint")}</p>
       <Button type="submit" className="px-3 py-1.5 text-xs" disabled={pending}>
         {pending ? t("saving") : t("saveIntervals")}
       </Button>

@@ -1,9 +1,12 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton, formDataOf } from "@/components/ui/ConfirmButton";
+import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
+import { formatCalendarDate, todayIsoDate } from "@/lib/regional/date";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -70,7 +73,10 @@ export function OdometerLibrary({
   const unitLabel = distanceUnitLabel(distanceUnit);
 
   const [createState, createForm, creating] = useFormAction<OdometerReadingResult>(logOdometerReadingAction, null);
-  const [deleteState, deleteForm] = useFormAction<OdometerReadingResult>(deleteOdometerReadingAction, null);
+  const checkOdometer = useOdometerCheck(
+    (id) => vehicles.find((v) => v.id === id)?.odometerKm,
+    { date: "recordedAt" },
+  );
 
   const editable = vehicles.filter((vehicle) => vehicle.canEdit);
   const canEdit = (vehicleId: string) => editable.some((vehicle) => vehicle.id === vehicleId);
@@ -90,6 +96,7 @@ export function OdometerLibrary({
       {editable.length > 0 ? (
         <ActionForm
           form={createForm}
+          confirm={checkOdometer}
           className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
         >
           <div>
@@ -130,7 +137,7 @@ export function OdometerLibrary({
                 name="recordedAt"
                 type="date"
                 required
-                defaultValue={new Date().toISOString().slice(0, 10)}
+                defaultValue={todayIsoDate(settings.timezone)}
               />
             </div>
             <div className="space-y-2">
@@ -168,7 +175,7 @@ export function OdometerLibrary({
               }
               detail={
                 analytics.latestReadingAt
-                  ? new Date(analytics.latestReadingAt).toLocaleDateString(locale)
+                  ? formatCalendarDate(analytics.latestReadingAt, locale)
                   : undefined
               }
             />
@@ -247,11 +254,6 @@ export function OdometerLibrary({
         </>
       ) : null}
 
-      {deleteState?.ok ? <Alert variant="success">{t("deleted")}</Alert> : null}
-      {deleteState?.error ? (
-        <Alert variant="error">{tErrors(deleteState.error)}</Alert>
-      ) : null}
-      <SubmitFailureAlert failure={deleteForm.failure} />
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t("listTitle")}</h2>
@@ -270,17 +272,21 @@ export function OdometerLibrary({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {log.vehicleName} ·{" "}
-                    {new Date(log.recordedAt).toLocaleDateString(locale)}
+                    {formatCalendarDate(log.recordedAt, locale)}
                     {log.note ? ` · ${log.note}` : ""}
                   </p>
                 </div>
                 {canEdit(log.vehicleId) ? (
-                  <ActionForm form={deleteForm} hideFailure>
-                    <input type="hidden" name="logId" value={log.id} />
-                    <Button type="submit" variant="ghost" className="h-8 px-2 text-xs">
-                      {t("delete")}
-                    </Button>
-                  </ActionForm>
+                  <ConfirmButton
+                    label={t("delete")}
+                    className="h-8 px-2 text-xs"
+                    subject={[
+                      formatDistance(log.odometerKm, locale, distanceUnit),
+                      formatCalendarDate(log.recordedAt, locale),
+                    ].join(" · ")}
+                    consequence={t("deleteHint")}
+                    action={() => deleteOdometerReadingAction(null, formDataOf({ logId: log.id }))}
+                  />
                 ) : null}
               </li>
             ))}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { optionalEuroAmountSchema } from "@/lib/validations/money";
+import { optionalOdometerSchema } from "@/lib/validations/odometer";
 import { maintenanceItemsArraySchema } from "@/lib/validations/maintenance-items";
 
 export const createScheduleSchema = z.object({
@@ -22,7 +23,7 @@ export const createScheduleSchema = z.object({
   currency: z.string().length(3).optional(),
   notes: z.string().max(2000).optional(),
   lastPerformedAt: z.string().optional(),
-  lastOdometerKm: z.coerce.number().int().min(0).optional().nullable(),
+  lastOdometerKm: optionalOdometerSchema,
 });
 
 export const updateScheduleSchema = createScheduleSchema
@@ -35,7 +36,7 @@ export const updateScheduleSchema = createScheduleSchema
 export const logMaintenanceSchema = z.object({
   scheduleId: z.string().min(1),
   performedAt: z.string().min(1),
-  odometerKm: z.coerce.number().int().min(0).optional().nullable(),
+  odometerKm: optionalOdometerSchema,
   costCents: optionalEuroAmountSchema,
   currency: z.string().length(3).optional(),
   vendorName: z.string().max(120).optional(),
@@ -46,7 +47,7 @@ export const logMaintenanceSchema = z.object({
 export const updateMaintenanceRecordSchema = z.object({
   recordId: z.string().min(1),
   performedAt: z.string().min(1),
-  odometerKm: z.coerce.number().int().min(0).optional().nullable(),
+  odometerKm: optionalOdometerSchema,
   costCents: optionalEuroAmountSchema,
   currency: z.string().length(3).optional(),
   vendorName: z.string().max(120).optional(),

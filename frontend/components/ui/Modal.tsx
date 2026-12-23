@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Button } from "./Button";
-import { useBodyScrollLock, useFocusTrap } from "./useOverlay";
+import { useBodyScrollLock, useCloseOnEscape, useFocusTrap } from "./useOverlay";
 
 type ModalProps = {
   open: boolean;
@@ -35,15 +35,7 @@ export function Modal({
   const panelRef = useRef<HTMLDivElement>(null);
   useBodyScrollLock(open);
   useFocusTrap(panelRef, open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  useCloseOnEscape(panelRef, open, onClose);
 
   if (!open || typeof document === "undefined") return null;
 

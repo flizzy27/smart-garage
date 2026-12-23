@@ -1,3 +1,4 @@
+import { formatCalendarDate } from "@/lib/regional/date";
 import { listReceipts } from "@/lib/repositories/documents";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -105,7 +106,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
               vehicleId={schedule.vehicleId}
               records={records.map((record) => ({
                 id: record.id,
-                label: `${record.serviceName} - ${new Date(record.performedAt).toLocaleDateString(locale)}`,
+                label: `${record.serviceName} - ${formatCalendarDate(record.performedAt, locale)}`,
               }))}
             />
           ) : null}

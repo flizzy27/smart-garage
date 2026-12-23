@@ -83,12 +83,16 @@ export function RemindersPanel({ schedules, editableVehicleIds }: Props) {
                         <p className="text-xs text-muted-foreground">
                           {item.vehicleName}
                           {item.dueInDays != null
-                            ? ` · ${t("dueInDays", { days: item.dueInDays })}`
+                            ? ` · ${
+                                item.dueInDays < 0
+                                  ? t("overdueByDays", { days: -item.dueInDays })
+                                  : t("dueInDays", { days: item.dueInDays })
+                              }`
                             : ""}
                           {item.dueInKm != null
-                            ? ` · ${t("dueInKm", {
+                            ? ` · ${t(item.dueInKm < 0 ? "overdueByKm" : "dueInKm", {
                                 km: formatDistance(
-                                  item.dueInKm,
+                                  Math.abs(item.dueInKm),
                                   locale,
                                   settings.distanceUnit,
                                 ),
