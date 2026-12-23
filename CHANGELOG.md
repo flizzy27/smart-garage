@@ -38,7 +38,8 @@ insurance. Editors can also add, change and delete these.
 - A question before unusual mileage jumps and before deleting entries.
 - The model year of a catalog vehicle can be typed if your year is not listed.
 - The backup under Settings → Data includes the new information; older backup
-  files can still be restored.
+  files can still be restored. Files exported by 0.15.0 cannot be imported into
+  0.14.0 or older.
 - Notification settings show when each channel last sent and its last error.
 
 ### Changed
