@@ -2,22 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { DocumentCategory } from "@prisma/client";
-import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import {
-  deleteDocumentFormAction,
+  deleteDocumentAction,
   type DocumentActionResult,
 } from "@/lib/actions/documents";
 import { postUpload } from "@/lib/storage/post-upload";
 import { getDocumentUrl } from "@/lib/documents/urls";
+import { formatDate } from "@/lib/regional/format";
 import type { SerializedDocument } from "@/lib/repositories/documents";
+import { useUserSettings } from "@/providers/UserSettingsProvider";
 
 const CATEGORIES = [
   DocumentCategory.INVOICE,
@@ -50,6 +53,8 @@ export function DocumentsLibrary({
 }: Props) {
   const t = useTranslations("documents");
   const tCat = useTranslations("documents.categories");
+  const locale = useLocale();
+  const { settings } = useUserSettings();
   const router = useRouter();
   const [preview, setPreview] = useState<SerializedDocument | null>(null);
   const [uploadState, uploadForm, uploading] = useFormAction<DocumentActionResult>(
@@ -159,7 +164,7 @@ export function DocumentsLibrary({
                   {doc.category ? ` · ${tCat(doc.category)}` : ""}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {new Date(doc.createdAt).toLocaleDateString()}
+                  {formatDate(new Date(doc.createdAt), locale, { timeZone: settings.timezone })}
                   {" · "}
                   {formatFileSize(doc.sizeBytes)}
                   {" · "}
@@ -184,11 +189,12 @@ export function DocumentsLibrary({
                 >
                   {t("download")}
                 </a>
-                <VoidActionForm action={deleteDocumentFormAction.bind(null, doc.id, doc.vehicleId)}>
-                  <Button type="submit" variant="ghost" className="px-3 py-1.5 text-xs">
-                    {t("delete")}
-                  </Button>
-                </VoidActionForm>
+                <ConfirmButton
+                  label={t("delete")}
+                  subject={doc.title || doc.originalFilename}
+                  action={() => deleteDocumentAction(doc.id, doc.vehicleId)}
+                  className="px-3 py-1.5 text-xs"
+                />
               </div>
             </article>
           ))}

@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import type { InspectionType } from "@prisma/client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Alert";
 import {
-  deleteInspectionFormAction,
+  deleteInspectionAction,
   saveInspectionAction,
 } from "@/lib/actions/inspections";
+import { formatCalendarDate } from "@/lib/regional/date";
 import type { SerializedInspection } from "./VehicleDetailPanels";
 
 type Props = {
@@ -28,6 +30,7 @@ function dateValue(value: string | null | undefined) {
 
 export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
   const t = useTranslations("vehicles.inspections");
+  const locale = useLocale();
   const router = useRouter();
   const boundAction = saveInspectionAction.bind(null, vehicleId);
   const [editingType, setEditingType] = useState<InspectionType | "new" | null>(null);
@@ -74,7 +77,7 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
                   <div className="min-w-0 text-sm">
                     <p className="font-medium text-foreground">{t(`types.${insp.type}`)}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t("due")}: {new Date(insp.nextDueAt).toLocaleDateString()}
+                      {t("due")}: {formatCalendarDate(insp.nextDueAt, locale)}
                       {insp.stickerNumber ? ` - ${insp.stickerNumber}` : ""}
                     </p>
                   </div>
@@ -87,13 +90,12 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
                     >
                       {t("edit")}
                     </Button>
-                    <VoidActionForm action={deleteInspectionFormAction}>
-                      <input type="hidden" name="inspectionId" value={insp.id} />
-                      <input type="hidden" name="vehicleId" value={vehicleId} />
-                      <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
-                        {t("remove")}
-                      </Button>
-                    </VoidActionForm>
+                    <ConfirmButton
+                      label={t("remove")}
+                      subject={t(`types.${insp.type}`)}
+                      action={() => deleteInspectionAction(insp.id, vehicleId)}
+                      className="px-2 py-1 text-xs"
+                    />
                   </div>
                 </div>
               </div>

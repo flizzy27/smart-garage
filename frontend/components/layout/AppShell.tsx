@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { SidebarProvider } from "./SidebarContext";
@@ -15,6 +15,7 @@ export function AppShell({
   hasBackground?: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMenu = useCallback(() => setMobileOpen(false), []);
   const { blurStyle } = useAppearance();
 
   return (
@@ -24,7 +25,7 @@ export function AppShell({
         <div className="relative z-10 flex min-h-screen w-full">
           <Sidebar
             mobileOpen={mobileOpen}
-            onMobileClose={() => setMobileOpen(false)}
+            onMobileClose={closeMenu}
             translucent={hasBackground}
             blurStyle={blurStyle}
           />

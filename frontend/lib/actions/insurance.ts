@@ -71,9 +71,7 @@ export async function saveInsuranceAction(
   }
 }
 
-export async function deleteInsuranceFormAction(formData: FormData) {
-  const policyId = String(formData.get("policyId") ?? "");
-  const vehicleId = String(formData.get("vehicleId") ?? "");
+export async function deleteInsuranceAction(policyId: string, vehicleId: string) {
   const userId = await getCurrentUserId();
   await deleteInsurancePolicy(policyId, userId);
   revalidatePath(`/vehicles/${vehicleId}`);
