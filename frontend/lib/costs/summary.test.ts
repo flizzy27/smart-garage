@@ -64,6 +64,7 @@ describe("insuranceCosts", () => {
     startDay: "2026-01-01",
     endDay: "2026-12-31",
     autoRenew: false,
+    superseded: false,
   };
   const sum = (items: CostItem[]) => items.reduce((total, i) => total + i.cents, 0);
 
@@ -79,11 +80,10 @@ describe("insuranceCosts", () => {
     expect(items).toEqual([expect.objectContaining({ day: "2026-04-16", cents: 5_000 })]);
   });
 
-  it("continues a renewing policy until the next one starts", () => {
+  it("continues a renewing policy unless another one replaced it", () => {
     const old = { ...policy, startDay: "2025-01-01", endDay: "2025-12-31", autoRenew: true };
-    const next = { ...policy, startDay: "2026-07-01", premiumCents: 240_000, endDay: "2027-06-30" };
-    const in2026 = insuranceCosts([old, next], [], "2026-12-23").filter((i) => i.day >= "2026-01-01");
-    expect(sum(in2026)).toBe(6 * 10_000 + 6 * 20_000);
+    expect(insuranceCosts([old], [], "2026-12-23")).toHaveLength(24);
+    expect(insuranceCosts([{ ...old, superseded: true }], [], "2026-12-23")).toHaveLength(12);
     expect(insuranceCosts([{ ...old, autoRenew: false }], [], "2026-12-23")).toHaveLength(12);
   });
 

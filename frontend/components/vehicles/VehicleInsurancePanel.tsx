@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Alert";
+import { useUserSettings } from "@/providers/UserSettingsProvider";
 import { formatCalendarDate } from "@/lib/regional/date";
 import { formatCurrency } from "@/lib/regional/format";
 import {
@@ -23,7 +24,6 @@ type Props = {
   vehicleId: string;
   policies: SerializedInsurance[];
   canEdit: boolean;
-  locale?: string;
 };
 
 function dateValue(value: string | null | undefined) {
@@ -34,9 +34,10 @@ export function VehicleInsurancePanel({
   vehicleId,
   policies,
   canEdit,
-  locale = "de",
 }: Props) {
   const t = useTranslations("vehicles.insurance");
+  const locale = useLocale();
+  const { settings } = useUserSettings();
   const router = useRouter();
   const boundAction = saveInsuranceAction.bind(null, vehicleId);
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
@@ -145,7 +146,7 @@ export function VehicleInsurancePanel({
                 <Input id="sfClass" name="sfClass" placeholder="12" defaultValue={editingPolicy?.sfClass ?? ""} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="premiumEuros" required>{t("premium")}</Label>
+                <Label htmlFor="premiumEuros" required>{t("premium")} ({editingPolicy?.currency ?? settings.currency})</Label>
                 <Input
                   id="premiumEuros"
                   name="premiumEuros"

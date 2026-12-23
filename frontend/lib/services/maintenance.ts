@@ -51,7 +51,7 @@ import {
   vehicleEditWhere,
 } from "@/lib/vehicles/access";
 import { todayIsoDate } from "@/lib/regional/date";
-import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
+import { dropOdometerReading, raiseOdometer } from "@/lib/repositories/vehicle-odometer";
 import { listVehicleOptions } from "@/lib/repositories/vehicles";
 import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance-records";
 
@@ -488,12 +488,7 @@ export async function logMaintenanceService(
 
     // Only advance the vehicle odometer for a forward-dated service; a
     // back-dated entry must never lower the current reading.
-    if (odometerKm != null && odometerKm > schedule.vehicle.currentOdometerKm) {
-      await tx.vehicle.update({
-        where: { id: schedule.vehicleId },
-        data: { currentOdometerKm: odometerKm },
-      });
-    }
+    await raiseOdometer(tx, schedule.vehicleId, odometerKm);
 
     // Recompute last service + due status from the full history (including the
     // row just created) inside the same transaction — the new record only wins
@@ -569,12 +564,7 @@ export async function updateMaintenanceRecord(
       await dropOdometerReading(tx, record.vehicleId, record.odometerKm);
     }
 
-    if (odometerKm != null && odometerKm > record.vehicle.currentOdometerKm) {
-      await tx.vehicle.update({
-        where: { id: record.vehicle.id },
-        data: { currentOdometerKm: odometerKm },
-      });
-    }
+    await raiseOdometer(tx, record.vehicleId, odometerKm);
   });
 
   if (input.saveAsDefault && record.scheduleId) {

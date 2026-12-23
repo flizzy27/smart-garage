@@ -6,10 +6,12 @@ import {
   useEffect,
   useReducer,
   useRef,
+  useState,
   type ComponentPropsWithoutRef,
 } from "react";
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/Alert";
+import { Dialog } from "@/components/ui/Dialog";
 import { submitFailure, type SubmitFailure } from "@/lib/forms/submit-failure";
 
 type Submission = {
@@ -73,14 +75,19 @@ type FormProps = Omit<ComponentPropsWithoutRef<"form">, "action" | "onSubmit">;
 export function ActionForm({
   form,
   hideFailure = false,
+  confirm,
   children,
   ...props
 }: FormProps & {
   form: Submission;
   /** For rows sharing one submission: show `SubmitFailureAlert` once instead. */
   hideFailure?: boolean;
+  /** Returns a question when the input looks wrong; saving then needs a yes. */
+  confirm?: (formData: FormData) => string | null;
 }) {
   const ref = useRef<HTMLFormElement>(null);
+  const t = useTranslations("confirmSave");
+  const [question, setQuestion] = useState<{ text: string; formData: FormData } | null>(null);
 
   const { succeeded, failed, rerender } = form;
 
@@ -108,7 +115,10 @@ export function ActionForm({
         // Stops React from running `action`, which empties the form each time.
         event.preventDefault();
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
-        form.submit(new FormData(event.currentTarget, submitter));
+        const formData = new FormData(event.currentTarget, submitter);
+        const text = confirm?.(formData);
+        if (text) setQuestion({ text, formData });
+        else form.submit(formData);
       }}
     >
       {form.failure && !hideFailure ? (
@@ -117,6 +127,18 @@ export function ActionForm({
         </div>
       ) : null}
       {children}
+      <Dialog
+        open={question != null}
+        title={t("title")}
+        description={question?.text}
+        confirmLabel={t("save")}
+        cancelLabel={t("back")}
+        onCancel={() => setQuestion(null)}
+        onConfirm={() => {
+          if (question) form.submit(question.formData);
+          setQuestion(null);
+        }}
+      />
     </form>
   );
 }

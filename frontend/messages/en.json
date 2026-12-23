@@ -83,7 +83,8 @@
       "saving": "Saving…",
       "saved": "Fill-up saved",
       "pricePerVolume": "Price / {unit}",
-      "volume": "Volume ({unit})"
+      "volume": "Volume ({unit})",
+      "odometer": "Odometer"
     },
     "dueSoon": {
       "title": "Due within 30 days",
@@ -651,7 +652,9 @@
         "fileTooLarge": "File too large"
       },
       "open": "Open receipt “{name}” (new tab)"
-    }
+    },
+    "intervalEmptyHint": "Leave a field empty to remove that interval.",
+    "removeScheduleHint": "No more reminders for this service. Its history is kept."
   },
   "history": {
     "title": "History",
@@ -1221,7 +1224,6 @@
     "save": "Save",
     "saving": "Saving…",
     "added": "Expense saved",
-    "deleted": "Expense deleted",
     "delete": "Delete",
     "listTitle": "All expenses",
     "empty": "No expenses recorded yet.",
@@ -1234,7 +1236,11 @@
       "REPAIR": "Repair",
       "ACCESSORY": "Accessory",
       "OTHER": "Other"
-    }
+    },
+    "edit": "Edit",
+    "editTitle": "Edit expense",
+    "cancel": "Cancel",
+    "fromService": "Edit in history"
   },
   "fuel": {
     "title": "Fuel",
@@ -1250,7 +1256,6 @@
     "save": "Save",
     "saving": "Saving…",
     "added": "Fill-up saved",
-    "deleted": "Entry deleted",
     "delete": "Delete",
     "listTitle": "Fuel history",
     "empty": "No fill-ups recorded yet.",
@@ -1275,7 +1280,15 @@
       "costPerDistance": "Cost / 100 {unit}",
       "mainCurrencyOnly": "Prices and charts cover fill-ups in {currency} only."
     },
-    "volume": "Volume ({unit})"
+    "volume": "Volume ({unit})",
+    "edit": "Edit",
+    "editTitle": "Edit fill-up",
+    "cancel": "Cancel",
+    "isFullTank": "Filled to the top",
+    "missedPrevious": "Previous fill-up missing",
+    "partial": "partial",
+    "fillKindHint": "Consumption is measured from full tank to full tank.",
+    "deleteOdometer": "Its odometer reading is removed as well."
   },
   "reminders": {
     "title": "Reminders",
@@ -1314,6 +1327,8 @@
       "statusDueSoon": "Due soon",
       "statusUnset": "Not set up yet"
     },
+    "overdueByDays": "{days, plural, one {# day} other {# days}} overdue",
+    "overdueByKm": "{km} overdue",
     "deadlinesTitle": "Inspections and insurance",
     "insurance": "Insurance {provider}",
     "insuranceRenews": "Renews {date}",
@@ -1465,7 +1480,6 @@
     "save": "Save reading",
     "saving": "Saving…",
     "added": "Reading saved.",
-    "deleted": "Reading deleted.",
     "delete": "Delete",
     "listTitle": "Readings",
     "empty": "No readings logged yet.",
@@ -1481,7 +1495,8 @@
     "charts": {
       "readings": "Odometer over time",
       "monthlyDistance": "Distance per month"
-    }
+    },
+    "deleteHint": "If this is the current reading, the vehicle goes back to the highest remaining one."
   },
   "fuelCalculator": {
     "title": "Fuel cost calculator",
@@ -1779,7 +1794,17 @@
     "pushoverIncomplete": "Pushover needs a user key and an app token.",
     "telegramIncomplete": "Telegram needs a bot token and a chat ID.",
     "noDelivery": "Please choose at least one delivery time.",
-    "noEvent": "Please choose at least one event."
+    "noEvent": "Please choose at least one event.",
+    "expenseFromService": "This expense belongs to a service. Change the cost there."
+  },
+  "confirmSave": {
+    "title": "Is this right?",
+    "save": "Save anyway",
+    "back": "Check again"
+  },
+  "odometerCheck": {
+    "high": "You entered {entered}. The vehicle is currently at {current}. That is an unusually large jump.",
+    "low": "You entered {entered}. The vehicle is already at {current}."
   },
   "notFound": {
     "title": "Page not found",

@@ -24,6 +24,7 @@ import {
   distanceUnitLabel,
   formDistanceValue,
 } from "@/lib/regional/distance";
+import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance-records";
 
@@ -43,6 +44,7 @@ export function EditMaintenanceRecordDialog({
   const { settings } = useUserSettings();
   const distanceUnit = settings.distanceUnit;
   const router = useRouter();
+  const checkOdometer = useOdometerCheck(() => record.odometerKm, { editing: true });
   const [items, setItems] = useState<EditableMaintenanceItem[]>(() =>
     itemsFromSerialized(record.items),
   );
@@ -63,11 +65,11 @@ export function EditMaintenanceRecordDialog({
       description={record.serviceName}
       size="xl"
     >
-      <ActionForm data-edit-form={record.id} form={form} className="space-y-4">
+      <ActionForm data-edit-form={record.id} form={form} confirm={checkOdometer} className="space-y-4">
         <input type="hidden" name="recordId" value={record.id} />
         <input type="hidden" name="vehicleId" value={record.vehicleId} />
-        <input type="hidden" name="currency" value={settings.currency} />
         <input type="hidden" name="distanceUnit" value={distanceUnit} />
+        <input type="hidden" name="storedOdometerKm" value={record.odometerKm ?? ""} />
         {record.scheduleId ? (
           <input type="hidden" name="scheduleId" value={record.scheduleId} />
         ) : null}
@@ -100,7 +102,7 @@ export function EditMaintenanceRecordDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-cost">{t("cost")}</Label>
+            <Label htmlFor="edit-cost">{t("cost")} ({record.currency})</Label>
             <Input
               id="edit-cost"
               name="costEuros"

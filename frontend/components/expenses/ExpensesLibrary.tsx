@@ -1,9 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton, formDataOf } from "@/components/ui/ConfirmButton";
+import { Modal } from "@/components/ui/Modal";
+import { Link } from "@/lib/i18n/navigation";
+import { formatCalendarDate, todayIsoDate } from "@/lib/regional/date";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -11,6 +16,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import {
   createExpenseAction,
   deleteExpenseAction,
+  updateExpenseAction,
   type ExpenseActionResult,
 } from "@/lib/actions/expenses";
 import { formatEuros } from "@/lib/money";
@@ -43,9 +49,8 @@ export function ExpensesLibrary({
   const t = useTranslations("expenses");
   const tErrors = useTranslations("actionErrors");
   const locale = useLocale();
-  const { settings } = useUserSettings();
+  const [editing, setEditing] = useState<SerializedExpense | null>(null);
   const [createState, createForm, creating] = useFormAction<ExpenseActionResult>(createExpenseAction, null);
-  const [deleteState, deleteForm] = useFormAction<ExpenseActionResult>(deleteExpenseAction, null);
 
   const editable = vehicles.filter((vehicle) => vehicle.canEdit);
   const canEdit = (vehicleId: string) => editable.some((vehicle) => vehicle.id === vehicleId);
@@ -65,79 +70,13 @@ export function ExpensesLibrary({
           {createState?.error ? <Alert variant="error">{tErrors(createState.error)}</Alert> : null}
           {createState?.ok ? <Alert variant="success">{t("added")}</Alert> : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="currency" value={settings.currency} />
-            <input type="hidden" name="distanceUnit" value={settings.distanceUnit} />
-            <div className="space-y-2">
-              <Label htmlFor="exp-vehicle" required>
-                {t("vehicle")}
-              </Label>
-              <Select
-                id="exp-vehicle"
-                name="vehicleId"
-                required
-                defaultValue={defaultVehicleId ?? editable[0]?.id ?? ""}
-              >
-                {editable.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="exp-category" required>
-                {t("category")}
-              </Label>
-              <Select id="exp-category" name="category" defaultValue="OTHER">
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {t(`categories.${cat}`)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="exp-date" required>
-                {t("date")}
-              </Label>
-              <Input
-                id="exp-date"
-                name="occurredAt"
-                type="date"
-                required
-                defaultValue={new Date().toISOString().slice(0, 10)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="exp-amount" required>
-                {t("amount")}
-              </Label>
-              <Input
-                id="exp-amount"
-                name="amountEuros"
-                type="number"
-                min={0}
-                step="0.01"
-                required
-              />
-            </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="exp-desc">{t("description")}</Label>
-              <Textarea id="exp-desc" name="description" rows={2} />
-            </div>
-          </div>
+          <ExpenseFields idPrefix="exp" vehicles={editable} defaultVehicleId={defaultVehicleId} />
           <Button type="submit" disabled={creating}>
             {creating ? t("saving") : t("save")}
           </Button>
         </ActionForm>
       ) : null}
 
-      {deleteState?.ok ? <Alert variant="success">{t("deleted")}</Alert> : null}
-      {deleteState?.error ? (
-        <Alert variant="error">{tErrors(deleteState.error)}</Alert>
-      ) : null}
-      <SubmitFailureAlert failure={deleteForm.failure} />
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t("listTitle")}</h2>
@@ -156,20 +95,38 @@ export function ExpensesLibrary({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {expense.vehicleName} ·{" "}
-                    {new Date(expense.occurredAt).toLocaleDateString()}
+                    {formatCalendarDate(expense.occurredAt, locale)}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold tabular-nums text-foreground">
                     {formatEuros(expense.amountCents, locale, expense.currency)}
                   </span>
+                  {!canEdit(expense.vehicleId) ? null : expense.maintenanceRecordId ? (
+                    <Link href="/history" className="text-xs text-accent hover:underline">
+                      {t("fromService")}
+                    </Link>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-8 px-2 text-xs"
+                      onClick={() => setEditing(expense)}
+                    >
+                      {t("edit")}
+                    </Button>
+                  )}
                   {canEdit(expense.vehicleId) ? (
-                    <ActionForm form={deleteForm} hideFailure>
-                      <input type="hidden" name="expenseId" value={expense.id} />
-                      <Button type="submit" variant="ghost" className="h-8 px-2 text-xs">
-                        {t("delete")}
-                      </Button>
-                    </ActionForm>
+                    <ConfirmButton
+                      label={t("delete")}
+                      className="h-8 px-2 text-xs"
+                      subject={[
+                        expense.description || t(`categories.${expense.category}`),
+                        formatCalendarDate(expense.occurredAt, locale),
+                        formatEuros(expense.amountCents, locale, expense.currency),
+                      ].join(" · ")}
+                      action={() => deleteExpenseAction(null, formDataOf({ expenseId: expense.id }))}
+                    />
                   ) : null}
                 </div>
               </li>
@@ -177,6 +134,134 @@ export function ExpensesLibrary({
           </ul>
         )}
       </div>
+
+      {editing ? (
+        <EditExpenseDialog
+          key={editing.id}
+          expense={editing}
+          vehicles={editable}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** The fields of an expense, empty for a new one or filled with `expense`. */
+function ExpenseFields({
+  idPrefix,
+  vehicles,
+  defaultVehicleId,
+  expense,
+}: {
+  idPrefix: string;
+  vehicles: VehicleOption[];
+  defaultVehicleId?: string;
+  expense?: SerializedExpense;
+}) {
+  const t = useTranslations("expenses");
+  const { settings } = useUserSettings();
+  // An existing amount stays in the currency it was paid in.
+  const currency = expense?.currency ?? settings.currency;
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <input type="hidden" name="currency" value={currency} />
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-vehicle`} required>
+          {t("vehicle")}
+        </Label>
+        <Select
+          id={`${idPrefix}-vehicle`}
+          name="vehicleId"
+          required
+          defaultValue={expense?.vehicleId ?? defaultVehicleId ?? vehicles[0]?.id ?? ""}
+        >
+          {vehicles.map((vehicle) => (
+            <option key={vehicle.id} value={vehicle.id}>
+              {vehicle.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-category`} required>
+          {t("category")}
+        </Label>
+        <Select id={`${idPrefix}-category`} name="category" defaultValue={expense?.category ?? "OTHER"}>
+          {CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {t(`categories.${cat}`)}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-date`} required>
+          {t("date")}
+        </Label>
+        <Input
+          id={`${idPrefix}-date`}
+          name="occurredAt"
+          type="date"
+          required
+          defaultValue={expense?.occurredAt.slice(0, 10) ?? todayIsoDate(settings.timezone)}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-amount`} required>
+          {t("amount")} ({currency})
+        </Label>
+        <Input
+          id={`${idPrefix}-amount`}
+          name="amountEuros"
+          type="number"
+          min={0}
+          step="0.01"
+          required
+          defaultValue={expense ? (expense.amountCents / 100).toFixed(2) : undefined}
+        />
+      </div>
+      <div className="space-y-2 sm:col-span-2">
+        <Label htmlFor={`${idPrefix}-desc`}>{t("description")}</Label>
+        <Textarea id={`${idPrefix}-desc`} name="description" rows={2} defaultValue={expense?.description ?? undefined} />
+      </div>
+    </div>
+  );
+}
+
+function EditExpenseDialog({
+  expense,
+  vehicles,
+  onClose,
+}: {
+  expense: SerializedExpense;
+  vehicles: VehicleOption[];
+  onClose: () => void;
+}) {
+  const t = useTranslations("expenses");
+  const tErrors = useTranslations("actionErrors");
+  const [state, form, pending] = useFormAction<ExpenseActionResult>(async (prev, formData) => {
+    const result = await updateExpenseAction(prev, formData);
+    if (result.ok) onClose();
+    return result;
+  }, null);
+
+  return (
+    <Modal open onClose={onClose} title={t("editTitle")}>
+      <ActionForm form={form} className="space-y-4">
+        {state?.error ? <Alert variant="error">{tErrors(state.error)}</Alert> : null}
+        <input type="hidden" name="expenseId" value={expense.id} />
+        <ExpenseFields idPrefix="exp-edit" vehicles={vehicles} expense={expense} />
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? t("saving") : t("save")}
+          </Button>
+        </div>
+      </ActionForm>
+    </Modal>
   );
 }

@@ -17,6 +17,7 @@ import {
   formDistanceValue,
   formatDistance,
 } from "@/lib/regional/distance";
+import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 
 type OdometerQuickUpdateProps = {
@@ -48,6 +49,7 @@ export function OdometerQuickUpdate({
     },
     [router],
   );
+  const checkOdometer = useOdometerCheck(() => currentKm, { odometer: "currentOdometerKm" });
   const [state, form, pending] = useFormAction<OdometerActionResult>(actionWithClose, null);
 
   if (compact && !open) {
@@ -75,9 +77,10 @@ export function OdometerQuickUpdate({
       {state?.ok ? (
         <Alert variant="success">{t("saved")}</Alert>
       ) : null}
-      <ActionForm form={form} className="flex flex-wrap items-end gap-2">
+      <ActionForm form={form} confirm={checkOdometer} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="vehicleId" value={vehicleId} />
         <input type="hidden" name="distanceUnit" value={distanceUnit} />
+        <input type="hidden" name="storedOdometerKm" value={currentKm} />
         <div className="space-y-1">
           <Label htmlFor={`odometer-${vehicleId}`}>
             {t("label")} ({distanceUnitLabel(distanceUnit)})

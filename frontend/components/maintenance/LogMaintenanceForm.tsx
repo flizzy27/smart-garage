@@ -24,6 +24,8 @@ import {
   formDistanceValue,
   preferredToKm,
 } from "@/lib/regional/distance";
+import { todayIsoDate } from "@/lib/regional/date";
+import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { SerializedMaintenanceItem } from "@/lib/repositories/maintenance-items";
 
@@ -60,11 +62,21 @@ export function LogMaintenanceForm({
     itemsFromSerialized(defaultItems),
   );
   const [performedAt, setPerformedAt] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+    todayIsoDate(settings.timezone),
   );
   const [odometerValue, setOdometerValue] = useState(() =>
     String(formDistanceValue(defaultOdometerKm, distanceUnit) ?? ""),
   );
+
+  // The suggested reading is today's. For another day it would be wrong, so it
+  // goes away unless the user typed a value of their own.
+  const suggestedOdometer = String(formDistanceValue(defaultOdometerKm, distanceUnit) ?? "");
+  const changeDate = (date: string) => {
+    setPerformedAt(date);
+    if (odometerValue !== "" && odometerValue !== suggestedOdometer) return;
+    setOdometerValue(date === todayIsoDate(settings.timezone) ? suggestedOdometer : "");
+  };
+  const checkOdometer = useOdometerCheck(() => defaultOdometerKm, { date: "performedAt" });
 
   // A back-dated entry is one that happened before the current last service —
   // by odometer (primary) or, if km is unknown, by date. It is still allowed;
@@ -89,6 +101,7 @@ export function LogMaintenanceForm({
     <ActionForm
       id="log-service"
       form={form}
+      confirm={checkOdometer}
       className="space-y-4 rounded-xl border border-accent/30 bg-accent/5 p-5"
     >
       <div>
@@ -104,6 +117,7 @@ export function LogMaintenanceForm({
       <input type="hidden" name="vehicleId" value={vehicleId} />
       <input type="hidden" name="currency" value={settings.currency} />
       <input type="hidden" name="distanceUnit" value={distanceUnit} />
+      <input type="hidden" name="storedOdometerKm" value={defaultOdometerKm ?? ""} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -116,7 +130,7 @@ export function LogMaintenanceForm({
             type="date"
             required
             value={performedAt}
-            onChange={(e) => setPerformedAt(e.target.value)}
+            onChange={(e) => changeDate(e.target.value)}
           />
         </div>
         <div className="space-y-2">
@@ -134,7 +148,7 @@ export function LogMaintenanceForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-cost`}>{t("cost")}</Label>
+          <Label htmlFor={`${idPrefix}-cost`}>{t("cost")} ({settings.currency})</Label>
           <Input
             id={`${idPrefix}-cost`}
             name="costEuros"
