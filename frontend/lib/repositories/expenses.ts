@@ -1,5 +1,6 @@
 import type { ExpenseCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { vehicleAccessWhere, vehicleEditWhere } from "@/lib/vehicles/access";
 
 export type SerializedExpense = {
   id: string;
@@ -53,12 +54,12 @@ export function serializeExpense(expense: ExpenseRow): SerializedExpense {
 }
 
 export async function listExpensesForOwner(
-  ownerUserId: string,
+  userId: string,
   vehicleId?: string,
 ) {
   return prisma.expense.findMany({
     where: {
-      vehicle: { ownerUserId, deletedAt: null },
+      vehicle: vehicleAccessWhere(userId),
       ...(vehicleId ? { vehicleId } : {}),
     },
     include: expenseInclude,
@@ -66,11 +67,11 @@ export async function listExpensesForOwner(
   });
 }
 
-export async function findExpenseForOwner(expenseId: string, ownerUserId: string) {
+export async function findExpenseForOwner(expenseId: string, userId: string) {
   return prisma.expense.findFirst({
     where: {
       id: expenseId,
-      vehicle: { ownerUserId, deletedAt: null },
+      vehicle: vehicleEditWhere(userId),
     },
     include: expenseInclude,
   });
@@ -120,8 +121,8 @@ export async function updateExpenseRecord(
   });
 }
 
-export async function deleteExpenseRecord(expenseId: string, ownerUserId: string) {
-  const expense = await findExpenseForOwner(expenseId, ownerUserId);
+export async function deleteExpenseRecord(expenseId: string, userId: string) {
+  const expense = await findExpenseForOwner(expenseId, userId);
   if (!expense) return false;
   await prisma.expense.delete({ where: { id: expenseId } });
   return true;

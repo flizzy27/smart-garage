@@ -23,7 +23,10 @@ export default async function HistoryPage({ params, searchParams }: Props) {
   const filters = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("history");
-  const { events, vehicles } = await getHistoryPageData(locale as "en" | "de", filters);
+  const { events, vehicles, editableVehicleIds } = await getHistoryPageData(
+    locale as "en" | "de",
+    filters,
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -33,7 +36,7 @@ export default async function HistoryPage({ params, searchParams }: Props) {
 
       <Card>
         <CardContent className="py-6">
-          <UnifiedHistoryTimeline events={events} />
+          <UnifiedHistoryTimeline events={events} editableVehicleIds={editableVehicleIds} />
         </CardContent>
       </Card>
     </div>

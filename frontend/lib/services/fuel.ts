@@ -10,7 +10,7 @@ import {
 } from "@/lib/repositories/fuel";
 import { prisma } from "@/lib/prisma";
 import { dropOdometerReading, raiseOdometer } from "@/lib/repositories/vehicle-odometer";
-import { findVehicleById } from "@/lib/repositories/vehicles";
+import { findEditableVehicle } from "@/lib/vehicles/access";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import type { CreateFuelEntryInput } from "@/lib/validations/fuel";
 
@@ -24,7 +24,7 @@ export async function getFuelPageData(
 
 export async function createFuelEntry(input: CreateFuelEntryInput) {
   const ownerUserId = await getCurrentUserId();
-  const vehicle = await findVehicleById(input.vehicleId, ownerUserId);
+  const vehicle = await findEditableVehicle(ownerUserId, input.vehicleId);
   if (!vehicle) throw new Error("VEHICLE_NOT_FOUND");
   const preferences = await findPreferencesForUser(ownerUserId);
 
@@ -51,7 +51,7 @@ export async function updateFuelEntry(entryId: string, input: CreateFuelEntryInp
   const ownerUserId = await getCurrentUserId();
   const entry = await findFuelEntryForOwner(entryId, ownerUserId);
   if (!entry) throw new Error("FUEL_ENTRY_NOT_FOUND");
-  if (!(await findVehicleById(input.vehicleId, ownerUserId))) {
+  if (!(await findEditableVehicle(ownerUserId, input.vehicleId))) {
     throw new Error("VEHICLE_NOT_FOUND");
   }
 

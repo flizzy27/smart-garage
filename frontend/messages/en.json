@@ -227,7 +227,7 @@
         "description": "Personal background for the app interface",
         "empty": "No background image uploaded yet.",
         "file": "Image file",
-        "hint": "JPEG, PNG, WebP or GIF. Max. 10 MB.",
+        "hint": "JPEG, PNG, WebP or GIF. Large photos are scaled down automatically.",
         "upload": "Set background",
         "uploading": "Uploading…",
         "uploaded": "Background saved",
@@ -653,7 +653,7 @@
       }
     },
     "intervalEmptyHint": "Leave a field empty to remove that interval.",
-    "removeScheduleHint": "No more reminders for this service. Its history is kept"
+    "removeScheduleHint": "No more reminders for this service. Its history is kept."
   },
   "history": {
     "title": "History",
@@ -787,7 +787,14 @@
   },
   "common": {
     "comingSoon": "Coming soon",
-    "mockData": "Sample data"
+    "mockData": "Sample data",
+    "confirmDelete": {
+      "title": "Really delete?",
+      "description": "“{subject}” will be deleted. This cannot be undone.",
+      "confirm": "Delete",
+      "pending": "Deleting…",
+      "cancel": "Cancel"
+    }
   },
   "vehicles": {
     "title": "Vehicles",
@@ -1002,15 +1009,17 @@
       "selectFuelType": "Select fuel type",
       "mileage": "Mileage",
       "image": "Vehicle photo",
-      "imageHint": "JPEG, PNG, WebP or GIF. Max 10 MB.",
+      "imageHint": "JPEG, PNG, WebP or GIF. Large photos are scaled down automatically.",
       "noImage": "No photo selected",
       "notes": "Notes",
       "cancel": "Cancel",
       "saving": "Saving…",
       "displacementCc": "Displacement",
-      "yearMissingHint": "Your model year is not in the catalog? Some models only list their newest year.",
+      "yearMissingHint": "Your model year is not in the catalog? Pick the closest year, then change the year of your vehicle below.",
       "yearMissingAction": "Enter this vehicle manually instead",
-      "carriedOverFromCatalog": "Make and model were taken from your catalog selection — adjust them if needed."
+      "carriedOverFromCatalog": "Make and model were taken from your catalog selection — adjust them if needed.",
+      "ownYear": "Year of your vehicle",
+      "ownYearHint": "If it differs from the catalog, enter your year here. The catalog selection is kept."
     },
     "fuelTypes": {
       "PETROL": "Petrol",
@@ -1206,7 +1215,6 @@
     "save": "Save",
     "saving": "Saving…",
     "added": "Expense saved",
-    "deleted": "Expense deleted",
     "delete": "Delete",
     "listTitle": "All expenses",
     "empty": "No expenses recorded yet.",
@@ -1239,7 +1247,6 @@
     "save": "Save",
     "saving": "Saving…",
     "added": "Fill-up saved",
-    "deleted": "Entry deleted",
     "delete": "Delete",
     "listTitle": "Fuel history",
     "empty": "No fill-ups recorded yet.",
@@ -1272,7 +1279,7 @@
     "missedPrevious": "Previous fill-up missing",
     "partial": "partial",
     "fillKindHint": "Consumption is measured from full tank to full tank.",
-    "deleteOdometer": "Its odometer reading is removed as well"
+    "deleteOdometer": "Its odometer reading is removed as well."
   },
   "reminders": {
     "title": "Reminders",
@@ -1464,7 +1471,6 @@
     "save": "Save reading",
     "saving": "Saving…",
     "added": "Reading saved.",
-    "deleted": "Reading deleted.",
     "delete": "Delete",
     "listTitle": "Readings",
     "empty": "No readings logged yet.",
@@ -1481,7 +1487,7 @@
       "readings": "Odometer over time",
       "monthlyDistance": "Distance per month"
     },
-    "deleteHint": "If this is the current reading, the vehicle goes back to the highest remaining one"
+    "deleteHint": "If this is the current reading, the vehicle goes back to the highest remaining one."
   },
   "fuelCalculator": {
     "title": "Fuel cost calculator",
@@ -1781,11 +1787,6 @@
     "noDelivery": "Please choose at least one delivery time.",
     "noEvent": "Please choose at least one event.",
     "expenseFromService": "This expense belongs to a service. Change the cost there."
-  },
-  "confirmDelete": {
-    "title": "Delete this?",
-    "permanent": "This cannot be undone.",
-    "cancel": "Cancel"
   },
   "confirmSave": {
     "title": "Is this right?",

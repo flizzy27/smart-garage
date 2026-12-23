@@ -61,7 +61,7 @@ export default async function VehicleDetailPage({ params }: Props) {
     listInspectionsForVehicle(id, userId),
     listInsurancePoliciesForVehicle(id, userId),
     isOwner ? listSharesForVehicle(id, userId) : Promise.resolve([]),
-    getRelatedNotesForVehicle(id, locale as "en" | "de"),
+    isOwner ? getRelatedNotesForVehicle(id, locale as "en" | "de") : Promise.resolve([]),
     findPreferencesForUser(userId),
     // Definitions belong to the owner so a shared viewer sees the same fields.
     listCustomFieldsForUser(record.ownerUserId),
@@ -151,11 +151,13 @@ export default async function VehicleDetailPage({ params }: Props) {
         }))}
       />
 
-      <RelatedNotesCard
-        notes={relatedNotes}
-        locale={locale}
-        newNoteHref={`/notes/new?vehicleId=${vehicle.id}`}
-      />
+      {isOwner ? (
+        <RelatedNotesCard
+          notes={relatedNotes}
+          locale={locale}
+          newNoteHref={`/notes/new?vehicleId=${vehicle.id}`}
+        />
+      ) : null}
 
       <section className="space-y-4">
         <div>
@@ -166,6 +168,7 @@ export default async function VehicleDetailPage({ params }: Props) {
         </div>
         <VehicleHubModules
           vehicleId={vehicle.id}
+          isOwner={isOwner}
           counts={{
             maintenance: vehicle.maintenanceCount,
             expenses: vehicle.expenseCount,

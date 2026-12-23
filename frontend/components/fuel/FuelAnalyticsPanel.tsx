@@ -133,7 +133,7 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
                   avgConsumptionLPer100Km,
                   distanceUnit,
                   volumeUnit,
-                ).value.toFixed(1)} ${consumptionLabel}`
+                ).value.toLocaleString(locale, { maximumFractionDigits: 1 })} ${consumptionLabel}`
               : "—"
           }
           detail={

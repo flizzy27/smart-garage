@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { ConfirmButton, formDataOf } from "@/components/ui/ConfirmButton";
 import { Modal } from "@/components/ui/Modal";
 import { Link } from "@/lib/i18n/navigation";
 import { formatCalendarDate, todayIsoDate } from "@/lib/regional/date";
@@ -22,6 +22,7 @@ import {
 import { formatEuros } from "@/lib/money";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { SerializedExpense } from "@/lib/repositories/expenses";
+import type { VehicleOption } from "@/lib/repositories/vehicles";
 
 const CATEGORIES = [
   "MAINTENANCE",
@@ -33,8 +34,6 @@ const CATEGORIES = [
   "ACCESSORY",
   "OTHER",
 ] as const;
-
-type VehicleOption = { id: string; label: string };
 
 type Props = {
   expenses: SerializedExpense[];
@@ -52,33 +51,32 @@ export function ExpensesLibrary({
   const locale = useLocale();
   const [editing, setEditing] = useState<SerializedExpense | null>(null);
   const [createState, createForm, creating] = useFormAction<ExpenseActionResult>(createExpenseAction, null);
-  const [deleteState, deleteForm, deleting] = useFormAction<ExpenseActionResult>(deleteExpenseAction, null);
+
+  const editable = vehicles.filter((vehicle) => vehicle.canEdit);
+  const canEdit = (vehicleId: string) => editable.some((vehicle) => vehicle.id === vehicleId);
 
   return (
     <div className="space-y-6">
-      <ActionForm
-        form={createForm}
-        className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
-      >
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">{t("addTitle")}</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("addHint")}</p>
-        </div>
+      {editable.length > 0 ? (
+        <ActionForm
+          form={createForm}
+          className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
+        >
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">{t("addTitle")}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("addHint")}</p>
+          </div>
 
-        {createState?.error ? <Alert variant="error">{tErrors(createState.error)}</Alert> : null}
-        {createState?.ok ? <Alert variant="success">{t("added")}</Alert> : null}
+          {createState?.error ? <Alert variant="error">{tErrors(createState.error)}</Alert> : null}
+          {createState?.ok ? <Alert variant="success">{t("added")}</Alert> : null}
 
-        <ExpenseFields idPrefix="exp" vehicles={vehicles} defaultVehicleId={defaultVehicleId} />
-        <Button type="submit" disabled={creating}>
-          {creating ? t("saving") : t("save")}
-        </Button>
-      </ActionForm>
-
-      {deleteState?.ok ? <Alert variant="success">{t("deleted")}</Alert> : null}
-      {deleteState?.error ? (
-        <Alert variant="error">{tErrors(deleteState.error)}</Alert>
+          <ExpenseFields idPrefix="exp" vehicles={editable} defaultVehicleId={defaultVehicleId} />
+          <Button type="submit" disabled={creating}>
+            {creating ? t("saving") : t("save")}
+          </Button>
+        </ActionForm>
       ) : null}
-      <SubmitFailureAlert failure={deleteForm.failure} />
+
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t("listTitle")}</h2>
@@ -104,7 +102,7 @@ export function ExpensesLibrary({
                   <span className="text-sm font-semibold tabular-nums text-foreground">
                     {formatEuros(expense.amountCents, locale, expense.currency)}
                   </span>
-                  {expense.maintenanceRecordId ? (
+                  {!canEdit(expense.vehicleId) ? null : expense.maintenanceRecordId ? (
                     <Link href="/history" className="text-xs text-accent hover:underline">
                       {t("fromService")}
                     </Link>
@@ -118,17 +116,18 @@ export function ExpensesLibrary({
                       {t("edit")}
                     </Button>
                   )}
-                  <ConfirmDeleteButton
-                    form={deleteForm}
-                    pending={deleting}
-                    fields={{ expenseId: expense.id }}
-                    label={t("delete")}
-                    subject={[
-                      expense.description || t(`categories.${expense.category}`),
-                      formatCalendarDate(expense.occurredAt, locale),
-                      formatEuros(expense.amountCents, locale, expense.currency),
-                    ].join(" · ")}
-                  />
+                  {canEdit(expense.vehicleId) ? (
+                    <ConfirmButton
+                      label={t("delete")}
+                      className="h-8 px-2 text-xs"
+                      subject={[
+                        expense.description || t(`categories.${expense.category}`),
+                        formatCalendarDate(expense.occurredAt, locale),
+                        formatEuros(expense.amountCents, locale, expense.currency),
+                      ].join(" · ")}
+                      action={() => deleteExpenseAction(null, formDataOf({ expenseId: expense.id }))}
+                    />
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -140,7 +139,7 @@ export function ExpensesLibrary({
         <EditExpenseDialog
           key={editing.id}
           expense={editing}
-          vehicles={vehicles}
+          vehicles={editable}
           onClose={() => setEditing(null)}
         />
       ) : null}

@@ -10,7 +10,7 @@ import {
   type SerializedOdometerLog,
 } from "@/lib/repositories/odometer";
 import { dropOdometerReading, raiseOdometer } from "@/lib/repositories/vehicle-odometer";
-import { listAccessibleVehicles } from "@/lib/repositories/vehicles";
+import { listVehicleOptions, type VehicleOption } from "@/lib/repositories/vehicles";
 import { resolveVehicleAccess } from "@/lib/vehicles/access";
 import { prisma } from "@/lib/prisma";
 import { MAX_ODOMETER_KM } from "@/lib/validations/odometer";
@@ -18,7 +18,7 @@ import { MAX_ODOMETER_KM } from "@/lib/validations/odometer";
 export type OdometerPageData = {
   logs: SerializedOdometerLog[];
   analytics: OdometerAnalytics;
-  vehicles: { id: string; label: string; currentKm: number }[];
+  vehicles: VehicleOption[];
 };
 
 export async function getOdometerPageData(
@@ -27,20 +27,13 @@ export async function getOdometerPageData(
   const userId = await getCurrentUserId();
   const [logs, vehicles] = await Promise.all([
     listOdometerLogsForOwner(userId, vehicleId),
-    listAccessibleVehicles(userId),
+    listVehicleOptions(userId),
   ]);
 
   return {
     logs,
     analytics: computeOdometerAnalytics(logs),
-    vehicles: vehicles.map((vehicle) => ({
-      id: vehicle.id,
-      currentKm: vehicle.currentOdometerKm,
-      label:
-        [vehicle.make, vehicle.model].filter(Boolean).join(" ") ||
-        vehicle.licensePlate ||
-        vehicle.id,
-    })),
+    vehicles,
   };
 }
 

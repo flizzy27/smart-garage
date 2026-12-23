@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { vehicleAccessWhere, vehicleEditWhere } from "@/lib/vehicles/access";
 
 export type SerializedFuelEntry = {
   id: string;
@@ -54,12 +55,12 @@ export function serializeFuelEntry(entry: FuelRow): SerializedFuelEntry {
 }
 
 export async function listFuelEntriesForOwner(
-  ownerUserId: string,
+  userId: string,
   vehicleId?: string,
 ) {
   return prisma.fuelEntry.findMany({
     where: {
-      vehicle: { ownerUserId, deletedAt: null },
+      vehicle: vehicleAccessWhere(userId),
       ...(vehicleId ? { vehicleId } : {}),
     },
     include: fuelInclude,
@@ -111,14 +112,14 @@ export async function updateFuelEntryRecord(entryId: string, input: FuelEntryInp
   return prisma.fuelEntry.update({ where: { id: entryId }, data: fuelEntryData(input) });
 }
 
-export async function findFuelEntryForOwner(entryId: string, ownerUserId: string) {
+export async function findFuelEntryForOwner(entryId: string, userId: string) {
   return prisma.fuelEntry.findFirst({
-    where: { id: entryId, vehicle: { ownerUserId, deletedAt: null } },
+    where: { id: entryId, vehicle: vehicleEditWhere(userId) },
   });
 }
 
-export async function deleteFuelEntryRecord(entryId: string, ownerUserId: string) {
-  const entry = await findFuelEntryForOwner(entryId, ownerUserId);
+export async function deleteFuelEntryRecord(entryId: string, userId: string) {
+  const entry = await findFuelEntryForOwner(entryId, userId);
   if (!entry) return null;
   return prisma.fuelEntry.delete({ where: { id: entryId } });
 }

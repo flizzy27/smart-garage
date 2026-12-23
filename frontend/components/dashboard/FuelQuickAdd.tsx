@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { IconExpenses } from "@/components/layout/NavIcons";
-import { FillKindFields, type FuelVehicleOption } from "@/components/fuel/FuelFields";
+import type { VehicleOption } from "@/lib/repositories/vehicles";
+import { FillKindFields } from "@/components/fuel/FuelFields";
 import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
 import { todayIsoDate } from "@/lib/regional/date";
 import { distanceUnitLabel, formDistanceValue } from "@/lib/regional/distance";
@@ -18,7 +19,7 @@ import { volumeUnitLabel } from "@/lib/regional/volume";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 
 type Props = {
-  vehicles: FuelVehicleOption[];
+  vehicles: VehicleOption[];
   defaultVehicleId?: string;
 };
 
@@ -38,8 +39,8 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
   // becomes annoying to keep re-opening or re-closing.
   const [open, setOpen] = useState(false);
   const [vehicleId, setVehicleId] = useState(defaultVehicleId ?? vehicles[0]?.id ?? "");
-  const currentKm = vehicles.find((v) => v.id === vehicleId)?.currentKm ?? 0;
-  const checkOdometer = useOdometerCheck((id) => vehicles.find((v) => v.id === id)?.currentKm);
+  const currentKm = vehicles.find((v) => v.id === vehicleId)?.odometerKm ?? 0;
+  const checkOdometer = useOdometerCheck((id) => vehicles.find((v) => v.id === id)?.odometerKm);
   const [state, form, pending] = useFormAction<FuelActionResult>(createFuelEntryAction, null);
 
   useEffect(() => {

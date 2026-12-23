@@ -340,7 +340,12 @@ export function VehicleForm({
   const [spec, setSpec] = useState<ResolvedSpec | null>(null);
   const [loadedSpecYearId, setLoadedSpecYearId] = useState<string | null>(null);
   const [selectedYear, setSelectedYear] = useState<number | null>(
-    initialVehicle?.productionYear ?? null,
+    // The catalog year: the vehicle itself may have a different one.
+    Number(initialSelections.modelYear?.label) || (initialVehicle?.productionYear ?? null),
+  );
+  // What the user typed. Null follows the year picked in the catalog.
+  const [ownYear, setOwnYear] = useState<string | null>(
+    initialVehicle?.productionYear?.toString() ?? null,
   );
   const [configsForYear, setConfigsForYear] = useState<ConfigEntry[] | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(
@@ -631,6 +636,8 @@ export function VehicleForm({
             initialOption={initialSelections.modelYear ?? null}
             onValueChange={(option) => {
               setCatalogModelYearId(option?.id ?? null);
+              setSelectedYear(option ? Number(option.label) : null);
+              setOwnYear(null);
             }}
           />
             </>
@@ -671,6 +678,7 @@ export function VehicleForm({
                       // Set catalogModelYearId immediately so the form is submittable
                       // right away without waiting for the async config disambiguation fetch.
                       setCatalogModelYearId(option.id);
+                      setOwnYear(null);
                     }
                   } else {
                     setSelectedYear(null);
@@ -890,14 +898,28 @@ export function VehicleForm({
         <p className="text-xs text-muted-foreground">
           {entryMode === "catalog" ? t("technicalHint") : t("manualTechnicalHint")}
         </p>
-        {entryMode === "catalog" ? (
-          <input
-            type="hidden"
-            name="productionYear"
-            value={spec?.productionYear ?? selectedYear ?? initialVehicle?.productionYear ?? ""}
-          />
-        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
+          {entryMode === "catalog" && catalogModelYearId ? (
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="ownProductionYear" required>
+                {t("ownYear")}
+              </Label>
+              <Input
+                id="ownProductionYear"
+                name="productionYear"
+                type="number"
+                min={1900}
+                max={new Date().getFullYear() + 1}
+                required
+                value={ownYear ?? selectedYear ?? ""}
+                onChange={(event) => setOwnYear(event.target.value)}
+                aria-describedby="ownProductionYear-hint"
+              />
+              <p id="ownProductionYear-hint" className="text-xs text-muted-foreground">
+                {t("ownYearHint")}
+              </p>
+            </div>
+          ) : null}
           {isVisible("engineCode") ? (
             <div className="space-y-2">
               <Label htmlFor="engineCode">{t("engineCode")}</Label>

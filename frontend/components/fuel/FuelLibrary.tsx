@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { ConfirmButton, formDataOf } from "@/components/ui/ConfirmButton";
 import { Modal } from "@/components/ui/Modal";
-import { FuelFields, type FuelVehicleOption } from "@/components/fuel/FuelFields";
+import { FuelFields } from "@/components/fuel/FuelFields";
 import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
 import { formatCalendarDate } from "@/lib/regional/date";
 import {
@@ -24,10 +24,11 @@ import {
 } from "@/lib/regional/volume";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { SerializedFuelEntry } from "@/lib/repositories/fuel";
+import type { VehicleOption } from "@/lib/repositories/vehicles";
 
 type Props = {
   entries: SerializedFuelEntry[];
-  vehicles: FuelVehicleOption[];
+  vehicles: VehicleOption[];
   defaultVehicleId?: string;
 };
 
@@ -41,37 +42,36 @@ export function FuelLibrary({ entries, vehicles, defaultVehicleId }: Props) {
   const [createState, createForm, creating] = useFormAction<FuelActionResult>(createFuelEntryAction, null);
   const [editing, setEditing] = useState<SerializedFuelEntry | null>(null);
   const checkOdometer = useOdometerCheck(
-    (id) => vehicles.find((v) => v.id === id)?.currentKm,
+    (id) => vehicles.find((v) => v.id === id)?.odometerKm,
     { date: "filledAt" },
   );
-  const [deleteState, deleteForm, deleting] = useFormAction<FuelActionResult>(deleteFuelEntryAction, null);
+
+  const editable = vehicles.filter((vehicle) => vehicle.canEdit);
+  const canEdit = (vehicleId: string) => editable.some((vehicle) => vehicle.id === vehicleId);
 
   return (
     <div className="space-y-6">
-      <ActionForm
-        form={createForm}
-        confirm={checkOdometer}
-        className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
-      >
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">{t("addTitle")}</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("addHint")}</p>
-        </div>
+      {editable.length > 0 ? (
+        <ActionForm
+          form={createForm}
+          confirm={checkOdometer}
+          className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
+        >
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">{t("addTitle")}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("addHint")}</p>
+          </div>
 
-        {createState?.error ? <Alert variant="error">{tErrors(createState.error)}</Alert> : null}
-        {createState?.ok ? <Alert variant="success">{t("added")}</Alert> : null}
+          {createState?.error ? <Alert variant="error">{tErrors(createState.error)}</Alert> : null}
+          {createState?.ok ? <Alert variant="success">{t("added")}</Alert> : null}
 
-        <FuelFields idPrefix="fuel" vehicles={vehicles} defaultVehicleId={defaultVehicleId} />
-        <Button type="submit" disabled={creating}>
-          {creating ? t("saving") : t("save")}
-        </Button>
-      </ActionForm>
-
-      {deleteState?.ok ? <Alert variant="success">{t("deleted")}</Alert> : null}
-      {deleteState?.error ? (
-        <Alert variant="error">{tErrors(deleteState.error)}</Alert>
+          <FuelFields idPrefix="fuel" vehicles={editable} defaultVehicleId={defaultVehicleId} />
+          <Button type="submit" disabled={creating}>
+            {creating ? t("saving") : t("save")}
+          </Button>
+        </ActionForm>
       ) : null}
-      <SubmitFailureAlert failure={deleteForm.failure} />
+
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t("listTitle")}</h2>
@@ -111,26 +111,29 @@ export function FuelLibrary({ entries, vehicles, defaultVehicleId }: Props) {
                   <span className="text-sm font-semibold tabular-nums">
                     {formatEuros(entry.totalCostCents, locale, entry.currency)}
                   </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-8 px-2 text-xs"
-                    onClick={() => setEditing(entry)}
-                  >
-                    {t("edit")}
-                  </Button>
-                  <ConfirmDeleteButton
-                    form={deleteForm}
-                    pending={deleting}
-                    fields={{ entryId: entry.id }}
-                    label={t("delete")}
-                    subject={[
-                      entry.stationName || t("fillUp"),
-                      formatCalendarDate(entry.filledAt, locale),
-                      formatEuros(entry.totalCostCents, locale, entry.currency),
-                    ].join(" · ")}
-                    consequence={entry.odometerKm != null ? t("deleteOdometer") : undefined}
-                  />
+                  {canEdit(entry.vehicleId) ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-8 px-2 text-xs"
+                        onClick={() => setEditing(entry)}
+                      >
+                        {t("edit")}
+                      </Button>
+                      <ConfirmButton
+                        label={t("delete")}
+                        className="h-8 px-2 text-xs"
+                        subject={[
+                          entry.stationName || t("fillUp"),
+                          formatCalendarDate(entry.filledAt, locale),
+                          formatEuros(entry.totalCostCents, locale, entry.currency),
+                        ].join(" · ")}
+                        consequence={entry.odometerKm != null ? t("deleteOdometer") : undefined}
+                        action={() => deleteFuelEntryAction(null, formDataOf({ entryId: entry.id }))}
+                      />
+                    </>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -142,7 +145,7 @@ export function FuelLibrary({ entries, vehicles, defaultVehicleId }: Props) {
         <EditFuelDialog
           key={editing.id}
           entry={editing}
-          vehicles={vehicles}
+          vehicles={editable}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -156,13 +159,13 @@ function EditFuelDialog({
   onClose,
 }: {
   entry: SerializedFuelEntry;
-  vehicles: FuelVehicleOption[];
+  vehicles: VehicleOption[];
   onClose: () => void;
 }) {
   const t = useTranslations("fuel");
   const tErrors = useTranslations("actionErrors");
   const checkOdometer = useOdometerCheck(
-    (id) => vehicles.find((v) => v.id === id)?.currentKm,
+    (id) => vehicles.find((v) => v.id === id)?.odometerKm,
     { editing: true },
   );
   const [state, form, pending] = useFormAction<FuelActionResult>(async (prev, formData) => {

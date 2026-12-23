@@ -227,7 +227,7 @@
         "description": "Eigenes Hintergrundbild für die App-Oberfläche",
         "empty": "Noch kein Hintergrundbild hochgeladen.",
         "file": "Bilddatei",
-        "hint": "JPEG, PNG, WebP oder GIF. Max. 10 MB.",
+        "hint": "JPEG, PNG, WebP oder GIF. Große Fotos werden automatisch verkleinert.",
         "upload": "Hintergrund setzen",
         "uploading": "Hochladen…",
         "uploaded": "Hintergrundbild gespeichert",
@@ -653,7 +653,7 @@
       }
     },
     "intervalEmptyHint": "Feld leer lassen, um das Intervall zu entfernen.",
-    "removeScheduleHint": "Für diese Wartung wird nicht mehr erinnert. Der Verlauf bleibt erhalten"
+    "removeScheduleHint": "Für diese Wartung wird nicht mehr erinnert. Der Verlauf bleibt erhalten."
   },
   "history": {
     "title": "Verlauf",
@@ -787,7 +787,14 @@
   },
   "common": {
     "comingSoon": "Demnächst",
-    "mockData": "Beispieldaten"
+    "mockData": "Beispieldaten",
+    "confirmDelete": {
+      "title": "Wirklich löschen?",
+      "description": "„{subject}“ wird gelöscht. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Löschen",
+      "pending": "Löschen…",
+      "cancel": "Abbrechen"
+    }
   },
   "vehicles": {
     "title": "Fahrzeuge",
@@ -1002,15 +1009,17 @@
       "selectFuelType": "Kraftstoff wählen",
       "mileage": "Kilometerstand",
       "image": "Fahrzeugfoto",
-      "imageHint": "JPEG, PNG, WebP oder GIF. Max. 10 MB.",
+      "imageHint": "JPEG, PNG, WebP oder GIF. Große Fotos werden automatisch verkleinert.",
       "noImage": "Kein Foto ausgewählt",
       "notes": "Notizen",
       "cancel": "Abbrechen",
       "saving": "Speichern…",
       "displacementCc": "Hubraum",
-      "yearMissingHint": "Dein Baujahr fehlt im Katalog? Bei manchen Modellen ist nur das neueste Jahr hinterlegt.",
+      "yearMissingHint": "Dein Baujahr fehlt im Katalog? Wähle das nächstliegende Jahr und ändere danach unten das Baujahr.",
       "yearMissingAction": "Fahrzeug stattdessen manuell eintragen",
-      "carriedOverFromCatalog": "Marke und Modell wurden aus deiner Katalogauswahl übernommen — bei Bedarf anpassen."
+      "carriedOverFromCatalog": "Marke und Modell wurden aus deiner Katalogauswahl übernommen — bei Bedarf anpassen.",
+      "ownYear": "Baujahr deines Fahrzeugs",
+      "ownYearHint": "Weicht es vom Katalog ab, trag hier dein Jahr ein. Die Katalogauswahl bleibt erhalten."
     },
     "fuelTypes": {
       "PETROL": "Benzin",
@@ -1206,7 +1215,6 @@
     "save": "Speichern",
     "saving": "Speichern…",
     "added": "Ausgabe gespeichert",
-    "deleted": "Ausgabe gelöscht",
     "delete": "Löschen",
     "listTitle": "Alle Ausgaben",
     "empty": "Noch keine Ausgaben erfasst.",
@@ -1239,7 +1247,6 @@
     "save": "Speichern",
     "saving": "Speichern…",
     "added": "Tankvorgang gespeichert",
-    "deleted": "Eintrag gelöscht",
     "delete": "Löschen",
     "listTitle": "Tankhistorie",
     "empty": "Noch keine Tankvorgänge erfasst.",
@@ -1272,7 +1279,7 @@
     "missedPrevious": "Vorherige Tankung fehlt",
     "partial": "teilweise",
     "fillKindHint": "Der Verbrauch wird von voll zu voll gemessen.",
-    "deleteOdometer": "Der Kilometerstand dieses Eintrags entfällt ebenfalls"
+    "deleteOdometer": "Der Kilometerstand dieses Eintrags entfällt ebenfalls."
   },
   "reminders": {
     "title": "Erinnerungen",
@@ -1464,7 +1471,6 @@
     "save": "Stand speichern",
     "saving": "Wird gespeichert…",
     "added": "Stand gespeichert.",
-    "deleted": "Stand gelöscht.",
     "delete": "Löschen",
     "listTitle": "Erfasste Stände",
     "empty": "Noch keine Stände erfasst.",
@@ -1481,7 +1487,7 @@
       "readings": "Kilometerstand im Zeitverlauf",
       "monthlyDistance": "Strecke pro Monat"
     },
-    "deleteHint": "Ist das der aktuelle Stand, gilt wieder der höchste verbleibende"
+    "deleteHint": "Ist das der aktuelle Stand, gilt wieder der höchste verbleibende."
   },
   "fuelCalculator": {
     "title": "Spritkostenrechner",
@@ -1781,11 +1787,6 @@
     "noDelivery": "Bitte wähle mindestens eine Zustellung.",
     "noEvent": "Bitte wähle mindestens ein Ereignis.",
     "expenseFromService": "Diese Ausgabe gehört zu einer Wartung. Bitte dort die Kosten ändern."
-  },
-  "confirmDelete": {
-    "title": "Wirklich löschen?",
-    "permanent": "Das lässt sich nicht rückgängig machen.",
-    "cancel": "Abbrechen"
   },
   "confirmSave": {
     "title": "Stimmt das so?",

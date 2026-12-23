@@ -22,16 +22,23 @@ import { useUserSettings } from "@/providers/UserSettingsProvider";
 
 type Props = {
   schedules: SerializedSchedule[];
+  editableVehicleIds: string[];
 };
 
-export function RemindersPanel({ schedules }: Props) {
+export function RemindersPanel({ schedules, editableVehicleIds }: Props) {
   const t = useTranslations("reminders");
   const locale = useLocale() as "en" | "de";
   const { settings } = useUserSettings();
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const setupQueue = useMemo(() => sortSchedulesForSetup(schedules), [schedules]);
+  const setupQueue = useMemo(
+    () =>
+      sortSchedulesForSetup(
+        schedules.filter((schedule) => editableVehicleIds.includes(schedule.vehicleId)),
+      ),
+    [schedules, editableVehicleIds],
+  );
   const dueItems = useMemo(() => sortDueSchedules(schedules), [schedules]);
 
   return (
@@ -108,21 +115,23 @@ export function RemindersPanel({ schedules }: Props) {
                       </span>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="px-3 py-1.5 text-xs"
-                        onClick={() => setEditingId(editing ? null : item.id)}
-                      >
-                        {editing ? t("setup.hideIntervals") : t("setup.editIntervals")}
-                      </Button>
-                      <Link href={`/maintenance/${item.id}#log-service`}>
-                        <Button type="button" variant="ghost" className="px-3 py-1.5 text-xs">
-                          {t("setup.logService")}
+                    {editableVehicleIds.includes(item.vehicleId) ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="px-3 py-1.5 text-xs"
+                          onClick={() => setEditingId(editing ? null : item.id)}
+                        >
+                          {editing ? t("setup.hideIntervals") : t("setup.editIntervals")}
                         </Button>
-                      </Link>
-                    </div>
+                        <Link href={`/maintenance/${item.id}#log-service`}>
+                          <Button type="button" variant="ghost" className="px-3 py-1.5 text-xs">
+                            {t("setup.logService")}
+                          </Button>
+                        </Link>
+                      </div>
+                    ) : null}
 
                     {editing ? (
                       <ScheduleIntervalForm

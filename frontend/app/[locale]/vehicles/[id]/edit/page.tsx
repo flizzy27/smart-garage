@@ -17,6 +17,8 @@ import {
   findCustomFieldValuesForVehicle,
   listCustomFieldsForUser,
 } from "@/lib/repositories/custom-fields";
+import { getCurrentUserId } from "@/lib/auth/current-user";
+import { resolveVehicleAccess } from "@/lib/vehicles/access";
 import { getVehicleForCurrentUser } from "@/lib/services/vehicles";
 import { serializeVehicle } from "@/lib/vehicles/serialize";
 
@@ -35,6 +37,9 @@ export default async function EditVehiclePage({ params }: Props) {
   if (!record) {
     notFound();
   }
+
+  const access = await resolveVehicleAccess(await getCurrentUserId(), id);
+  if (!access?.canEdit) notFound();
 
   const vehicle = serializeVehicle(record);
 

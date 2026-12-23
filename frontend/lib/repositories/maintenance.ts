@@ -16,6 +16,7 @@ import { scheduleDisplayName } from "@/lib/maintenance/display";
 import { highestKnownOdometer } from "@/lib/repositories/vehicle-odometer";
 import { getMaintenanceThresholds } from "@/lib/repositories/preferences";
 import { prisma } from "@/lib/prisma";
+import { vehicleAccessWhere } from "@/lib/vehicles/access";
 
 const scheduleInclude = {
   template: true,
@@ -26,6 +27,7 @@ const scheduleInclude = {
       model: true,
       licensePlate: true,
       currentOdometerKm: true,
+      ownerUserId: true,
     },
   },
 } satisfies Prisma.VehicleMaintenanceScheduleInclude;
@@ -37,30 +39,23 @@ export async function listMaintenanceTemplates() {
   });
 }
 
-export async function listSchedulesForVehicle(vehicleId: string) {
-  return prisma.vehicleMaintenanceSchedule.findMany({
-    where: { vehicleId, isActive: true },
-    include: scheduleInclude,
-    orderBy: [{ dueStatus: "desc" }, { nextDueAt: "asc" }],
-  });
-}
-
-export async function listSchedulesForOwner(ownerUserId: string) {
+export async function listSchedulesForOwner(userId: string) {
   return prisma.vehicleMaintenanceSchedule.findMany({
     where: {
       isActive: true,
-      vehicle: { ownerUserId, deletedAt: null },
+      vehicle: vehicleAccessWhere(userId),
     },
     include: scheduleInclude,
     orderBy: [{ dueStatus: "desc" }, { nextDueAt: "asc" }],
   });
 }
 
-export async function findScheduleById(scheduleId: string, ownerUserId: string) {
+/** `vehicle` is the access rule: `vehicleAccessWhere` or `vehicleEditWhere`. */
+export async function findScheduleById(scheduleId: string, vehicle: Prisma.VehicleWhereInput) {
   return prisma.vehicleMaintenanceSchedule.findFirst({
     where: {
       id: scheduleId,
-      vehicle: { ownerUserId, deletedAt: null },
+      vehicle,
     },
     include: scheduleInclude,
   });
@@ -147,6 +142,10 @@ export async function refreshScheduleDueStatus(
   });
 }
 
+/**
+ * Refreshes every schedule of one owner. After a change by an editor pass the
+ * vehicle's owner, whose thresholds decide on the stored status.
+ */
 export async function refreshAllScheduleDueStatuses(
   ownerUserId: string,
   thresholds?: MaintenanceThresholds,
@@ -238,6 +237,7 @@ export async function getUpcomingSchedulesForOwner(
   ownerUserId: string,
   locale: Locale,
   limit = 10,
+  vehicle: Prisma.VehicleWhereInput = { ownerUserId, deletedAt: null },
 ) {
   const thresholds = await getMaintenanceThresholds(ownerUserId);
   await refreshAllScheduleDueStatuses(ownerUserId, thresholds);
@@ -245,15 +245,15 @@ export async function getUpcomingSchedulesForOwner(
   const schedules = await prisma.vehicleMaintenanceSchedule.findMany({
     where: {
       isActive: true,
-      dueStatus: { in: ["DUE_SOON", "OVERDUE"] },
-      vehicle: { ownerUserId, deletedAt: null },
+      vehicle,
     },
     include: scheduleInclude,
-    take: limit * 2,
   });
 
   return schedules
     .map((schedule) => serializeSchedule(schedule, locale, thresholds))
+    // Not the stored status: for a shared vehicle it follows the owner's thresholds.
+    .filter((schedule) => schedule.dueStatus !== "OK")
     .sort((a, b) => {
       const statusOrder = { OVERDUE: 0, DUE_SOON: 1, OK: 2 };
       const diff = statusOrder[a.dueStatus] - statusOrder[b.dueStatus];

@@ -3,19 +3,20 @@
 import { useState } from "react";
 import type { InspectionType } from "@prisma/client";
 import { useLocale, useTranslations } from "next-intl";
-import { formatCalendarDate } from "@/lib/regional/date";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Alert";
 import {
-  deleteInspectionFormAction,
+  deleteInspectionAction,
   saveInspectionAction,
 } from "@/lib/actions/inspections";
+import { formatCalendarDate } from "@/lib/regional/date";
 import type { SerializedInspection } from "./VehicleDetailPanels";
 
 type Props = {
@@ -89,13 +90,12 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
                     >
                       {t("edit")}
                     </Button>
-                    <VoidActionForm action={deleteInspectionFormAction}>
-                      <input type="hidden" name="inspectionId" value={insp.id} />
-                      <input type="hidden" name="vehicleId" value={vehicleId} />
-                      <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
-                        {t("remove")}
-                      </Button>
-                    </VoidActionForm>
+                    <ConfirmButton
+                      label={t("remove")}
+                      subject={t(`types.${insp.type}`)}
+                      action={() => deleteInspectionAction(insp.id, vehicleId)}
+                      className="px-2 py-1 text-xs"
+                    />
                   </div>
                 </div>
               </div>

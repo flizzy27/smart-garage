@@ -5,7 +5,7 @@ import { FuelAnalyticsPanel } from "@/components/fuel/FuelAnalyticsPanel";
 import { FuelLibrary } from "@/components/fuel/FuelLibrary";
 import { computeFuelAnalytics } from "@/lib/fuel/analytics";
 import { getFuelPageData } from "@/lib/services/fuel";
-import { listVehiclesByOwner } from "@/lib/repositories/vehicles";
+import { listVehicleOptions } from "@/lib/repositories/vehicles";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 
@@ -25,20 +25,16 @@ export default async function FuelPage({ params, searchParams }: Props) {
   const ownerUserId = await getCurrentUserId();
   const [{ entries }, vehicles, preferences] = await Promise.all([
     getFuelPageData(vehicleFilter),
-    listVehiclesByOwner(ownerUserId),
+    listVehicleOptions(ownerUserId),
     findPreferencesForUser(ownerUserId),
   ]);
 
-  const vehicleOptions = vehicles.map((vehicle) => ({
-    id: vehicle.id,
-    currentKm: vehicle.currentOdometerKm,
-    label:
-      [vehicle.make, vehicle.model].filter(Boolean).join(" ") ||
-      vehicle.licensePlate ||
-      vehicle.id,
-  }));
-
-  const analytics = computeFuelAnalytics(entries, preferences.currency);
+  // Totals cover the user's own vehicles; a shared one counts when it is selected.
+  const ownIds = new Set(vehicles.filter((v) => v.isOwner).map((v) => v.id));
+  const analytics = computeFuelAnalytics(
+    vehicleFilter ? entries : entries.filter((entry) => ownIds.has(entry.vehicleId)),
+    preferences.currency,
+  );
 
   return (
     <MainContentWidth className="space-y-6">
@@ -46,7 +42,7 @@ export default async function FuelPage({ params, searchParams }: Props) {
       <FuelAnalyticsPanel analytics={analytics} />
       <FuelLibrary
         entries={entries}
-        vehicles={vehicleOptions}
+        vehicles={vehicles}
         defaultVehicleId={vehicleFilter}
       />
     </MainContentWidth>

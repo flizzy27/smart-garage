@@ -9,9 +9,8 @@ import { todayIsoDate } from "@/lib/regional/date";
 import { distanceUnitLabel, formDistanceValue } from "@/lib/regional/distance";
 import { formVolumeValue, volumeUnitLabel } from "@/lib/regional/volume";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
+import type { VehicleOption } from "@/lib/repositories/vehicles";
 import type { SerializedFuelEntry } from "@/lib/repositories/fuel";
-
-export type FuelVehicleOption = { id: string; label: string; currentKm: number };
 
 /** "Filled to the top" and "previous one missing", which consumption depends on. */
 export function FillKindFields({
@@ -60,7 +59,7 @@ export function FuelFields({
   entry,
 }: {
   idPrefix: string;
-  vehicles: FuelVehicleOption[];
+  vehicles: VehicleOption[];
   defaultVehicleId?: string;
   entry?: SerializedFuelEntry;
 }) {

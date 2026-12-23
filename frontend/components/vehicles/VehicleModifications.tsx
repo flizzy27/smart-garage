@@ -1,6 +1,5 @@
 "use client";
 
-import { formatCalendarDate } from "@/lib/regional/date";
 import { useId, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ModificationCategory } from "@prisma/client";
@@ -21,6 +20,7 @@ import {
   type ModificationActionResult,
 } from "@/lib/actions/modifications";
 import { formatEuros } from "@/lib/money";
+import { formatCalendarDate } from "@/lib/regional/date";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { SerializedModification } from "@/lib/vehicles/serialize";
 

@@ -4,14 +4,20 @@ import {
   createContext,
   useCallback,
   useContext,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
 const STORAGE_KEY = "sg-sidebar-collapsed";
 
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 function readCollapsedPreference(): boolean {
-  if (typeof window === "undefined") return false;
   try {
     return localStorage.getItem(STORAGE_KEY) === "1";
   } catch {
@@ -27,18 +33,16 @@ type SidebarContextValue = {
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(readCollapsedPreference);
+  // The server always renders the wide menu, so the first render must match it.
+  const collapsed = useSyncExternalStore(subscribe, readCollapsedPreference, () => false);
 
   const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    try {
+      localStorage.setItem(STORAGE_KEY, readCollapsedPreference() ? "0" : "1");
+    } catch {
+      /* ignore */
+    }
+    listeners.forEach((listener) => listener());
   }, []);
 
   return (

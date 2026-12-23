@@ -15,11 +15,12 @@ import {
 } from "@/lib/maintenance/display";
 import { centsToEuros } from "@/lib/money";
 import type { SerializedSchedule } from "@/lib/repositories/maintenance";
+import type { VehicleOption } from "@/lib/repositories/vehicles";
 import { Link } from "@/lib/i18n/navigation";
-import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -50,12 +51,6 @@ type Template = {
   defaultCostCentsMax: bigint | null;
 };
 
-type VehicleOption = {
-  id: string;
-  label: string;
-  odometerKm: number;
-};
-
 type Props = {
   schedules: SerializedSchedule[];
   templates: Template[];
@@ -72,6 +67,9 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
   const [showAdd, setShowAdd] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState("");
   const [vehicleFilter, setVehicleFilter] = useState(defaultVehicleId ?? "");
+
+  const editable = vehicles.filter((vehicle) => vehicle.canEdit);
+  const canEdit = (vehicleId: string) => editable.some((vehicle) => vehicle.id === vehicleId);
 
   const filteredSchedules = vehicleFilter
     ? schedules.filter((s) => s.vehicleId === vehicleFilter)
@@ -108,9 +106,11 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
               ))}
             </Select>
           ) : null}
-          <Button type="button" onClick={() => setShowAdd((v) => !v)}>
-            {showAdd ? t("cancelAdd") : t("addSchedule")}
-          </Button>
+          {editable.length > 0 ? (
+            <Button type="button" onClick={() => setShowAdd((v) => !v)}>
+              {showAdd ? t("cancelAdd") : t("addSchedule")}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -131,8 +131,8 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
               <Label htmlFor="vehicleId" required>
                 {t("vehicle")}
               </Label>
-              <Select id="vehicleId" name="vehicleId" required defaultValue={vehicleFilter || vehicles[0]?.id}>
-                {vehicles.map((vehicle) => (
+              <Select id="vehicleId" name="vehicleId" required defaultValue={vehicleFilter || editable[0]?.id}>
+                {editable.map((vehicle) => (
                   <option key={vehicle.id} value={vehicle.id}>
                     {vehicle.label}
                   </option>
@@ -272,7 +272,11 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
       ) : (
         <div className="grid gap-3">
           {filteredSchedules.map((schedule) => (
-            <ScheduleCard key={schedule.id} schedule={schedule} />
+            <ScheduleCard
+              key={schedule.id}
+              schedule={schedule}
+              canEdit={canEdit(schedule.vehicleId)}
+            />
           ))}
         </div>
       )}
@@ -280,18 +284,18 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
   );
 }
 
-function ScheduleCard({ schedule }: { schedule: SerializedSchedule }) {
+function ScheduleCard({
+  schedule,
+  canEdit,
+}: {
+  schedule: SerializedSchedule;
+  canEdit: boolean;
+}) {
   const t = useTranslations("maintenance");
   const locale = useLocale();
   const { settings } = useUserSettings();
   const distanceUnit = settings.distanceUnit;
-  const tErrors = useTranslations("actionErrors");
   const [editing, setEditing] = useState(false);
-  const [removeState, removeForm, removing] = useFormAction<MaintenanceActionResult>(
-    (_prev, formData) =>
-      deleteScheduleAction(String(formData.get("scheduleId")), String(formData.get("vehicleId"))),
-    null,
-  );
   const dueParts = [
     schedule.dueInDays != null
       ? schedule.dueInDays < 0
@@ -346,37 +350,38 @@ function ScheduleCard({ schedule }: { schedule: SerializedSchedule }) {
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          className="px-3 py-1.5 text-xs"
-          onClick={() => setEditing((v) => !v)}
-        >
-          {editing ? t("hideDetails") : t("editIntervals")}
-        </Button>
-        <Link href={`/maintenance/${schedule.id}#log-service`}>
-          <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs">
-            {t("logOrHistory")}
-          </Button>
-        </Link>
+        {canEdit ? (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              className="px-3 py-1.5 text-xs"
+              onClick={() => setEditing((v) => !v)}
+            >
+              {editing ? t("hideDetails") : t("editIntervals")}
+            </Button>
+            <Link href={`/maintenance/${schedule.id}#log-service`}>
+              <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs">
+                {t("logOrHistory")}
+              </Button>
+            </Link>
+          </>
+        ) : null}
         <Link href={`/maintenance/${schedule.id}?view=history`}>
           <Button type="button" variant="ghost" className="px-3 py-1.5 text-xs">
             {t("viewHistory")}
           </Button>
         </Link>
-        <ConfirmDeleteButton
-          form={removeForm}
-          pending={removing}
-          fields={{ scheduleId: schedule.id, vehicleId: schedule.vehicleId }}
-          label={t("remove")}
-          subject={`${schedule.name} · ${schedule.vehicleName}`}
-          consequence={t("removeScheduleHint")}
-        />
+        {canEdit ? (
+          <ConfirmButton
+            label={t("remove")}
+            className="px-3 py-1.5 text-xs"
+            subject={`${schedule.name} · ${schedule.vehicleName}`}
+            consequence={t("removeScheduleHint")}
+            action={() => deleteScheduleAction(schedule.id, schedule.vehicleId)}
+          />
+        ) : null}
       </div>
-      {removeState?.error ? (
-        <Alert variant="error">{tErrors(removeState.error)}</Alert>
-      ) : null}
-      <SubmitFailureAlert failure={removeForm.failure} />
 
       {editing ? (
         <ScheduleIntervalForm

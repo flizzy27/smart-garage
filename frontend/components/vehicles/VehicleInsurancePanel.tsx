@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -14,7 +15,7 @@ import { useUserSettings } from "@/providers/UserSettingsProvider";
 import { formatCalendarDate } from "@/lib/regional/date";
 import { formatCurrency } from "@/lib/regional/format";
 import {
-  deleteInsuranceFormAction,
+  deleteInsuranceAction,
   saveInsuranceAction,
 } from "@/lib/actions/insurance";
 import type { SerializedInsurance } from "./VehicleDetailPanels";
@@ -61,65 +62,51 @@ export function VehicleInsurancePanel({
         <p className="text-xs text-muted-foreground">{t("subtitle")}</p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {policies.length === 0 ? (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
-            <span className="text-muted-foreground">{t("empty")}</span>
-            <Button
-              type="button"
-              variant="secondary"
-              className="px-2 py-1 text-xs"
-              onClick={() => setEditingId("new")}
-            >
-              {t("add")}
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {policies.map((policy) => (
-              <div key={policy.id} className="rounded-lg border border-border bg-muted/20 px-3 py-2">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0 text-sm">
-                    <p className="font-medium text-foreground">{policy.provider}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t(`coverage.${policy.coverageType}`)}
-                      {policy.sfClass ? ` - SF ${policy.sfClass}` : ""}
-                    </p>
-                    <p className="text-xs tabular-nums text-muted-foreground">
-                      {formatCurrency(policy.premiumCents, policy.currency, locale)} / {t("year")}
-                      {" - "}
-                      {t("until")} {formatCalendarDate(policy.endDate, locale)}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="px-2 py-1 text-xs"
-                      onClick={() => setEditingId(editingId === policy.id ? null : policy.id)}
-                    >
-                      {t("edit")}
-                    </Button>
-                    <VoidActionForm action={deleteInsuranceFormAction}>
-                      <input type="hidden" name="policyId" value={policy.id} />
-                      <input type="hidden" name="vehicleId" value={vehicleId} />
-                      <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
-                        {t("remove")}
-                      </Button>
-                    </VoidActionForm>
-                  </div>
-                </div>
+        {policies.map((policy) => (
+          <div key={policy.id} className="rounded-lg border border-border bg-muted/20 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 text-sm">
+                <p className="font-medium text-foreground">{policy.provider}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(`coverage.${policy.coverageType}`)}
+                  {policy.sfClass ? ` - SF ${policy.sfClass}` : ""}
+                </p>
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {formatCurrency(policy.premiumCents, policy.currency, locale)} / {t("year")}
+                  {" - "}
+                  {t("until")} {formatCalendarDate(policy.endDate, locale)}
+                </p>
               </div>
-            ))}
-            <Button
-              type="button"
-              variant="secondary"
-              className="px-2 py-1 text-xs"
-              onClick={() => setEditingId("new")}
-            >
-              {t("add")}
-            </Button>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="px-2 py-1 text-xs"
+                  onClick={() => setEditingId(editingId === policy.id ? null : policy.id)}
+                >
+                  {t("edit")}
+                </Button>
+                <ConfirmButton
+                  label={t("remove")}
+                  subject={policy.provider}
+                  action={() => deleteInsuranceAction(policy.id, vehicleId)}
+                  className="px-2 py-1 text-xs"
+                />
+              </div>
+            </div>
           </div>
-        )}
+        ))}
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
+          <span className="text-muted-foreground">{policies.length === 0 ? t("empty") : null}</span>
+          <Button
+            type="button"
+            variant="secondary"
+            className="px-2 py-1 text-xs"
+            onClick={() => setEditingId("new")}
+          >
+            {t("add")}
+          </Button>
+        </div>
 
         {state?.error ? (
           <Alert variant="error">{t(`errors.${state.error}` as "errors.unknown")}</Alert>
