@@ -65,7 +65,7 @@ export function ScheduleDefaultsPanel({
         </div>
         <div className="flex items-center gap-2">
           {defaults.length > 0 ? (
-            <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
               {t("count", { count: defaults.length })}
             </span>
           ) : null}

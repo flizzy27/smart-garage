@@ -77,12 +77,12 @@ export async function PrimaryVehicleCard({ locale }: { locale: string }) {
           {(overdueCount > 0 || dueSoonCount > 0) && (
             <div className="absolute left-3 top-3 flex flex-wrap gap-2">
               {overdueCount > 0 ? (
-                <span className="rounded-full bg-danger px-2.5 py-1 text-xs font-semibold text-white shadow">
+                <span className="rounded-full bg-danger px-2.5 py-1 text-xs font-semibold text-white shadow dark:text-slate-950">
                   {t("overdueBadge", { count: overdueCount })}
                 </span>
               ) : null}
               {dueSoonCount > 0 ? (
-                <span className="rounded-full bg-warning px-2.5 py-1 text-xs font-semibold text-white shadow">
+                <span className="rounded-full bg-warning px-2.5 py-1 text-xs font-semibold text-white shadow dark:text-slate-950">
                   {t("dueSoonBadge", { count: dueSoonCount })}
                 </span>
               ) : null}

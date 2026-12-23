@@ -194,7 +194,8 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
             {priceChartData.length >= 2 ? (
               <FuelLineChart
                 data={priceChartData}
-                unit={` ${currency}/${volumeLabel}`}
+                currency={currency}
+                unit={`/${volumeLabel}`}
               />
             ) : (
               <p className="text-xs text-muted-foreground">{t("needsMoreData")}</p>
@@ -227,7 +228,7 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
           </CardHeader>
           <CardContent className="pt-0">
             {monthlyCostHistory.length > 0 ? (
-              <FuelBarChart data={monthlyCostHistory} unit={` ${currency}`} />
+              <FuelBarChart data={monthlyCostHistory} currency={currency} />
             ) : (
               <p className="text-xs text-muted-foreground">{t("needsMoreData")}</p>
             )}

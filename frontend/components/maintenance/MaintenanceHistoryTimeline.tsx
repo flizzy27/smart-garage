@@ -143,7 +143,7 @@ export function MaintenanceHistoryTimeline({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {isFirst ? (
-                      <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+                      <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground">
                         {t("latest")}
                       </span>
                     ) : null}

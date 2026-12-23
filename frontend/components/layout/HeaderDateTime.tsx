@@ -37,13 +37,13 @@ export function HeaderDateTime() {
     <>
       <time
         dateTime={now.toISOString()}
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-sm font-light tabular-nums tracking-wide text-muted-foreground/75"
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-sm font-light tabular-nums tracking-wide text-muted-foreground"
       >
         {time}
       </time>
       <time
         dateTime={now.toISOString().slice(0, 10)}
-        className="ml-auto text-xs text-muted-foreground/60"
+        className="ml-auto text-xs text-muted-foreground"
       >
         {date}
       </time>

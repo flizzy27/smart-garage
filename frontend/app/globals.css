@@ -9,6 +9,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Text colours keep at least 4.5:1 on cards, on --muted and on their own tint.
+ * Light accents also carry white button text.
+ */
 :root {
   color-scheme: light;
   --background: #f4f6f9;
@@ -17,16 +21,16 @@
   --card: #ffffff;
   --card-foreground: #0f172a;
   --muted: #eef2f6;
-  --muted-foreground: #64748b;
+  --muted-foreground: #566479;
   --border: #e2e8f0;
   --border-subtle: #f1f5f9;
   --accent: #2563eb;
   --accent-foreground: #ffffff;
-  --success: #059669;
+  --success: #047857;
   --success-muted: #ecfdf5;
-  --warning: #d97706;
+  --warning: #b45309;
   --warning-muted: #fffbeb;
-  --danger: #dc2626;
+  --danger: #b91c1c;
   --danger-muted: #fef2f2;
   --sidebar: #f8fafc;
   --sidebar-foreground: #475569;
@@ -72,7 +76,7 @@
 [data-design="space"] {
   --background: #eef6ff;
   --surface: #f8fbff;
-  --accent: #0284c7;
+  --accent: #0369a1;
   --accent-foreground: #ffffff;
   --sidebar: #e0f2fe;
   --sidebar-active: #ffffff;
@@ -83,7 +87,7 @@
   --background: #030712;
   --surface: #0c1529;
   --accent: #38bdf8;
-  --accent-foreground: #0c4a6e;
+  --accent-foreground: #082f49;
   --sidebar: #0a1628;
   --sidebar-active: #1e3a5f;
   --sidebar-active-foreground: #7dd3fc;
@@ -92,7 +96,7 @@
 [data-design="forest"] {
   --background: #f0fdf4;
   --surface: #f7fef9;
-  --accent: #059669;
+  --accent: #047857;
   --accent-foreground: #ffffff;
   --sidebar: #ecfdf5;
   --sidebar-active: #ffffff;
@@ -112,7 +116,7 @@
 [data-design="sunset"] {
   --background: #fff7ed;
   --surface: #fffcf5;
-  --accent: #ea580c;
+  --accent: #c2410c;
   --accent-foreground: #ffffff;
   --sidebar: #ffedd5;
   --sidebar-active: #ffffff;
@@ -152,7 +156,7 @@
 [data-design="rose"] {
   --background: #fdf2f8;
   --surface: #fffafd;
-  --accent: #db2777;
+  --accent: #be185d;
   --accent-foreground: #ffffff;
   --sidebar: #fce7f3;
   --sidebar-active: #ffffff;
@@ -172,7 +176,7 @@
 [data-design="aurora"] {
   --background: #ecfeff;
   --surface: #f5feff;
-  --accent: #0d9488;
+  --accent: #0f766e;
   --accent-foreground: #ffffff;
   --sidebar: #cffafe;
   --sidebar-active: #ffffff;
@@ -212,7 +216,7 @@
 [data-design="crimson"] {
   --background: #fef2f2;
   --surface: #fffafa;
-  --accent: #dc2626;
+  --accent: #b91c1c;
   --accent-foreground: #ffffff;
   --sidebar: #fee2e2;
   --sidebar-active: #ffffff;

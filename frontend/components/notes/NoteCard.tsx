@@ -51,7 +51,7 @@ export function NoteCard({ note, locale }: NoteCardProps) {
       {(note.vehicleName || note.maintenanceTemplateName || note.tags.length > 0) ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {note.vehicleName ? (
-            <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
+            <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-foreground">
               {note.vehicleName}
             </span>
           ) : null}

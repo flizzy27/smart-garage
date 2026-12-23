@@ -2,12 +2,14 @@
 
 import { useLocale } from "next-intl";
 import type { FuelChartPoint } from "@/lib/fuel/analytics";
+import { formatCurrency } from "@/lib/regional/format";
 
 function useChartText() {
   const locale = useLocale();
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   return {
-    value: (value: number) => number.format(value),
+    value: (value: number, currency?: string) =>
+      currency ? formatCurrency(value * 100, currency, locale) : number.format(value),
     /** Labels are days or months such as 2026-06-06 or 2026-06. */
     label: (label: string) => {
       if (!/^\d{4}-\d{2}(-\d{2})?$/.test(label)) return label;
@@ -24,6 +26,8 @@ function useChartText() {
 
 type LineChartProps = {
   data: FuelChartPoint[];
+  /** Set when the values are amounts of money. */
+  currency?: string;
   unit?: string;
   height?: number;
   color?: string;
@@ -31,6 +35,7 @@ type LineChartProps = {
 
 export function FuelLineChart({
   data,
+  currency,
   unit = "",
   height = 140,
   color = "var(--accent)",
@@ -94,7 +99,7 @@ export function FuelLineChart({
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
         <span>{text.label(data[0].label)}</span>
         <span className="font-medium tabular-nums text-foreground">
-          {text.value(last.value)}
+          {text.value(last.value, currency)}
           {unit}
         </span>
         <span>{text.label(last.label)}</span>
@@ -105,6 +110,8 @@ export function FuelLineChart({
 
 type BarChartProps = {
   data: FuelChartPoint[];
+  /** Set when the values are amounts of money. */
+  currency?: string;
   unit?: string;
   height?: number;
   color?: string;
@@ -112,6 +119,7 @@ type BarChartProps = {
 
 export function FuelBarChart({
   data,
+  currency,
   unit = "",
   height = 140,
   color = "var(--accent)",
@@ -159,7 +167,7 @@ export function FuelBarChart({
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
         <span>{text.label(data[0].label)}</span>
         <span className="font-medium tabular-nums text-foreground">
-          {text.value(data[data.length - 1].value)}
+          {text.value(data[data.length - 1].value, currency)}
           {unit}
         </span>
         <span>{text.label(data[data.length - 1].label)}</span>
