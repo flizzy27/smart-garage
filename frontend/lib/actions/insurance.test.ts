@@ -5,6 +5,10 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/auth/current-user", () => ({ getCurrentUserId: async () => "u1" }));
 vi.mock("@/lib/repositories/insurance", () => ({ createInsurancePolicy: create }));
 
+vi.mock("@/lib/repositories/preferences", () => ({
+  findPreferencesForUser: async () => ({ currency: "EUR" }),
+}));
+
 import { saveInsuranceAction } from "./insurance";
 
 const policy = (startDate: string, endDate: string) => {
@@ -18,7 +22,7 @@ const policy = (startDate: string, endDate: string) => {
 beforeEach(() => create.mockClear());
 
 it("refuses a policy that ends before it starts", async () => {
-  await expect(policy("2026-05-01", "2026-04-30")).resolves.toEqual({ ok: false, error: "dateOrder" });
+  await expect(policy("2026-05-01", "2026-04-30")).resolves.toEqual({ ok: false, error: "endBeforeStart" });
   expect(create).not.toHaveBeenCalled();
   await expect(policy("2026-05-01", "2027-04-30")).resolves.toEqual({ ok: true });
 });

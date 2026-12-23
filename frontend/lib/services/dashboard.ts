@@ -2,10 +2,9 @@ import { cache } from "react";
 import { getLocale } from "next-intl/server";
 import type { Locale } from "@/lib/i18n/routing";
 import { getCurrentUserId } from "@/lib/auth/current-user";
-import {
-  getMonthlyExpenseSummary,
-  getPrimaryVehicleForOwner,
-} from "@/lib/repositories/dashboard";
+import { getCostAnalytics, type CostAnalytics } from "@/lib/costs/analytics";
+import type { Money } from "@/lib/costs/money";
+import { getPrimaryVehicleForOwner } from "@/lib/repositories/dashboard";
 import {
   countDueSchedulesForOwner,
   getUpcomingSchedulesForOwner,
@@ -18,6 +17,14 @@ import {
 } from "@/lib/repositories/preferences";
 import { prisma } from "@/lib/prisma";
 
+/** This month against last month in the main currency; null without costs. */
+function monthTrendPercent({ currency, thisMonth, lastMonth }: CostAnalytics): number | null {
+  const cents = (amounts: Money[]) => amounts.find((m) => m.currency === currency)?.cents ?? 0;
+  const previous = cents(lastMonth);
+  if (previous > 0) return Math.round(((cents(thisMonth) - previous) / previous) * 100);
+  return cents(thisMonth) > 0 ? 100 : null;
+}
+
 export const getDashboardStats = cache(async () => {
   const ownerUserId = await getCurrentUserId();
   const locale = (await getLocale()) as Locale;
@@ -27,7 +34,7 @@ export const getDashboardStats = cache(async () => {
 
   const [
     primaryVehicle,
-    rawExpenses,
+    costs,
     upcomingMaintenance,
     thresholds,
     preferences,
@@ -35,7 +42,7 @@ export const getDashboardStats = cache(async () => {
   ] =
     await Promise.all([
       getPrimaryVehicleForOwner(ownerUserId),
-      getMonthlyExpenseSummary(ownerUserId),
+      getCostAnalytics(ownerUserId, locale),
       getUpcomingSchedulesForOwner(ownerUserId, locale, 8),
       getMaintenanceThresholds(ownerUserId),
       findPreferencesForUser(ownerUserId),
@@ -86,7 +93,10 @@ export const getDashboardStats = cache(async () => {
   return {
     primaryVehicle,
     vehicleAlerts,
-    expenses: { ...rawExpenses, currency: preferences.currency },
+    expenses: {
+      current: costs.thisMonth,
+      trendPercent: monthTrendPercent(costs),
+    },
     dueSoonCount,
     upcomingMaintenance,
     nextInspection,

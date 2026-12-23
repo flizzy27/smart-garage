@@ -140,6 +140,7 @@ export default async function VehicleDetailPage({ params }: Props) {
           startDate: p.startDate.toISOString(),
           endDate: p.endDate.toISOString(),
           autoRenew: p.autoRenew,
+          reminderWeeksBefore: p.reminderWeeksBefore,
           notes: p.notes,
         }))}
         shares={shares.map((s) => ({

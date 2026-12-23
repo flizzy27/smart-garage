@@ -51,16 +51,43 @@ describe("computeOdometerAnalytics", () => {
     expect(result.segments).toHaveLength(1);
   });
 
-  it("ignores a reading that goes backwards instead of counting it", () => {
+  it("ignores a mistyped reading, too high or too low", () => {
+    for (const typo of [100_000, 1_000]) {
+      const result = computeOdometerAnalytics([
+        log("a", "v1", 10_000, "2026-01-01"),
+        log("b", "v1", typo, "2026-01-02"),
+        log("c", "v1", 10_500, "2026-01-03"),
+      ]);
+      expect(result.trackedDistanceKm).toBe(500);
+    }
+  });
+
+  it("carries on after the instrument cluster was replaced", () => {
+    const result = computeOdometerAnalytics([
+      log("a", "v1", 100_000, "2026-01-01"),
+      log("b", "v1", 0, "2026-01-02"),
+      log("c", "v1", 500, "2026-01-03"),
+    ]);
+    expect(result.trackedDistanceKm).toBe(500);
+  });
+
+  it("counts the time the car stood still", () => {
     const result = computeOdometerAnalytics([
       log("a", "v1", 10_000, "2026-01-01"),
-      log("b", "v1", 9_000, "2026-01-02"),
-      log("c", "v1", 10_500, "2026-01-03"),
+      log("b", "v1", 11_000, "2026-01-31"),
+      log("c", "v1", 11_000, "2026-07-20"),
     ]);
+    expect(result.projectedAnnualKm).toBeCloseTo((1_000 / 200) * 365, 5);
+  });
 
-    // Only the 9,000 → 10,500 step is a real forward move.
-    expect(result.trackedDistanceKm).toBe(1_500);
-    expect(result.segments).toHaveLength(1);
+  it("adds up the annual distance of several vehicles", () => {
+    const result = computeOdometerAnalytics([
+      log("a", "v1", 0, "2026-01-01"),
+      log("b", "v1", 1_000, "2026-01-11"),
+      log("c", "v2", 0, "2026-01-01"),
+      log("d", "v2", 1_000, "2026-01-11"),
+    ]);
+    expect(result.avgKmPerDay).toBeCloseTo(200, 5);
   });
 
   it("aggregates distance per calendar month", () => {

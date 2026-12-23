@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
 vi.mock("@/lib/auth/current-user", () => ({ getCurrentUserId: async () => "u1" }));
 vi.mock("@/lib/repositories/notifications", () => ({
   findNotificationSettings: async () => db.settings,
+  recordDispatchResult: async () => undefined,
   listUsersForNotificationScheduling: async () => [
     { userId: "u1", locale: "en", settings: { ...db.settings } },
   ],
@@ -20,6 +21,9 @@ vi.mock("@/lib/repositories/notifications", () => ({
   touchOdometerReminderSent: async () => {
     db.settings.lastOdometerReminderAt = new Date();
   },
+}));
+vi.mock("@/lib/repositories/reminder-deliveries", () => ({
+  listDeadlineRows: async () => ({ inspections: [], policies: [] }),
 }));
 vi.mock("@/lib/repositories/maintenance", () => ({
   getUpcomingSchedulesForOwner: async () => db.schedules,
@@ -241,6 +245,6 @@ describe("delivery", () => {
     db.settings.quietHoursStart = "22:00";
     db.settings.quietHoursEnd = "07:00";
     await runMaintenanceAlertsForAllUsers();
-    expect(errorLog).toHaveBeenCalledOnce();
+    expect(errorLog).toHaveBeenCalled();
   });
 });

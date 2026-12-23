@@ -4,6 +4,7 @@ import {
   listFuelEntriesForOwner,
   serializeFuelEntry,
 } from "@/lib/repositories/fuel";
+import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import { listVehiclesByOwner } from "@/lib/repositories/vehicles";
 
 /**
@@ -28,21 +29,23 @@ export async function getFuelCalculatorPageData(): Promise<{
   vehicles: CalculatorVehiclePreset[];
 }> {
   const ownerUserId = await getCurrentUserId();
-  const [vehicles, entryRows] = await Promise.all([
+  const [vehicles, entryRows, preferences] = await Promise.all([
     listVehiclesByOwner(ownerUserId),
     listFuelEntriesForOwner(ownerUserId),
+    findPreferencesForUser(ownerUserId),
   ]);
 
   const entries = entryRows.map(serializeFuelEntry);
 
   const presets = vehicles.map((vehicle) => {
     const own = entries.filter((entry) => entry.vehicleId === vehicle.id);
-    const analytics = computeFuelAnalytics(own);
+    const analytics = computeFuelAnalytics(own, preferences.currency);
 
     // `listFuelEntriesForOwner` sorts newest first, so the first priced entry
     // is the most recent one we can derive a per-litre price from.
     const latestPriced = own.find(
-      (entry) => entry.liters != null && entry.liters > 0,
+      (entry) =>
+        entry.liters != null && entry.liters > 0 && entry.currency === analytics.currency,
     );
 
     return {
