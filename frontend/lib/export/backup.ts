@@ -70,6 +70,12 @@ function intOrNull(value: unknown): number | null {
   return Number.isFinite(number) ? Math.trunc(number) : null;
 }
 
+/** Same limits as in the forms. */
+function reminderWeeks(value: unknown, fallback: number): number {
+  const weeks = Number(value);
+  return Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 ? weeks : fallback;
+}
+
 function jsonOrUndefined(value: unknown): Prisma.InputJsonValue | undefined {
   return value == null ? undefined : (value as Prisma.InputJsonValue);
 }
@@ -860,7 +866,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
             type: String(inspection.type) as never,
             nextDueAt: dateOrNull(inspection.nextDueAt) ?? new Date(),
             lastPerformedAt: dateOrNull(inspection.lastPerformedAt),
-            reminderWeeksBefore: intOrNull(inspection.reminderWeeksBefore) ?? 4,
+            reminderWeeksBefore: reminderWeeks(inspection.reminderWeeksBefore, 4),
             stickerNumber: textOrNull(inspection.stickerNumber),
             notes: textOrNull(inspection.notes),
             createdAt: dateOrNull(inspection.createdAt) ?? new Date(),
@@ -882,7 +888,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
             startDate: dateOrNull(policy.startDate) ?? new Date(),
             endDate: dateOrNull(policy.endDate) ?? new Date(),
             autoRenew: Boolean(policy.autoRenew ?? true),
-            reminderWeeksBefore: intOrNull(policy.reminderWeeksBefore) ?? 8,
+            reminderWeeksBefore: reminderWeeks(policy.reminderWeeksBefore, 8),
             notes: textOrNull(policy.notes),
             createdAt: dateOrNull(policy.createdAt) ?? new Date(),
             updatedAt: dateOrNull(policy.updatedAt) ?? new Date(),

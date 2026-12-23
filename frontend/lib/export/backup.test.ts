@@ -315,6 +315,44 @@ describe("restoring a user's own backup", () => {
     });
   });
 
+  it("replaces reminder periods that the forms would refuse", async () => {
+    const vehicle = await prisma.vehicle.create({
+      data: {
+        ownerUserId: alice,
+        inspections: { create: { type: "HU", nextDueAt: DAY } },
+        insurancePolicies: {
+          create: { provider: "A", premiumCents: BigInt(1), startDate: DAY, endDate: DAY },
+        },
+      },
+    });
+    const backup = await exportFor(alice);
+    const [inspection] = backup.vehicles[0].inspections as Row[];
+    const [policy] = backup.vehicles[0].insurancePolicies as Row[];
+    for (const [weeks, forInspection, forPolicy] of [
+      [1, 1, 1],
+      [52, 52, 52],
+      [0, 4, 8],
+      [53, 4, 8],
+      [-1, 4, 8],
+      [2.5, 4, 8],
+      ["x", 4, 8],
+      [null, 4, 8],
+    ]) {
+      inspection.reminderWeeksBefore = weeks;
+      policy.reminderWeeksBefore = weeks;
+      await importUserBackup(alice, backup);
+      const restored = await prisma.vehicle.findUniqueOrThrow({
+        where: { id: vehicle.id },
+        include: { inspections: true, insurancePolicies: true },
+      });
+      expect([
+        weeks,
+        restored.inspections[0].reminderWeeksBefore,
+        restored.insurancePolicies[0].reminderWeeksBefore,
+      ]).toEqual([weeks, forInspection, forPolicy]);
+    }
+  });
+
   it("still accepts schema version 2", async () => {
     const vehicle = await prisma.vehicle.create({ data: { ownerUserId: alice } });
     const backup = await exportFor(alice);
