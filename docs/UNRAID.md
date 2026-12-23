@@ -121,8 +121,8 @@ To restore, stop the container, replace the folder with your copy, run
 | App not in **Apps** search | Update Community Applications, then search again |
 | Pull error | Ensure GHCR package is public (GitHub → Packages) |
 | Port conflict | Use 3001 or another free port in the template |
-| Container exits on start | Open the log. For `no write access`, run `chown -R 1001:1001 /mnt/user/appdata/smart-garage`; otherwise update via **Force Update** |
-| Shows **unhealthy** right after installing | The first start loads the vehicle catalog, which can take several minutes. The log shows the progress |
+| Container exits on start | Open the log. For `no write access`, run the two commands shown there. For `mounted read-only`, set the AppData path to **Read/Write** in the template. Otherwise update via **Force Update** |
+| Shows **unhealthy** right after installing | The first start loads the vehicle catalog, which usually takes less than a minute. The log shows the progress |
 | Notifications not arriving | Check **Settings → Notifications**: provider enabled, credentials saved, quiet hours not active. Delivery runs in the container — the browser does not need to be open. |
 
 More: [INSTALL.md](./INSTALL.md)

@@ -144,6 +144,19 @@ docker start smart-garage
 ```bash
 docker stop smart-garage
 # replace AppData / volume contents with backup
+```
+
+The app runs as UID 1001 and needs to own the restored files:
+
+```bash
+# Unraid
+chown -R 1001:1001 /mnt/user/appdata/smart-garage
+
+# Docker volume
+docker run --rm -v smart-garage-data:/data alpine chown -R 1001:1001 /data
+```
+
+```bash
 docker start smart-garage
 ```
 
