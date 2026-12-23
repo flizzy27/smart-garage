@@ -12,30 +12,26 @@ function parseTime(value: string | null | undefined): { hours: number; minutes: 
   return { hours, minutes };
 }
 
+const MINUTES_PER_DAY = 24 * 60;
+
+/** Local wall clock: the calendar day as a running number, and the minute in it. */
 function getZonedParts(date: Date, timeZone: string) {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const parts = formatter.formatToParts(date);
-  const weekday = parts.find((part) => part.type === "weekday")?.value ?? "Mon";
-  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
-  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
-  const weekdayMap: Record<string, string> = {
-    Sun: "SU",
-    Mon: "MO",
-    Tue: "TU",
-    Wed: "WE",
-    Thu: "TH",
-    Fri: "FR",
-    Sat: "SA",
-  };
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, Number(part.value)]),
+  );
   return {
-    weekday: weekdayMap[weekday] ?? "MO",
-    minutesOfDay: hour * 60 + minute,
+    day: Date.UTC(parts.year, parts.month - 1, parts.day) / 86_400_000,
+    minutesOfDay: parts.hour * 60 + parts.minute,
   };
 }
 
@@ -66,78 +62,93 @@ export function isQuietHoursActive(
   return isWithinRange(minutesOfDay, minutesFromTime(start), minutesFromTime(end));
 }
 
-export function isScheduledWindowOpen(
-  settings: Pick<
-    NotificationSettingsRecord,
-    | "deliveryScheduled"
-    | "scheduledTime"
-    | "scheduledDays"
-    | "timezone"
-  >,
-  at: Date = new Date(),
-): boolean {
-  if (!settings.deliveryScheduled) return true;
+type ScheduleSettings = Pick<
+  NotificationSettingsRecord,
+  | "deliveryImmediate"
+  | "deliveryScheduled"
+  | "scheduledTime"
+  | "scheduledDays"
+  | "quietHoursEnabled"
+  | "quietHoursStart"
+  | "quietHoursEnd"
+  | "timezone"
+>;
+
+/** How long a reminder may still go out when the container was down or sending failed. */
+const CATCH_UP_MINUTES = 4 * 60;
+
+/** The latest time the chosen hour came round, whatever the weekday. */
+function lastOccurrence(settings: ScheduleSettings, at: Date) {
   const scheduledTime = parseTime(settings.scheduledTime);
-  if (!scheduledTime) return false;
-
-  const allowedDays = (settings.scheduledDays ?? "MO,TU,WE,TH,FR,SA,SU")
-    .split(",")
-    .map((day) => day.trim().toUpperCase())
-    .filter((day): day is (typeof WEEKDAYS)[number] =>
-      WEEKDAYS.includes(day as (typeof WEEKDAYS)[number]),
-    );
-
-  const { weekday, minutesOfDay } = getZonedParts(at, settings.timezone);
-  if (!allowedDays.includes(weekday as (typeof WEEKDAYS)[number])) return false;
-
+  if (!scheduledTime) return null;
+  const { day, minutesOfDay } = getZonedParts(at, settings.timezone);
   const target = minutesFromTime(scheduledTime);
-  return Math.abs(minutesOfDay - target) <= 30;
+  return minutesOfDay >= target
+    ? { day, target, minutesSince: minutesOfDay - target }
+    : { day: day - 1, target, minutesSince: minutesOfDay - target + MINUTES_PER_DAY };
 }
 
+function isScheduledWindowOpen(
+  settings: ScheduleSettings,
+  at: Date = new Date(),
+): boolean {
+  const occurrence = lastOccurrence(settings, at);
+  if (!occurrence) return false;
+
+  const allowedDays = (settings.scheduledDays ?? WEEKDAYS.join(","))
+    .split(",")
+    .map((day) => day.trim().toUpperCase());
+  // Day 0 is 1 January 1970, a Thursday.
+  if (!allowedDays.includes(WEEKDAYS[(occurrence.day + 4) % 7])) return false;
+
+  // A time inside the quiet hours is delivered as soon as they end.
+  const quietStart = parseTime(settings.quietHoursStart);
+  const quietEnd = parseTime(settings.quietHoursEnd);
+  const isQuietTime =
+    settings.quietHoursEnabled &&
+    quietStart != null &&
+    quietEnd != null &&
+    isWithinRange(
+      occurrence.target,
+      minutesFromTime(quietStart),
+      minutesFromTime(quietEnd),
+    );
+  const opensAfter = isQuietTime
+    ? (minutesFromTime(quietEnd) - occurrence.target + MINUTES_PER_DAY) % MINUTES_PER_DAY
+    : 0;
+
+  return (
+    occurrence.minutesSince >= opensAfter &&
+    occurrence.minutesSince < opensAfter + CATCH_UP_MINUTES
+  );
+}
+
+/** With a delivery window, only the window counts. */
 export function canDeliverNow(
-  settings: NotificationSettingsRecord,
+  settings: ScheduleSettings,
   at: Date = new Date(),
 ): boolean {
   if (isQuietHoursActive(settings, at)) return false;
-
-  const immediateAllowed = settings.deliveryImmediate;
-  const scheduledAllowed =
-    settings.deliveryScheduled && isScheduledWindowOpen(settings, at);
-
-  if (!settings.deliveryImmediate && !settings.deliveryScheduled) {
-    return false;
-  }
-
-  if (settings.deliveryImmediate && settings.deliveryScheduled) {
-    return immediateAllowed || scheduledAllowed;
-  }
-
-  if (settings.deliveryImmediate) return true;
-  return scheduledAllowed;
+  if (settings.deliveryScheduled) return isScheduledWindowOpen(settings, at);
+  return settings.deliveryImmediate;
 }
 
-/**
- * With window-only delivery an interval of whole days means "the next window",
- * which can open up to two hours early: one for a send late in the previous
- * window, one for the start of daylight saving time. Without this slack the
- * reminder drifts out of its window and skips a day.
- */
-const WINDOW_SLACK_HOURS = 2;
-
 export function minIntervalElapsed(
-  settings: Pick<
-    NotificationSettingsRecord,
-    "deliveryImmediate" | "deliveryScheduled"
-  >,
+  settings: ScheduleSettings,
   lastSent: Date | null | undefined,
   minIntervalHours: number,
   at: Date = new Date(),
 ): boolean {
   if (!lastSent) return true;
-  const windowOnly = settings.deliveryScheduled && !settings.deliveryImmediate;
-  const hours =
-    windowOnly && minIntervalHours >= 24
-      ? minIntervalHours - WINDOW_SLACK_HOURS
-      : minIntervalHours;
-  return at.getTime() - lastSent.getTime() >= hours * 60 * 60 * 1000;
+
+  if (settings.deliveryScheduled) {
+    // Count delivery days, not hours: a late reminder or a clock change must
+    // not push the next one out of its window. At most one per day.
+    const current = lastOccurrence(settings, at);
+    const previous = lastOccurrence(settings, lastSent);
+    if (!current || !previous) return false;
+    return current.day - previous.day >= Math.max(1, Math.ceil(minIntervalHours / 24));
+  }
+
+  return at.getTime() - lastSent.getTime() >= minIntervalHours * 60 * 60 * 1000;
 }
