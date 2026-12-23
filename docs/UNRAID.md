@@ -43,7 +43,69 @@ Uses `ghcr.io/flizzy27/smart-garage:latest`.
 
 ## Backup
 
-**Settings → Data & export** in the app, or copy the whole AppData folder:
+| | Contains | Good for |
+|---|---|---|
+| **Automatic backup** | The whole database, all users | Undoing a mistake or a failed update |
+| **JSON backup** (Settings → Data & export) | One user's data including photos and documents | Moving one user to another server |
+| **Copy of AppData** | Everything | Disk failure, moving the server |
+
+### Automatic backup
+
+The app copies its database once a day while it keeps running, to
+`/mnt/user/appdata/smart-garage/backups`. It keeps the newest 7 copies. Before an
+update that changes the database it makes an extra copy and keeps the newest 3 of those.
+
+Admins see the last backup and the last error under **Settings → Data & export**.
+There they can also start a backup, change the number of copies and choose another folder.
+
+**Photos and documents are not included.** They are in the `uploads` folder. Back it up
+as well, for example with the **Appdata Backup** plugin.
+
+The backups contain password hashes and the credentials for notifications. Do not put
+them in a public share.
+
+**Use another folder**, for example on a different disk:
+
+1. **Docker** → **smart-garage** → **Edit** → **Add another Path**: container path
+   `/backups`, host path for example `/mnt/user/backups/smart-garage`.
+2. In the Unraid terminal: `mkdir -p /mnt/user/backups/smart-garage` and
+   `chown 1001:1001 /mnt/user/backups/smart-garage`.
+3. **Settings → Data & export** → folder `/backups` → **Save** → **Back up now**.
+
+### Restore an automatic backup
+
+Everything entered after the backup is lost.
+
+1. **Docker** → stop **smart-garage**.
+2. In the Unraid terminal, list the backups and pick one:
+
+   ```sh
+   cd /mnt/user/appdata/smart-garage
+   ls -l backups
+   ```
+
+3. Move the current database aside. The files ending in `-wal` and `-shm` belong to it
+   and must not stay next to the restored one. They may be missing, that is fine.
+
+   ```sh
+   mkdir -p before-restore
+   mv smart-garage.db* before-restore/
+   ```
+
+4. Put the backup in place, with the name from step 2:
+
+   ```sh
+   cp backups/smart-garage-daily-2026-01-31T02-00-00Z.db smart-garage.db
+   chown 1001:1001 smart-garage.db
+   ```
+
+5. Start the container and check your data. Then delete the `before-restore` folder.
+
+To go back to an older version after an update, use a `before-update` copy and set the
+**Repository** in the template to that version, for example
+`ghcr.io/flizzy27/smart-garage:v0.14.0`. With `latest`, the update runs again.
+
+### Copy AppData
 
 1. **Docker** → stop **smart-garage** (a copy taken while it runs can be incomplete).
 2. Copy `/mnt/user/appdata/smart-garage`.

@@ -1,8 +1,10 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { DatabaseBackupSettings } from "@/components/settings/DatabaseBackupSettings";
 import { ExportSettings } from "@/components/settings/ExportSettings";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import { getCurrentUserId } from "@/lib/auth/current-user";
+import { getCurrentUser, getCurrentUserId } from "@/lib/auth/current-user";
+import { getBackupStatus } from "@/lib/services/database-backup";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,9 @@ export default async function DataSettingsPage({ params }: Props) {
   setRequestLocale(locale);
   await getCurrentUserId();
   const t = await getTranslations("pages.settings.export");
+  const tBackup = await getTranslations("pages.settings.databaseBackup");
+  const user = await getCurrentUser();
+  const backupStatus = user?.role === "ADMIN" ? await getBackupStatus() : null;
 
   return (
     <div className="space-y-6">
@@ -20,6 +25,11 @@ export default async function DataSettingsPage({ params }: Props) {
       <SettingsSection title={t("sectionTitle")} description={t("sectionDescription")}>
         <ExportSettings />
       </SettingsSection>
+      {backupStatus ? (
+        <SettingsSection title={tBackup("title")} description={tBackup("description")}>
+          <DatabaseBackupSettings status={backupStatus} />
+        </SettingsSection>
+      ) : null}
     </div>
   );
 }

@@ -466,6 +466,35 @@
           "sessionExpired": "Your session has expired. Please sign in again.",
           "failed": "Action failed"
         }
+      },
+      "databaseBackup": {
+        "title": "Automatic backup",
+        "description": "Backs up the whole database with all users once a day, while the app keeps running. Only admins see this.",
+        "lastBackup": "Last backup",
+        "never": "No backup yet",
+        "stored": "{count, plural, one {# backup} other {# backups}}, {size} MB in total, in {folder}",
+        "lastError": "The last attempt on {time} failed.",
+        "backUpNow": "Back up now",
+        "running": "Backing up…",
+        "done": "Backup created.",
+        "folder": "Folder",
+        "folderHint": "Path inside the container. Leave empty for the default. Any other folder has to be mapped into the container. Existing backups stay in the old folder.",
+        "keep": "Number of daily backups",
+        "keepHint": "Older ones are deleted. Up to 3 backups made before updates are kept as well.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "notIncluded": "Photos and documents are not included, they are in the uploads folder. The backup contains credentials, for example for notifications. On the same disk it does not protect against disk failure.",
+        "errors": {
+          "notAbsolute": "Please enter a full path, for example /backups.",
+          "notWritable": "The folder cannot be created or written to. Check the path and its permissions.",
+          "notMapped": "This folder is not mapped into the container. Backups in it would be gone after the next update.",
+          "noSpace": "Not enough free space in the folder.",
+          "damaged": "The copy is damaged and was discarded. This can point to a problem with the database or the disk.",
+          "failed": "The backup failed. The container log has more details.",
+          "forbidden": "Only admins can do this.",
+          "keepInvalid": "Please enter a whole number from 1 to 60."
+        }
       }
     }
   },

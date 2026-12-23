@@ -11,6 +11,10 @@ import { withDbRetry } from "@/lib/db/retry";
 
 export const APP_SETTING_KEYS = {
   tankerkoenigApiKey: "fuelPrices.tankerkoenigApiKey",
+  // `lib/backup/before-update.mjs` uses the folder and the error by name.
+  backupDirectory: "backup.directory",
+  backupKeep: "backup.keep",
+  backupLastError: "backup.lastError",
 } as const;
 
 export type AppSettingKey =

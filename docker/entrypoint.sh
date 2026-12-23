@@ -19,6 +19,8 @@ if [ -f ./prisma.config.ts ]; then
 fi
 
 if [ -d ./prisma/migrations ]; then
+  # Copies the database if this update changes it. A failure is logged, not fatal.
+  node ./lib/backup/before-update.mjs ./prisma/migrations || true
   echo "[startup] Running database migrations…"
   prisma migrate deploy --schema=./prisma/schema.prisma
   echo "[startup] Migrations complete"

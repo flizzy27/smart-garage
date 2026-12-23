@@ -41,6 +41,8 @@ COPY --from=builder /app/prisma ./prisma
 # prisma.config.ts imports "prisma/config" (dev-only seed config). Production uses --schema in entrypoint.
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+# Database copy before migrations (see entrypoint.sh)
+COPY --from=builder /app/lib/backup/*.mjs ./lib/backup/
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/ensure-catalog.mjs ./docker/ensure-catalog.mjs
 RUN chmod +x /entrypoint.sh && mkdir -p /data/uploads && chown -R nextjs:nodejs /data

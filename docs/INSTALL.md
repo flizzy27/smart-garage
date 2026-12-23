@@ -114,7 +114,11 @@ Returns `status`, `version`, and database connectivity.
 
 ## Backup
 
-**Stop optional** (recommended for consistency):
+The app copies its database to `/data/backups` once a day and before updates that change it.
+Photos and documents are not included. Settings, restore steps and another folder:
+[UNRAID.md](./UNRAID.md#backup).
+
+To back up everything, stop the container first. A copy of the running database can be incomplete.
 
 ```bash
 docker stop smart-garage
