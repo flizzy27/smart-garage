@@ -1114,6 +1114,12 @@ export async function importUserBackup(userId: string, backup: unknown) {
   }
 }
 
+/** Quoted text cell. A leading ' stops spreadsheets from running it as a formula. */
+function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function expensesToCsv(
   expenses: Array<{
     occurredAt: Date;
@@ -1129,8 +1135,7 @@ export function expensesToCsv(
   const rows = expenses.map((e) => {
     const amount = (Number(e.amountCents) / 100).toFixed(2);
     const vehicle = vehicleNames.get(e.vehicleId) ?? e.vehicleId;
-    const desc = (e.description ?? "").replace(/"/g, '""');
-    return `${e.occurredAt.toISOString().slice(0, 10)},${e.category},${amount},${e.currency},"${vehicle}","${desc}"`;
+    return `${e.occurredAt.toISOString().slice(0, 10)},${e.category},${amount},${csvCell(e.currency)},${csvCell(vehicle)},${csvCell(e.description ?? "")}`;
   });
   return [header, ...rows].join("\n");
 }
