@@ -8,10 +8,16 @@ import type { SerializedNote } from "@/lib/repositories/notes";
 type RelatedNotesCardProps = {
   notes: SerializedNote[];
   locale: string;
+  timeZone: string;
   newNoteHref: string;
 };
 
-export async function RelatedNotesCard({ notes, locale, newNoteHref }: RelatedNotesCardProps) {
+export async function RelatedNotesCard({
+  notes,
+  locale,
+  timeZone,
+  newNoteHref,
+}: RelatedNotesCardProps) {
   const t = await getTranslations("notes.related");
 
   return (
@@ -50,6 +56,7 @@ export async function RelatedNotesCard({ notes, locale, newNoteHref }: RelatedNo
                     day: "2-digit",
                     month: "2-digit",
                     year: "2-digit",
+                    timeZone,
                   })}
                 </span>
               </div>

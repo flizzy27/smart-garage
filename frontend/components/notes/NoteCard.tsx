@@ -7,6 +7,7 @@ import { toggleNotePinnedAction } from "@/lib/actions/notes";
 import { useActionCall } from "@/lib/forms/use-action-call";
 import { markdownToPlainText } from "@/lib/notes/markdown";
 import { formatDate } from "@/lib/regional/format";
+import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { SerializedNote } from "@/lib/repositories/notes";
 
 type NoteCardProps = {
@@ -16,6 +17,7 @@ type NoteCardProps = {
 
 export function NoteCard({ note, locale }: NoteCardProps) {
   const t = useTranslations("notes");
+  const { settings } = useUserSettings();
   const { call, pending, failure } = useActionCall();
 
   return (
@@ -75,6 +77,7 @@ export function NoteCard({ note, locale }: NoteCardProps) {
             day: "numeric",
             month: "short",
             year: "numeric",
+            timeZone: settings.timezone,
           }),
         })}
       </p>
