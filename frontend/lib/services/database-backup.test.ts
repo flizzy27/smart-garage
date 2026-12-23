@@ -126,11 +126,18 @@ describe("settings", () => {
     await expect(save("", 1.5)).rejects.toThrow("INVALID_KEEP");
     expect((await service.getBackupStatus()).directory).toBe(backups);
 
+    writeFileSync(backups, "a file where the folder should be");
+    expect(await service.backUpNow()).toBe("notWritable");
+    await save("", 4);
+    expect((await service.getBackupStatus()).lastError?.code).toBe("notWritable");
+    rmSync(backups);
+
     const other = path.join(dir, "it's elsewhere");
     await save(other);
+    expect((await service.getBackupStatus()).lastError).toBeNull();
     expect(await service.backUpNow()).toBeNull();
     expect(names(other)).toHaveLength(1);
-    expect(names()).toEqual([]);
+    expect(existsSync(backups)).toBe(false);
   });
 });
 

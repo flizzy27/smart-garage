@@ -48,6 +48,7 @@ const PRESET_CATEGORIES = [
 type VehicleModificationsProps = {
   vehicleId: string;
   modifications: SerializedModification[];
+  canEdit: boolean;
 };
 
 /** Shared add/edit form fields, prefilled from `mod` when editing. */
@@ -157,9 +158,11 @@ function ModificationFormFields({ mod }: { mod?: SerializedModification }) {
 function ModificationRow({
   vehicleId,
   mod,
+  canEdit,
 }: {
   vehicleId: string;
   mod: SerializedModification;
+  canEdit: boolean;
 }) {
   const t = useTranslations("vehicles.modifications");
   const tCat = useTranslations("vehicles.modificationCategories");
@@ -228,24 +231,26 @@ function ModificationRow({
           {mod.addedTorqueNm != null ? <span>+{mod.addedTorqueNm} Nm</span> : null}
         </div>
       </div>
-      <div className="flex shrink-0 gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          className="px-3 py-1 text-xs"
-          onClick={() => setEditing(true)}
-        >
-          {t("edit")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          className="px-3 py-1 text-xs text-danger hover:bg-danger/10"
-          onClick={() => setConfirmingDelete(true)}
-        >
-          {t("remove")}
-        </Button>
-      </div>
+      {canEdit ? (
+        <div className="flex shrink-0 gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            className="px-3 py-1 text-xs"
+            onClick={() => setEditing(true)}
+          >
+            {t("edit")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="px-3 py-1 text-xs text-danger hover:bg-danger/10"
+            onClick={() => setConfirmingDelete(true)}
+          >
+            {t("remove")}
+          </Button>
+        </div>
+      ) : null}
 
       <Dialog
         open={confirmingDelete}
@@ -267,6 +272,7 @@ function ModificationRow({
 export function VehicleModificationsPanel({
   vehicleId,
   modifications,
+  canEdit,
 }: VehicleModificationsProps) {
   const t = useTranslations("vehicles.modifications");
   const boundCreate = createModificationAction.bind(null, vehicleId);
@@ -279,25 +285,27 @@ export function VehicleModificationsPanel({
       ) : (
         <ul className="divide-y divide-border">
           {modifications.map((mod) => (
-            <ModificationRow key={mod.id} vehicleId={vehicleId} mod={mod} />
+            <ModificationRow key={mod.id} vehicleId={vehicleId} mod={mod} canEdit={canEdit} />
           ))}
         </ul>
       )}
 
-      <ActionForm form={form} className="space-y-4 border-t border-border pt-6">
-        <h3 className="text-sm font-semibold text-foreground">{t("addTitle")}</h3>
-        {state && !state.success ? (
-          <Alert>{t("error")}</Alert>
-        ) : state?.success ? (
-          <p className="text-sm text-success">{t("added")}</p>
-        ) : null}
+      {canEdit ? (
+        <ActionForm form={form} className="space-y-4 border-t border-border pt-6">
+          <h3 className="text-sm font-semibold text-foreground">{t("addTitle")}</h3>
+          {state && !state.success ? (
+            <Alert>{t("error")}</Alert>
+          ) : state?.success ? (
+            <p className="text-sm text-success">{t("added")}</p>
+          ) : null}
 
-        <ModificationFormFields />
+          <ModificationFormFields />
 
-        <Button type="submit" disabled={pending}>
-          {pending ? t("adding") : t("add")}
-        </Button>
-      </ActionForm>
+          <Button type="submit" disabled={pending}>
+            {pending ? t("adding") : t("add")}
+          </Button>
+        </ActionForm>
+      ) : null}
     </div>
   );
 }
@@ -305,6 +313,7 @@ export function VehicleModificationsPanel({
 export function VehicleModifications({
   vehicleId,
   modifications,
+  canEdit,
 }: VehicleModificationsProps) {
   const t = useTranslations("vehicles.modifications");
 
@@ -318,6 +327,7 @@ export function VehicleModifications({
         <VehicleModificationsPanel
           vehicleId={vehicleId}
           modifications={modifications}
+          canEdit={canEdit}
         />
       </CardContent>
     </Card>
@@ -327,26 +337,30 @@ export function VehicleModifications({
 export function VehicleModificationsButton({
   vehicleId,
   modifications,
+  canEdit,
 }: VehicleModificationsProps) {
   const t = useTranslations("vehicles.modifications");
   const [open, setOpen] = useState(false);
 
+  if (!canEdit && modifications.length === 0) return null;
+
   return (
     <>
       <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-        {t("open")}
+        {t(canEdit ? "open" : "view")}
         {modifications.length > 0 ? ` (${modifications.length})` : ""}
       </Button>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
         title={t("title")}
-        description={t("subtitle")}
+        description={canEdit ? t("subtitle") : undefined}
         size="xl"
       >
         <VehicleModificationsPanel
           vehicleId={vehicleId}
           modifications={modifications}
+          canEdit={canEdit}
         />
       </Modal>
     </>

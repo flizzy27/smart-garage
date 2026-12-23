@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/lib/regional/format";
+
 /** Convert user-facing euro amount to integer cents for storage. */
 export function eurosToCents(euros: number): number {
   return Math.round(euros * 100);
@@ -13,12 +15,5 @@ export function formatEuros(
   locale: string,
   currency = "EUR",
 ): string {
-  const euros = centsToEuros(cents);
-  if (euros == null) return "—";
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(euros);
+  return cents == null ? "—" : formatCurrency(Number(cents), currency, locale);
 }

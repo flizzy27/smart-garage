@@ -35,6 +35,8 @@
     "subtitle": "Your vehicle at a glance",
     "primaryVehicle": {
       "label": "Your vehicle",
+      "sharedLabel": "Shared with you",
+      "sharedHint": "This vehicle’s maintenance, costs and fill-ups are in its details. The dashboard only counts vehicles of your own.",
       "emptyTitle": "No vehicle yet",
       "emptyDescription": "Add your car to track maintenance, costs, and specs.",
       "addVehicle": "Add vehicle",
@@ -93,6 +95,7 @@
     "vehicleStatus": {
       "title": "Vehicle status",
       "description": "Inspection, insurance, and recent fill-ups",
+      "sharedDescription": "Inspection and insurance",
       "inspection": "Next inspection",
       "insurance": "Current insurance",
       "recentFuel": "Recent fill-ups",
@@ -784,6 +787,8 @@
     "subtitle": "Invoices, reports, and vehicle files",
     "uploadTitle": "Upload document",
     "uploadHint": "PDF and images are stored on disk and survive container restarts when UPLOAD_DIR is mounted.",
+    "noOwnVehicle": "Documents can only be stored for vehicles of your own. Add one first.",
+    "addVehicle": "Add vehicle",
     "upload": "Upload",
     "uploading": "Uploading…",
     "uploadSuccess": "Document uploaded.",
@@ -861,6 +866,7 @@
       "subtitle": "Track tuning and upgrades. Power gains update current specifications automatically.",
       "empty": "No modifications recorded yet.",
       "open": "Manage modifications",
+      "view": "View modifications",
       "count": "{count, plural, one {# modification} other {# modifications}}",
       "category": "Category",
       "selectCategory": "Select category",
@@ -1330,6 +1336,7 @@
     "dueInDays": "{days, plural, =0 {today} one {in # day} other {in # days}}",
     "dueInKm": "in {km}",
     "inspectionDue": "Due {date}",
+    "inspectionOverdue": "Overdue since {date}",
     "setup": {
       "prompt": "Quick setup",
       "promptHint": "{count, plural, one {# item needs your input} other {# items need your input}}",

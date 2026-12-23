@@ -88,11 +88,15 @@ export async function saveBackupSettings(input: { directory: string; keep: numbe
   if (!Number.isInteger(input.keep) || input.keep < 1 || input.keep > MAX_KEEP) {
     throw new Error("INVALID_KEEP");
   }
-  const { file } = await getConfig();
+  const { file, directory: previous, defaultDirectory } = await getConfig();
   const directory = input.directory.trim();
   if (directory) await prepareDirectory(directory, file);
   await setAppSetting(APP_SETTING_KEYS.backupDirectory, directory || null);
   await setAppSetting(APP_SETTING_KEYS.backupKeep, String(input.keep));
+  // The error was about the old folder. Clearing it also lets the next run try right away.
+  if ((directory || defaultDirectory) !== previous) {
+    await setAppSetting(APP_SETTING_KEYS.backupLastError, null);
+  }
 }
 
 export async function getBackupStatus() {

@@ -105,6 +105,7 @@ export default async function VehicleDetailPage({ params }: Props) {
             distanceUnit={settings.distanceUnit}
             hiddenFields={settings.hiddenVehicleFields}
             customFields={customFields}
+            canEdit={canEdit}
           />
           {canEdit ? (
             <div className="space-y-4">
