@@ -27,6 +27,7 @@ export async function sendTelegramNotification(
       parse_mode: payload.parseMode ?? "HTML",
       disable_web_page_preview: true,
     }),
+    signal: AbortSignal.timeout(15_000),
   });
 
   const data = (await res.json()) as {

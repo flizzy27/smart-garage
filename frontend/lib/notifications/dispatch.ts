@@ -38,6 +38,16 @@ export function getEnabledChannels(settings: NotificationSettingsRecord) {
   return channels;
 }
 
+/**
+ * Says why a request failed. Leaves out the message, because it can contain the
+ * request URL and with it the Telegram bot token.
+ */
+function failureReason(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown error";
+  const { code } = (error.cause ?? {}) as { code?: unknown };
+  return typeof code === "string" ? code : error.name;
+}
+
 export async function dispatchToEnabledChannels(
   settings: NotificationSettingsRecord,
   payload: NotificationPayload,
@@ -59,13 +69,18 @@ export async function dispatchToEnabledChannels(
         title: payload.title,
         message: payload.message,
         priority: payload.priority,
-      }).then((result) => {
-        if (result.ok) {
-          sentChannels.push("pushover");
-        } else {
-          errors.push(`Pushover: ${result.error}`);
-        }
-      }),
+      }).then(
+        (result) => {
+          if (result.ok) {
+            sentChannels.push("pushover");
+          } else {
+            errors.push(`Pushover: ${result.error}`);
+          }
+        },
+        (error: unknown) => {
+          errors.push(`Pushover: request failed (${failureReason(error)})`);
+        },
+      ),
     );
   }
 
@@ -79,17 +94,26 @@ export async function dispatchToEnabledChannels(
         botToken: settings.telegramBotToken,
         chatId: settings.telegramChatId,
         text: `<b>${escapeTelegramHtml(payload.title)}</b>\n${escapeTelegramHtml(payload.message)}`,
-      }).then((result) => {
-        if (result.ok) {
-          sentChannels.push("telegram");
-        } else {
-          errors.push(`Telegram: ${result.error}`);
-        }
-      }),
+      }).then(
+        (result) => {
+          if (result.ok) {
+            sentChannels.push("telegram");
+          } else {
+            errors.push(`Telegram: ${result.error}`);
+          }
+        },
+        (error: unknown) => {
+          errors.push(`Telegram: request failed (${failureReason(error)})`);
+        },
+      ),
     );
   }
 
   await Promise.all(tasks);
+
+  for (const error of errors) {
+    console.error(`[notifications] ${error}`);
+  }
 
   return { sentChannels, errors };
 }

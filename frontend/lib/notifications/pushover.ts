@@ -24,6 +24,7 @@ export async function sendPushoverNotification(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
+    signal: AbortSignal.timeout(15_000),
   });
 
   const data = (await res.json()) as { status?: number; errors?: string[] };
@@ -47,6 +48,7 @@ export async function validatePushoverUser(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
+    signal: AbortSignal.timeout(15_000),
   });
 
   const data = (await res.json()) as { status?: number; errors?: string[] };

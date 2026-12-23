@@ -162,8 +162,9 @@ export async function runMaintenanceAlertsForAllUsers() {
       ) {
         await sendOdometerReminder(userId, locale, settings);
       }
-    } catch {
+    } catch (error) {
       // Keep the worker resilient — one user failing must not stop others.
+      console.error(`[notifications] alerts for user ${userId} failed:`, error);
     }
   }
 }

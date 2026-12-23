@@ -11,8 +11,9 @@ async function notificationTick() {
       "@/lib/services/notifications"
     );
     await runMaintenanceAlertsForAllUsers();
-  } catch {
+  } catch (error) {
     // Never let the background worker crash the process.
+    console.error("[notifications] worker run failed:", error);
   } finally {
     workerRunning = false;
   }
