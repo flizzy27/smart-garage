@@ -132,3 +132,11 @@ describe("loginWithOidcClaims", () => {
     expect(owner.email).toBe(EMAIL);
   });
 });
+
+it("starts a new account with daily reminders and quiet hours", async () => {
+  await signIn({ sub: "brand-new", preferred_username: "newbie" });
+  expect(await prisma.userNotificationSettings.findFirst()).toMatchObject({
+    minIntervalHours: 24,
+    quietHoursEnabled: true,
+  });
+});

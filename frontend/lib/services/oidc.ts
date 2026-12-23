@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { usernameFromClaims, type OidcClaims } from "@/lib/auth/oidc";
+import { NEW_ACCOUNT_NOTIFICATION_SETTINGS } from "@/lib/repositories/notifications";
 
 /**
  * Resolves an OIDC identity to a local user and returns a fresh session token.
@@ -83,7 +84,7 @@ async function createUserFromClaims(claims: OidcClaims, issuer: string) {
       oidcSubject: claims.sub,
       oidcIssuer: issuer,
       preferences: { create: {} },
-      notificationSettings: { create: {} },
+      notificationSettings: { create: NEW_ACCOUNT_NOTIFICATION_SETTINGS },
     },
   });
 }

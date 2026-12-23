@@ -28,6 +28,15 @@ export type NotificationSettingsRecord = {
   lastOdometerReminderAt: Date | null;
 };
 
+/**
+ * Differs from the column defaults on purpose: those also describe accounts
+ * that existed before, and changing them means rebuilding the table.
+ */
+export const NEW_ACCOUNT_NOTIFICATION_SETTINGS = {
+  minIntervalHours: 24,
+  quietHoursEnabled: true,
+};
+
 const selectFields = {
   pushoverEnabled: true,
   pushoverUserKey: true,

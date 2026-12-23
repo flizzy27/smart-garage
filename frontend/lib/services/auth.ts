@@ -12,6 +12,7 @@ import {
   setSessionCookie,
 } from "@/lib/auth/session";
 import { countUsers, getCurrentUser } from "@/lib/auth/current-user";
+import { NEW_ACCOUNT_NOTIFICATION_SETTINGS } from "@/lib/repositories/notifications";
 import { assertNewPassword } from "@/lib/validations/password";
 
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,32}$/;
@@ -48,7 +49,7 @@ export async function registerUser(input: {
         create: {},
       },
       notificationSettings: {
-        create: {},
+        create: NEW_ACCOUNT_NOTIFICATION_SETTINGS,
       },
     },
   });
@@ -222,7 +223,7 @@ export async function createUserByAdmin(input: {
       displayName: input.displayName?.trim() || username,
       role: "USER",
       preferences: { create: {} },
-      notificationSettings: { create: {} },
+      notificationSettings: { create: NEW_ACCOUNT_NOTIFICATION_SETTINGS },
     },
   });
 }
