@@ -226,7 +226,7 @@
         "description": "Eigenes Hintergrundbild für die App-Oberfläche",
         "empty": "Noch kein Hintergrundbild hochgeladen.",
         "file": "Bilddatei",
-        "hint": "JPEG, PNG, WebP oder GIF. Max. 10 MB.",
+        "hint": "JPEG, PNG, WebP oder GIF. Große Fotos werden automatisch verkleinert.",
         "upload": "Hintergrund setzen",
         "uploading": "Hochladen…",
         "uploaded": "Hintergrundbild gespeichert",
@@ -784,7 +784,14 @@
   },
   "common": {
     "comingSoon": "Demnächst",
-    "mockData": "Beispieldaten"
+    "mockData": "Beispieldaten",
+    "confirmDelete": {
+      "title": "Wirklich löschen?",
+      "description": "„{subject}“ wird gelöscht. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Löschen",
+      "pending": "Löschen…",
+      "cancel": "Abbrechen"
+    }
   },
   "vehicles": {
     "title": "Fahrzeuge",
@@ -999,15 +1006,17 @@
       "selectFuelType": "Kraftstoff wählen",
       "mileage": "Kilometerstand",
       "image": "Fahrzeugfoto",
-      "imageHint": "JPEG, PNG, WebP oder GIF. Max. 10 MB.",
+      "imageHint": "JPEG, PNG, WebP oder GIF. Große Fotos werden automatisch verkleinert.",
       "noImage": "Kein Foto ausgewählt",
       "notes": "Notizen",
       "cancel": "Abbrechen",
       "saving": "Speichern…",
       "displacementCc": "Hubraum",
-      "yearMissingHint": "Dein Baujahr fehlt im Katalog? Bei manchen Modellen ist nur das neueste Jahr hinterlegt.",
+      "yearMissingHint": "Dein Baujahr fehlt im Katalog? Wähle das nächstliegende Jahr und ändere danach unten das Baujahr.",
       "yearMissingAction": "Fahrzeug stattdessen manuell eintragen",
-      "carriedOverFromCatalog": "Marke und Modell wurden aus deiner Katalogauswahl übernommen — bei Bedarf anpassen."
+      "carriedOverFromCatalog": "Marke und Modell wurden aus deiner Katalogauswahl übernommen — bei Bedarf anpassen.",
+      "ownYear": "Baujahr deines Fahrzeugs",
+      "ownYearHint": "Weicht es vom Katalog ab, trag hier dein Jahr ein. Die Katalogauswahl bleibt erhalten."
     },
     "fuelTypes": {
       "PETROL": "Benzin",

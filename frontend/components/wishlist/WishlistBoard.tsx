@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -161,16 +162,12 @@ export function WishlistBoard({
                         </Button>
                       ) : null,
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
+                  <ConfirmButton
+                    label={t("delete")}
+                    subject={item.title}
+                    action={() => deleteWishlistAction(item.id)}
                     className="px-3 py-1.5 text-xs"
-                    onClick={() =>
-                      void deleteWishlistAction(item.id).then(() => router.refresh())
-                    }
-                  >
-                    {t("delete")}
-                  </Button>
+                  />
                 </div>
               </CardContent>
             </Card>

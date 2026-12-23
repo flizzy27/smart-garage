@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { SidebarNav } from "./SidebarNav";
 import { IconChevronLeft, IconChevronRight, IconClose } from "./NavIcons";
 import { UserSessionBar } from "@/components/auth/UserSessionBar";
 import { AppLogo } from "@/components/brand/AppLogo";
 import { useSidebar } from "./SidebarContext";
+import { useFocusTrap } from "@/components/ui/useOverlay";
 import { useAppearance } from "@/providers/AppearanceProvider";
 
 type SidebarProps = {
@@ -24,6 +26,17 @@ export function Sidebar({ mobileOpen, onMobileClose, translucent = false, blurSt
   // reflects the current release — no hardcoded version string to update.
   const appVersion = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
 
+  const menuRef = useRef<HTMLElement>(null);
+  useFocusTrap(menuRef, mobileOpen);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onMobileClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen, onMobileClose]);
+
   const sidebarBg = translucent ? "bg-sidebar/92" : "bg-sidebar";
   const hasGradient = designPreset !== "default";
 
@@ -38,12 +51,14 @@ export function Sidebar({ mobileOpen, onMobileClose, translucent = false, blurSt
       ) : null}
 
       <aside
-        className={`group/sidebar safe-pt safe-pb safe-pl fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r border-sidebar-border ${sidebarBg} transition-[width,transform] duration-200 lg:static lg:z-auto lg:translate-x-0 ${
+        ref={menuRef}
+        className={`group/sidebar safe-pt safe-pb safe-pl fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r border-sidebar-border ${sidebarBg} transition-[width,transform] duration-200 lg:sticky lg:bottom-auto lg:z-auto lg:h-dvh lg:translate-x-0 ${
           collapsed ? "w-[4.5rem]" : "w-64"
         } ${
           mobileOpen
             ? "translate-x-0 pointer-events-auto"
-            : "-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0"
+            : // `invisible` also takes the closed menu out of the tab order.
+              "-translate-x-full invisible pointer-events-none max-lg:transition-[translate,visibility] lg:visible lg:pointer-events-auto lg:translate-x-0"
         }`}
         style={translucent ? blurStyle : undefined}
       >

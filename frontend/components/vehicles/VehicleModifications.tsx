@@ -20,6 +20,7 @@ import {
   type ModificationActionResult,
 } from "@/lib/actions/modifications";
 import { formatEuros } from "@/lib/money";
+import { formatCalendarDate } from "@/lib/regional/date";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { SerializedModification } from "@/lib/vehicles/serialize";
 
@@ -212,7 +213,7 @@ function ModificationRow({
         <p className="text-xs text-muted-foreground">
           {tCat(mod.category)}
           {mod.installedAt
-            ? ` · ${new Date(mod.installedAt).toLocaleDateString(locale)}`
+            ? ` · ${formatCalendarDate(mod.installedAt, locale)}`
             : ""}
           {mod.costCents
             ? ` · ${formatEuros(Number(mod.costCents), locale, mod.currency ?? "EUR")}`
