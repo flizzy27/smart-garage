@@ -116,12 +116,28 @@ export function canDeliverNow(
   return scheduledAllowed;
 }
 
+/**
+ * With window-only delivery an interval of whole days means "the next window",
+ * which can open up to two hours early: one for a send late in the previous
+ * window, one for the start of daylight saving time. Without this slack the
+ * reminder drifts out of its window and skips a day.
+ */
+const WINDOW_SLACK_HOURS = 2;
+
 export function minIntervalElapsed(
+  settings: Pick<
+    NotificationSettingsRecord,
+    "deliveryImmediate" | "deliveryScheduled"
+  >,
   lastSent: Date | null | undefined,
   minIntervalHours: number,
   at: Date = new Date(),
 ): boolean {
   if (!lastSent) return true;
-  const elapsedMs = at.getTime() - lastSent.getTime();
-  return elapsedMs >= minIntervalHours * 60 * 60 * 1000;
+  const windowOnly = settings.deliveryScheduled && !settings.deliveryImmediate;
+  const hours =
+    windowOnly && minIntervalHours >= 24
+      ? minIntervalHours - WINDOW_SLACK_HOURS
+      : minIntervalHours;
+  return at.getTime() - lastSent.getTime() >= hours * 60 * 60 * 1000;
 }

@@ -136,28 +136,6 @@ export async function testAllNotificationsForCurrentUser(locale: "en" | "de") {
   return testAllNotificationChannels(settings, locale);
 }
 
-export async function maybeSendMaintenanceAlerts(userId: string, locale: "en" | "de") {
-  const settings = await findNotificationSettings(userId);
-  if (!settings) return;
-
-  if (getEnabledChannels(settings).length === 0) return;
-  if (!canDeliverNow(settings)) return;
-
-  if (minIntervalElapsed(settings.lastMaintenanceAlertAt, settings.minIntervalHours)) {
-    await sendMaintenanceDueAlerts(userId, locale, settings);
-  }
-
-  if (
-    settings.eventOdometerReminder &&
-    minIntervalElapsed(
-      settings.lastOdometerReminderAt,
-      settings.odometerReminderDays * 24,
-    )
-  ) {
-    await sendOdometerReminder(userId, locale, settings);
-  }
-}
-
 /**
  * Background-worker entry point: iterates every user with notification
  * settings + at least one enabled channel and fires their due/overdue /
@@ -171,7 +149,11 @@ export async function runMaintenanceAlertsForAllUsers() {
       if (!canDeliverNow(settings)) continue;
 
       if (
-        minIntervalElapsed(settings.lastMaintenanceAlertAt, settings.minIntervalHours)
+        minIntervalElapsed(
+          settings,
+          settings.lastMaintenanceAlertAt,
+          settings.minIntervalHours,
+        )
       ) {
         await sendMaintenanceDueAlerts(userId, locale, settings);
       }
@@ -179,6 +161,7 @@ export async function runMaintenanceAlertsForAllUsers() {
       if (
         settings.eventOdometerReminder &&
         minIntervalElapsed(
+          settings,
           settings.lastOdometerReminderAt,
           settings.odometerReminderDays * 24,
         )
