@@ -20,6 +20,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -372,16 +373,13 @@ function ScheduleCard({
           </Button>
         </Link>
         {canEdit ? (
-          <Button
-            type="button"
-            variant="ghost"
+          <ConfirmButton
+            label={t("remove")}
             className="px-3 py-1.5 text-xs"
-            onClick={async () => {
-              await deleteScheduleAction(schedule.id, schedule.vehicleId);
-            }}
-          >
-            {t("remove")}
-          </Button>
+            subject={`${schedule.name} · ${schedule.vehicleName}`}
+            consequence={t("removeScheduleHint")}
+            action={() => deleteScheduleAction(schedule.id, schedule.vehicleId)}
+          />
         ) : null}
       </div>
 

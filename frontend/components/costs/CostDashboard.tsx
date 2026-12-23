@@ -47,8 +47,8 @@ function AmountList({
         ) : (
           rows.map((row) => (
             <div key={row.key} className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate">{row.label}</span>
-              <span className="shrink-0 text-right font-medium tabular-nums">
+              <span className="min-w-[35%] break-words">{row.label}</span>
+              <span className="min-w-0 text-right font-medium tabular-nums">
                 {row.value}
                 {row.detail ? (
                   <span className="block text-xs font-normal text-muted-foreground">

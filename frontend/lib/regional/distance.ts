@@ -53,11 +53,19 @@ export function formDistanceValue(km: number | null | undefined, unit: DistanceU
   return Math.round(kmToPreferred(km, unit));
 }
 
+/**
+ * Pass the km the field was filled with as `storedKm`: miles are shown rounded,
+ * so an unchanged value must give back exactly the stored distance.
+ */
 export function parseFormDistanceToKm(
   value: FormDataEntryValue | null,
   unit: DistanceUnit,
+  storedKm: FormDataEntryValue | null = null,
 ): number | undefined {
   if (value == null || value === "") return undefined;
+  if (storedKm && String(formDistanceValue(Number(storedKm), unit)) === value) {
+    return Number(storedKm);
+  }
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return undefined;
   // Not clamped: a negative entry has to reach the validation.

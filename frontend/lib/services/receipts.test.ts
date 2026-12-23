@@ -21,12 +21,12 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", databaseUrl);
   vi.stubEnv("UPLOAD_DIR", path.join(dir, "uploads"));
   ({ prisma } = await import("@/lib/prisma"));
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 it("links a receipt to its fill-up, for the owner only, and keeps it in a backup", async () => {

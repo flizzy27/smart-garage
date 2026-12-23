@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { formatCurrency, formatDate } from "@/lib/regional/format";
+import { formatCurrency } from "@/lib/regional/format";
+import { formatCalendarDate } from "@/lib/regional/date";
 import { formatDistance } from "@/lib/regional/distance";
 import { renderMarkdownToSafeHtml } from "@/lib/notes/markdown";
 import { EditMaintenanceRecordDialog } from "@/components/maintenance/EditMaintenanceRecordDialog";
@@ -127,7 +128,7 @@ export function MaintenanceHistoryTimeline({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground">
-                      {formatDate(performedDate, locale, {
+                      {formatCalendarDate(performedDate, locale, {
                         day: "numeric",
                         month: "long",
                         year: "numeric",

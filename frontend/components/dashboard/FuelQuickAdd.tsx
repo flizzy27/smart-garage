@@ -10,19 +10,18 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { IconExpenses } from "@/components/layout/NavIcons";
+import type { VehicleOption } from "@/lib/repositories/vehicles";
+import { FillKindFields } from "@/components/fuel/FuelFields";
+import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
+import { todayIsoDate } from "@/lib/regional/date";
+import { distanceUnitLabel, formDistanceValue } from "@/lib/regional/distance";
 import { volumeUnitLabel } from "@/lib/regional/volume";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
-
-type VehicleOption = { id: string; label: string };
 
 type Props = {
   vehicles: VehicleOption[];
   defaultVehicleId?: string;
 };
-
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 const OPEN_STATE_KEY = "smart-garage-quickfuel-open";
 
@@ -39,6 +38,9 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
   // Collapsed by default; the user's per-device choice is remembered so it never
   // becomes annoying to keep re-opening or re-closing.
   const [open, setOpen] = useState(false);
+  const [vehicleId, setVehicleId] = useState(defaultVehicleId ?? vehicles[0]?.id ?? "");
+  const currentKm = vehicles.find((v) => v.id === vehicleId)?.odometerKm ?? 0;
+  const checkOdometer = useOdometerCheck((id) => vehicles.find((v) => v.id === id)?.odometerKm);
   const [state, form, pending] = useFormAction<FuelActionResult>(createFuelEntryAction, null);
 
   useEffect(() => {
@@ -109,14 +111,18 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
         </div>
       ) : null}
 
-      <ActionForm form={form} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <input type="hidden" name="filledAt" value={todayIsoDate()} />
+      <ActionForm
+        form={form}
+        confirm={checkOdometer}
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        <input type="hidden" name="filledAt" value={todayIsoDate(settings.timezone)} />
         <input type="hidden" name="liters" value={liters} />
         <input type="hidden" name="currency" value={settings.currency} />
         <input type="hidden" name="distanceUnit" value={settings.distanceUnit} />
         <input type="hidden" name="volumeUnit" value={settings.volumeUnit} />
 
-        <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+        <div className="space-y-1.5">
           <Label htmlFor="quick-fuel-vehicle" required>
             {t("vehicle")}
           </Label>
@@ -124,7 +130,8 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
             id="quick-fuel-vehicle"
             name="vehicleId"
             required
-            defaultValue={defaultVehicleId ?? vehicles[0]?.id ?? ""}
+            value={vehicleId}
+            onChange={(e) => setVehicleId(e.target.value)}
           >
             {vehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
@@ -136,7 +143,7 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
 
         <div className="space-y-1.5">
           <Label htmlFor="quick-fuel-amount" required>
-            {t("amount")}
+            {t("amount")} ({settings.currency})
           </Label>
           <Input
             id="quick-fuel-amount"
@@ -174,6 +181,23 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
             value={liters ? `${liters} ${volumeLabel}` : "—"}
             className="bg-muted/50 text-muted-foreground"
           />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="quick-fuel-odometer">
+            {t("odometer")} ({distanceUnitLabel(settings.distanceUnit)})
+          </Label>
+          <Input
+            id="quick-fuel-odometer"
+            name="odometerKm"
+            type="number"
+            min={0}
+            placeholder={String(formDistanceValue(currentKm, settings.distanceUnit))}
+          />
+        </div>
+
+        <div className="sm:col-span-2 lg:col-span-3">
+          <FillKindFields idPrefix="quick-fuel" />
         </div>
 
         <div className="flex items-end sm:col-span-2 lg:col-span-1">

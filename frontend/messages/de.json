@@ -83,7 +83,8 @@
       "saving": "Speichern…",
       "saved": "Tankvorgang gespeichert",
       "pricePerVolume": "Preis / {unit}",
-      "volume": "Menge ({unit})"
+      "volume": "Menge ({unit})",
+      "odometer": "Kilometerstand"
     },
     "dueSoon": {
       "title": "Fällig in 30 Tagen",
@@ -651,7 +652,9 @@
         "fileTooLarge": "Datei zu groß"
       },
       "open": "Beleg „{name}“ öffnen (neuer Tab)"
-    }
+    },
+    "intervalEmptyHint": "Feld leer lassen, um das Intervall zu entfernen.",
+    "removeScheduleHint": "Für diese Wartung wird nicht mehr erinnert. Der Verlauf bleibt erhalten."
   },
   "history": {
     "title": "Verlauf",
@@ -1222,7 +1225,6 @@
     "save": "Speichern",
     "saving": "Speichern…",
     "added": "Ausgabe gespeichert",
-    "deleted": "Ausgabe gelöscht",
     "delete": "Löschen",
     "listTitle": "Alle Ausgaben",
     "empty": "Noch keine Ausgaben erfasst.",
@@ -1235,7 +1237,11 @@
       "REPAIR": "Reparatur",
       "ACCESSORY": "Zubehör",
       "OTHER": "Sonstiges"
-    }
+    },
+    "edit": "Bearbeiten",
+    "editTitle": "Ausgabe bearbeiten",
+    "cancel": "Abbrechen",
+    "fromService": "Im Verlauf bearbeiten"
   },
   "fuel": {
     "title": "Kraftstoff",
@@ -1251,7 +1257,6 @@
     "save": "Speichern",
     "saving": "Speichern…",
     "added": "Tankvorgang gespeichert",
-    "deleted": "Eintrag gelöscht",
     "delete": "Löschen",
     "listTitle": "Tankhistorie",
     "empty": "Noch keine Tankvorgänge erfasst.",
@@ -1276,7 +1281,15 @@
       "costPerDistance": "Kosten / 100 {unit}",
       "mainCurrencyOnly": "Preise und Verläufe zeigen nur Tankvorgänge in {currency}."
     },
-    "volume": "Menge ({unit})"
+    "volume": "Menge ({unit})",
+    "edit": "Bearbeiten",
+    "editTitle": "Tankvorgang bearbeiten",
+    "cancel": "Abbrechen",
+    "isFullTank": "Vollgetankt",
+    "missedPrevious": "Vorherige Tankung fehlt",
+    "partial": "teilweise",
+    "fillKindHint": "Der Verbrauch wird von voll zu voll gemessen.",
+    "deleteOdometer": "Der Kilometerstand dieses Eintrags entfällt ebenfalls."
   },
   "reminders": {
     "title": "Erinnerungen",
@@ -1315,6 +1328,8 @@
       "statusDueSoon": "Bald fällig",
       "statusUnset": "Noch nicht eingerichtet"
     },
+    "overdueByDays": "{days, plural, one {# Tag} other {# Tage}} überfällig",
+    "overdueByKm": "{km} überfällig",
     "deadlinesTitle": "HU/AU und Versicherung",
     "insurance": "Versicherung {provider}",
     "insuranceRenews": "Verlängert sich {date}",
@@ -1466,7 +1481,6 @@
     "save": "Stand speichern",
     "saving": "Wird gespeichert…",
     "added": "Stand gespeichert.",
-    "deleted": "Stand gelöscht.",
     "delete": "Löschen",
     "listTitle": "Erfasste Stände",
     "empty": "Noch keine Stände erfasst.",
@@ -1482,7 +1496,8 @@
     "charts": {
       "readings": "Kilometerstand im Zeitverlauf",
       "monthlyDistance": "Strecke pro Monat"
-    }
+    },
+    "deleteHint": "Ist das der aktuelle Stand, gilt wieder der höchste verbleibende."
   },
   "fuelCalculator": {
     "title": "Spritkostenrechner",
@@ -1780,7 +1795,17 @@
     "pushoverIncomplete": "Pushover braucht einen User Key und ein App Token.",
     "telegramIncomplete": "Telegram braucht ein Bot-Token und eine Chat-ID.",
     "noDelivery": "Bitte wähle mindestens eine Zustellung.",
-    "noEvent": "Bitte wähle mindestens ein Ereignis."
+    "noEvent": "Bitte wähle mindestens ein Ereignis.",
+    "expenseFromService": "Diese Ausgabe gehört zu einer Wartung. Bitte dort die Kosten ändern."
+  },
+  "confirmSave": {
+    "title": "Stimmt das so?",
+    "save": "Trotzdem speichern",
+    "back": "Noch mal prüfen"
+  },
+  "odometerCheck": {
+    "high": "Eingegeben sind {entered}. Das Fahrzeug steht bei {current}. Das ist ein ungewöhnlich großer Sprung.",
+    "low": "Eingegeben sind {entered}. Das Fahrzeug steht schon bei {current}."
   },
   "notFound": {
     "title": "Seite nicht gefunden",

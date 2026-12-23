@@ -9,10 +9,11 @@ import {
   listOdometerLogsForOwner,
   type SerializedOdometerLog,
 } from "@/lib/repositories/odometer";
-import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
+import { dropOdometerReading, raiseOdometer } from "@/lib/repositories/vehicle-odometer";
 import { listVehicleOptions, type VehicleOption } from "@/lib/repositories/vehicles";
 import { resolveVehicleAccess } from "@/lib/vehicles/access";
 import { prisma } from "@/lib/prisma";
+import { MAX_ODOMETER_KM } from "@/lib/validations/odometer";
 
 export type OdometerPageData = {
   logs: SerializedOdometerLog[];
@@ -52,7 +53,7 @@ export async function logOdometerReading(input: {
   const access = await resolveVehicleAccess(userId, input.vehicleId);
   if (!access?.canEdit) throw new Error("VEHICLE_NOT_FOUND");
 
-  if (!Number.isFinite(input.odometerKm) || input.odometerKm < 0) {
+  if (!Number.isFinite(input.odometerKm) || input.odometerKm < 0 || input.odometerKm > MAX_ODOMETER_KM) {
     throw new Error("ODOMETER_INVALID");
   }
 
@@ -66,22 +67,12 @@ export async function logOdometerReading(input: {
     note: input.note ?? null,
   });
 
-  const vehicle = await prisma.vehicle.findUnique({
-    where: { id: input.vehicleId },
-    select: { currentOdometerKm: true },
-  });
-
-  if (vehicle && odometerKm > vehicle.currentOdometerKm) {
-    await prisma.vehicle.update({
-      where: { id: input.vehicleId },
-      data: { currentOdometerKm: odometerKm },
-    });
-  }
+  await raiseOdometer(prisma, input.vehicleId, odometerKm);
 }
 
 export async function deleteOdometerReading(logId: string) {
   const userId = await getCurrentUserId();
   const deleted = await deleteOdometerLogEntry(logId, userId);
   if (!deleted) throw new Error("ODOMETER_LOG_NOT_FOUND");
-  await dropOdometerReading(prisma, deleted.vehicleId, deleted.odometerKm);
+  await dropOdometerReading(prisma, deleted);
 }

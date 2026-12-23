@@ -60,7 +60,8 @@ export function FuelLineChart({
     <div className="space-y-2">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full text-accent"
+        className="w-full text-accent"
+        style={{ height }}
         preserveAspectRatio="none"
         role="img"
         aria-hidden
@@ -78,12 +79,13 @@ export function FuelLineChart({
           const x = padX + (i / (data.length - 1)) * (width - padX * 2);
           const y = height - padY - ((d.value - min) / range) * (height - padY * 2);
           return (
-            <circle
+            // A dot that stays round although the drawing is stretched.
+            <path
               key={d.date}
-              cx={x}
-              cy={y}
-              r="1.8"
-              fill={color}
+              d={`M${x} ${y}h0.001`}
+              stroke={color}
+              strokeWidth="6"
+              strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
           );
@@ -128,7 +130,8 @@ export function FuelBarChart({
     <div className="space-y-2">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full"
+        className="w-full"
+        style={{ height }}
         preserveAspectRatio="none"
         role="img"
         aria-hidden
@@ -144,7 +147,8 @@ export function FuelBarChart({
               y={y}
               width={barWidth}
               height={barHeight}
-              rx="1.5"
+              rx="0.4"
+              ry="3"
               fill={color}
               opacity={0.85}
               vectorEffect="non-scaling-stroke"

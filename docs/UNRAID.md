@@ -43,7 +43,14 @@ Uses `ghcr.io/flizzy27/smart-garage:latest`.
 
 ## Backup
 
-Copy `/mnt/user/appdata/smart-garage` (entire folder), or use **Settings → Data & export** in the app.
+**Settings → Data & export** in the app, or copy the whole AppData folder:
+
+1. **Docker** → stop **smart-garage** (a copy taken while it runs can be incomplete).
+2. Copy `/mnt/user/appdata/smart-garage`.
+3. Start the container.
+
+To restore, stop the container, replace the folder with your copy, run
+`chown -R 1001:1001 /mnt/user/appdata/smart-garage` and start it again.
 
 ## Troubleshooting
 
@@ -52,7 +59,8 @@ Copy `/mnt/user/appdata/smart-garage` (entire folder), or use **Settings → Dat
 | App not in **Apps** search | Update Community Applications, then search again |
 | Pull error | Ensure GHCR package is public (GitHub → Packages) |
 | Port conflict | Use 3001 or another free port in the template |
-| Container exits on start | Update to latest via **Force Update** |
+| Container exits on start | Open the log. For `no write access`, run `chown -R 1001:1001 /mnt/user/appdata/smart-garage`; otherwise update via **Force Update** |
+| Shows **unhealthy** right after installing | The first start loads the vehicle catalog, which can take several minutes. The log shows the progress |
 | Notifications not arriving | Check **Settings → Notifications**: provider enabled, credentials saved, quiet hours not active. Delivery runs in the container — the browser does not need to be open. |
 
 More: [INSTALL.md](./INSTALL.md)

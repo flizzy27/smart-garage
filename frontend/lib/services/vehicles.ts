@@ -1,3 +1,9 @@
+import { prisma } from "@/lib/prisma";
+import { createOdometerLogEntry } from "@/lib/repositories/odometer";
+import { INITIAL_READING, recordManualOdometer } from "@/lib/repositories/vehicle-odometer";
+import { findPreferencesForUser } from "@/lib/repositories/preferences";
+import { todayIsoDate } from "@/lib/regional/date";
+import { MAX_ODOMETER_KM } from "@/lib/validations/odometer";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { resolveCatalogModelYear } from "@/lib/catalog/resolve-spec";
 import {
@@ -6,7 +12,6 @@ import {
 } from "@/lib/repositories/documents";
 import {
   countAccessibleVehicles,
-  createOdometerLog,
   createVehicle,
   findAccessibleVehicle,
   listAccessibleVehicles,
@@ -237,12 +242,17 @@ export async function getVehicleCountForCurrentUser() {
   return countAccessibleVehicles(userId);
 }
 
+async function todayFor(userId: string) {
+  const { timezone } = await findPreferencesForUser(userId);
+  return new Date(todayIsoDate(timezone));
+}
+
 export async function updateOdometerForCurrentUser(
   vehicleId: string,
   currentOdometerKm: number,
 ): Promise<{ success: boolean; error?: VehicleActionError }> {
   try {
-    if (!Number.isInteger(currentOdometerKm) || currentOdometerKm < 0) {
+    if (!Number.isInteger(currentOdometerKm) || currentOdometerKm < 0 || currentOdometerKm > MAX_ODOMETER_KM) {
       return { success: false, error: { code: "mileageInvalid" } };
     }
     const userId = await getCurrentUserId();
@@ -250,7 +260,12 @@ export async function updateOdometerForCurrentUser(
     if (result.count === 0) {
       return { success: false, error: { code: "notFound" } };
     }
-    await createOdometerLog(vehicleId, userId, currentOdometerKm);
+    await recordManualOdometer(prisma, {
+      vehicleId,
+      userId,
+      odometerKm: currentOdometerKm,
+      day: await todayFor(userId),
+    });
     return { success: true };
   } catch {
     return { success: false, error: { code: "unknown" } };
@@ -266,6 +281,16 @@ export async function createVehicleForCurrentUser(
     const input = parseVehicleFormData(formData);
     const payload = await buildVehiclePayload(input, ownerUserId);
     const vehicle = await createVehicle(payload);
+    // Without its own entry this reading would be lost once a later one is deleted.
+    if (vehicle.currentOdometerKm > 0) {
+      await createOdometerLogEntry({
+        vehicleId: vehicle.id,
+        userId: ownerUserId,
+        odometerKm: vehicle.currentOdometerKm,
+        recordedAt: await todayFor(ownerUserId),
+        source: INITIAL_READING,
+      });
+    }
 
     const { seedDefaultSchedulesForVehicle } = await import(
       "@/lib/services/maintenance"
@@ -316,6 +341,15 @@ export async function updateVehicleForCurrentUser(
     const result = await updateVehicle(vehicleId, existing.ownerUserId, updateData);
     if (result.count === 0) {
       return { success: false, error: { code: "notFound" } };
+    }
+
+    if (input.currentOdometerKm !== existing.currentOdometerKm) {
+      await recordManualOdometer(prisma, {
+        vehicleId,
+        userId,
+        odometerKm: input.currentOdometerKm,
+        day: await todayFor(userId),
+      });
     }
 
     await upsertVehicleCurrentSpec(vehicleId, payload.currentSpec);

@@ -1,3 +1,4 @@
+import { formatCalendarDate } from "@/lib/regional/date";
 import { getTranslations } from "next-intl/server";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { formatIntervalLabel } from "@/lib/maintenance/display";
@@ -81,7 +82,7 @@ export async function ScheduleDetailHeader({
           <dt className="text-xs text-muted-foreground">{tDetail("lastService")}</dt>
           <dd className="font-medium text-foreground">
             {schedule.lastPerformedAt
-              ? new Date(schedule.lastPerformedAt).toLocaleDateString()
+              ? formatCalendarDate(schedule.lastPerformedAt, locale)
               : "—"}
           </dd>
         </div>

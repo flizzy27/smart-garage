@@ -19,6 +19,8 @@ export type InsuranceCostPolicy = {
   startDay: string;
   endDay: string;
   autoRenew: boolean;
+  /** Replaced by a later policy, see `isSupersededPolicy`. */
+  superseded: boolean;
 };
 
 export type CostChartPoint = { date: string; label: string; value: number };
@@ -33,12 +35,18 @@ function monthStart(day: string, offset = 0): string {
   return toDay(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + offset, 1));
 }
 
+/** Categories under which people book a modification as an expense. */
+const MODIFICATION_EXPENSES = ["ACCESSORY", "REPAIR", "OTHER"];
+
 /**
  * Adds fill-ups or modifications to the expenses, except those that were
- * entered as an expense as well: same vehicle, day and amount.
+ * entered as an expense as well: same vehicle, day, amount and kind. Round
+ * amounts are common, so an equal tax payment must not swallow a fill-up.
  */
 export function withoutDuplicates(expenses: CostItem[], others: CostItem[]): CostItem[] {
-  const key = (i: CostItem) => [i.vehicleId, i.day, i.cents, i.currency].join("|");
+  const kind = (i: CostItem) =>
+    MODIFICATION_EXPENSES.includes(i.category) ? "MODIFICATION" : i.category;
+  const key = (i: CostItem) => [i.vehicleId, i.day, i.cents, i.currency, kind(i)].join("|");
   const booked = new Map<string, number>();
   for (const expense of expenses) {
     booked.set(key(expense), (booked.get(key(expense)) ?? 0) + 1);
@@ -53,7 +61,7 @@ export function withoutDuplicates(expenses: CostItem[], others: CostItem[]): Cos
 
 /**
  * Spreads yearly premiums over the insured months. A renewing policy goes on
- * until the vehicle's next policy starts. In a calendar year with insurance
+ * after its end unless another one has replaced it. In a calendar year with insurance
  * expenses for the vehicle those count instead, so nothing is counted twice.
  */
 export function insuranceCosts(
@@ -70,16 +78,8 @@ export function insuranceCosts(
   const items: CostItem[] = [];
 
   for (const policy of policies) {
-    let end = policy.endDay;
-    if (policy.autoRenew) {
-      const nextStart = policies
-        .filter((p) => p.vehicleId === policy.vehicleId && p.startDay > policy.startDay)
-        .map((p) => p.startDay)
-        .sort()[0];
-      const renewedUntil = nextStart ? toDay(toTime(nextStart) - DAY_MS) : lastDay;
-      if (renewedUntil > end) end = renewedUntil;
-    }
-    if (end > lastDay) end = lastDay;
+    const renews = policy.autoRenew && !policy.superseded;
+    const end = renews || policy.endDay > lastDay ? lastDay : policy.endDay;
 
     for (let month = monthStart(policy.startDay); month <= end; month = monthStart(month, 1)) {
       if (bookedYears.has(`${policy.vehicleId}|${month.slice(0, 4)}`)) continue;

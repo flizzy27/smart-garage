@@ -39,12 +39,12 @@ beforeAll(async () => {
   ({ getCurrentUser } = await import("@/lib/auth/current-user"));
   ({ hashPassword } = await import("@/lib/auth/password"));
   ({ resetThrottle } = await import("@/lib/auth/login-throttle"));
-}, 60_000);
+});
 
 afterAll(async () => {
   await prisma?.$disconnect();
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
 const OLD = "old-password";
