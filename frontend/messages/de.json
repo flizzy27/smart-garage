@@ -467,6 +467,35 @@
           "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
           "failed": "Aktion fehlgeschlagen"
         }
+      },
+      "databaseBackup": {
+        "title": "Automatische Sicherung",
+        "description": "Sichert einmal am Tag die ganze Datenbank mit allen Benutzern, auch im laufenden Betrieb. Nur für Admins sichtbar.",
+        "lastBackup": "Letzte Sicherung",
+        "never": "Noch keine Sicherung",
+        "stored": "{count, plural, one {# Sicherung} other {# Sicherungen}}, zusammen {size} MB, in {folder}",
+        "lastError": "Letzter Versuch am {time} fehlgeschlagen.",
+        "backUpNow": "Jetzt sichern",
+        "running": "Sichern…",
+        "done": "Sicherung erstellt.",
+        "folder": "Zielordner",
+        "folderHint": "Pfad im Container. Leer lassen für den Standard. Ein anderer Ordner muss im Container als Pfad eingebunden sein. Vorhandene Sicherungen bleiben im alten Ordner.",
+        "keep": "Anzahl täglicher Sicherungen",
+        "keepHint": "Ältere werden gelöscht. Dazu kommen bis zu 3 Sicherungen, die vor Updates entstehen.",
+        "save": "Speichern",
+        "saving": "Speichern…",
+        "saved": "Gespeichert.",
+        "notIncluded": "Fotos und Dokumente sind nicht enthalten, sie liegen im Ordner uploads. Die Sicherung enthält Zugangsdaten, zum Beispiel für Benachrichtigungen. Liegt sie auf derselben Festplatte, schützt sie nicht vor deren Ausfall.",
+        "errors": {
+          "notAbsolute": "Bitte einen vollständigen Pfad angeben, zum Beispiel /backups.",
+          "notWritable": "Der Ordner lässt sich nicht anlegen oder beschreiben. Prüfe Pfad und Rechte.",
+          "notMapped": "Dieser Ordner ist nicht im Container eingebunden. Sicherungen darin wären nach dem nächsten Update weg.",
+          "noSpace": "Zu wenig freier Speicherplatz im Zielordner.",
+          "damaged": "Die Kopie ist beschädigt und wurde verworfen. Das kann auf einen Fehler in der Datenbank oder der Festplatte hinweisen.",
+          "failed": "Die Sicherung ist fehlgeschlagen. Mehr dazu steht im Container-Log.",
+          "forbidden": "Das dürfen nur Admins.",
+          "keepInvalid": "Bitte eine ganze Zahl von 1 bis 60 angeben."
+        }
       }
     }
   },

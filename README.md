@@ -120,6 +120,8 @@ Pin a version: `ghcr.io/flizzy27/smart-garage:v0.15.0`
 
 ## 💾 Backup
 
+**Automatic backup:** the database is copied to `/data/backups` once a day and before updates that change it. Photos and documents are not included. Admins see the status under Settings → **Data & export**. How to restore: [docs/UNRAID.md](docs/UNRAID.md#restore-an-automatic-backup).
+
 **In-app backup:** Settings → **Data & export** — download a full JSON backup (restorable) or a CSV export of expenses.
 
 **Manual backup** — archive your AppData / volume:

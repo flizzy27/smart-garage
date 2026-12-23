@@ -27,7 +27,8 @@ vi.mock("@/lib/storage/local", async (importOriginal) => {
   };
 });
 
-type Backup = Record<string, unknown> & Record<string, Array<Record<string, unknown>>>;
+type Row = Record<string, unknown>;
+type Backup = Row & Record<string, Row[]>;
 
 const frontendDir = path.resolve(__dirname, "..", "..");
 const HTML = Buffer.from("<script>alert(1)</script>").toString("base64");
@@ -234,6 +235,124 @@ describe("restoring a user's own backup", () => {
     expect((await prisma.note.findFirstOrThrow()).vehicleId).toBeNull();
   });
 
+  it("keeps the fields added in schema version 4, and fills them in for older files", async () => {
+    const vehicle = await prisma.vehicle.create({
+      data: {
+        ownerUserId: alice,
+        maintenanceSchedules: { create: { baselineOdometerKm: 40_000 } },
+        insurancePolicies: {
+          create: {
+            provider: "A",
+            premiumCents: BigInt(1),
+            startDate: DAY,
+            endDate: DAY,
+            reminderWeeksBefore: 12,
+          },
+        },
+      },
+    });
+    const fuel = await prisma.fuelEntry.create({
+      data: {
+        vehicleId: vehicle.id,
+        filledAt: DAY,
+        totalCostCents: BigInt(5_000),
+        isFullTank: false,
+        missedPrevious: true,
+        createdByUserId: alice,
+      },
+    });
+    await prisma.odometerLog.create({
+      data: { vehicleId: vehicle.id, odometerKm: 1, source: "initial", createdByUserId: alice },
+    });
+    const receipt = await addDocument(alice, vehicle.id, "receipt");
+    await prisma.document.update({ where: { id: receipt.id }, data: { fuelEntryId: fuel.id } });
+    await prisma.userNotificationSettings.create({
+      data: {
+        userId: alice,
+        eventInspectionDue: false,
+        eventInsuranceExpiring: false,
+        pushoverLastError: "invalid token",
+      },
+    });
+    const state = async () => ({
+      schedule: (await prisma.vehicleMaintenanceSchedule.findFirstOrThrow()).baselineOdometerKm,
+      policy: (await prisma.insurancePolicy.findFirstOrThrow()).reminderWeeksBefore,
+      log: (await prisma.odometerLog.findFirstOrThrow()).source,
+      fuel: await prisma.fuelEntry.findFirstOrThrow({
+        select: { isFullTank: true, missedPrevious: true, documents: { select: { id: true } } },
+      }),
+      events: await prisma.userNotificationSettings.findFirstOrThrow({
+        select: { eventInspectionDue: true, eventInsuranceExpiring: true },
+      }),
+    });
+
+    const before = await state();
+    const backup = await exportFor(alice);
+    expect(backup.schemaVersion).toBe(4);
+    expect(backup.notificationSettings).not.toHaveProperty("pushoverLastError");
+    await prisma.vehicle.deleteMany();
+    await prisma.userNotificationSettings.deleteMany();
+    await importUserBackup(alice, backup);
+    expect(await state()).toEqual(before);
+
+    const older = structuredClone(backup);
+    older.schemaVersion = 3 as never;
+    delete (older.vehicles[0].maintenanceSchedules as Row[])[0].baselineOdometerKm;
+    delete (older.vehicles[0].insurancePolicies as Row[])[0].reminderWeeksBefore;
+    delete older.fuelEntries[0].isFullTank;
+    delete older.fuelEntries[0].missedPrevious;
+    delete older.documents[0].fuelEntryId;
+    const settings = older.notificationSettings as unknown as Record<string, unknown>;
+    delete settings.eventInspectionDue;
+    delete settings.eventInsuranceExpiring;
+    await importUserBackup(alice, older);
+    expect(await state()).toEqual({
+      schedule: null,
+      policy: 8,
+      log: "initial",
+      fuel: { isFullTank: true, missedPrevious: false, documents: [] },
+      events: { eventInspectionDue: true, eventInsuranceExpiring: true },
+    });
+  });
+
+  it("replaces reminder periods that the forms would refuse", async () => {
+    const vehicle = await prisma.vehicle.create({
+      data: {
+        ownerUserId: alice,
+        inspections: { create: { type: "HU", nextDueAt: DAY } },
+        insurancePolicies: {
+          create: { provider: "A", premiumCents: BigInt(1), startDate: DAY, endDate: DAY },
+        },
+      },
+    });
+    const backup = await exportFor(alice);
+    const [inspection] = backup.vehicles[0].inspections as Row[];
+    const [policy] = backup.vehicles[0].insurancePolicies as Row[];
+    for (const [weeks, forInspection, forPolicy] of [
+      [1, 1, 1],
+      [52, 52, 52],
+      [0, 4, 8],
+      [53, 4, 8],
+      [-1, 4, 8],
+      [2.5, 4, 8],
+      ["x", 4, 8],
+      [null, 4, 8],
+    ]) {
+      inspection.reminderWeeksBefore = weeks;
+      policy.reminderWeeksBefore = weeks;
+      await importUserBackup(alice, backup);
+      const restored = await prisma.vehicle.findUniqueOrThrow({
+        where: { id: vehicle.id },
+        include: { inspections: true, insurancePolicies: true },
+      });
+      expect([
+        weeks,
+        restored.inspections[0].reminderWeeksBefore,
+        restored.insurancePolicies[0].reminderWeeksBefore,
+      ]).toEqual([weeks, forInspection, forPolicy]);
+    }
+  });
+
   it("still accepts schema version 2", async () => {
     const vehicle = await prisma.vehicle.create({ data: { ownerUserId: alice } });
     const backup = await exportFor(alice);
@@ -277,6 +396,24 @@ describe("restoring a user's own backup", () => {
     expect(prefs.backgroundImageKey).not.toBe(storageKey);
     expect((await storage.readStoredFile(prefs.backgroundImageKey!)).toString()).toBe("png");
     expect(storedFiles()).toHaveLength(1);
+  });
+
+  it("keeps half steps of the background blur and corrects impossible values", async () => {
+    await prisma.userPreferences.create({ data: { userId: alice, backgroundBlurPx: 4.5 } });
+    const backup = await exportFor(alice);
+    const preferences = backup.preferences as unknown as Row;
+    for (const [inFile, expected] of [
+      [4.5, 4.5],
+      [0, 0],
+      [999, 50],
+      ["x", 8],
+      [undefined, 8],
+    ]) {
+      preferences.backgroundBlurPx = inFile;
+      await importUserBackup(alice, backup);
+      const restored = await prisma.userPreferences.findUniqueOrThrow({ where: { userId: alice } });
+      expect([inFile, restored.backgroundBlurPx]).toEqual([inFile, expected]);
+    }
   });
 
   it("keeps the old data and files when the import fails", async () => {
