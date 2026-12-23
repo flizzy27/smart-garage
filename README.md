@@ -42,7 +42,7 @@ Built for people who want a clean garage dashboard without handing their data to
 | 🔔 **Notifications** | Push alerts via **Pushover** or **Telegram** — delivered by a background worker, no open browser tab needed |
 | 📝 **Notes & wishlist** | Markdown notes linked to vehicles or services, plus planned purchases |
 | 👨‍👩‍👧 **Family garage** | Share vehicles with other users (view or edit); documents, receipts and notes stay private |
-| 💾 **Backup** | JSON backup with restore, CSV export from the UI |
+| 💾 **Backup** | Automatic daily database backup, JSON export with restore, CSV export of expenses |
 | 📱 **Installable (PWA)** | Add to home screen on iOS, Android, desktop Chrome/Edge |
 | 🎨 **Personal** | Dark/light mode, 9 design presets, custom background with adjustable blur |
 | 🌍 **Languages & units** | English & German · kilometres or **miles** · litres or **US gallons** · your currency |
