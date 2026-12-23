@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { InspectionType } from "@prisma/client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatCalendarDate } from "@/lib/regional/date";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
@@ -28,6 +29,7 @@ function dateValue(value: string | null | undefined) {
 
 export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
   const t = useTranslations("vehicles.inspections");
+  const locale = useLocale();
   const router = useRouter();
   const boundAction = saveInspectionAction.bind(null, vehicleId);
   const [editingType, setEditingType] = useState<InspectionType | "new" | null>(null);
@@ -74,7 +76,7 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
                   <div className="min-w-0 text-sm">
                     <p className="font-medium text-foreground">{t(`types.${insp.type}`)}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t("due")}: {new Date(insp.nextDueAt).toLocaleDateString()}
+                      {t("due")}: {formatCalendarDate(insp.nextDueAt, locale)}
                       {insp.stickerNumber ? ` - ${insp.stickerNumber}` : ""}
                     </p>
                   </div>

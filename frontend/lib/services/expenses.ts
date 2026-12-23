@@ -5,6 +5,7 @@ import {
   findExpenseForOwner,
   listExpensesForOwner,
   serializeExpense,
+  updateExpenseRecord,
   type SerializedExpense,
 } from "@/lib/repositories/expenses";
 import { findVehicleById } from "@/lib/repositories/vehicles";
@@ -41,6 +42,25 @@ export async function createExpense(input: CreateExpenseInput) {
   void notifyExpenseAdded(ownerUserId, expense);
 
   return expense.id;
+}
+
+export async function updateExpense(expenseId: string, input: CreateExpenseInput) {
+  const ownerUserId = await getCurrentUserId();
+  const expense = await findExpenseForOwner(expenseId, ownerUserId);
+  if (!expense) throw new Error("EXPENSE_NOT_FOUND");
+  // The service is where these costs come from, and it would overwrite them.
+  if (expense.maintenanceRecordId) throw new Error("EXPENSE_FROM_SERVICE");
+  if (!(await findVehicleById(input.vehicleId, ownerUserId))) {
+    throw new Error("VEHICLE_NOT_FOUND");
+  }
+
+  await updateExpenseRecord(expenseId, {
+    vehicleId: input.vehicleId,
+    category: input.category,
+    occurredAt: new Date(input.occurredAt),
+    amountCents: BigInt(input.amountCents ?? 0),
+    description: input.description,
+  });
 }
 
 export async function deleteExpense(expenseId: string) {

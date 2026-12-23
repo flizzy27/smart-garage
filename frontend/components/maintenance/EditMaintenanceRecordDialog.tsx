@@ -66,8 +66,8 @@ export function EditMaintenanceRecordDialog({
       <ActionForm data-edit-form={record.id} form={form} className="space-y-4">
         <input type="hidden" name="recordId" value={record.id} />
         <input type="hidden" name="vehicleId" value={record.vehicleId} />
-        <input type="hidden" name="currency" value={settings.currency} />
         <input type="hidden" name="distanceUnit" value={distanceUnit} />
+        <input type="hidden" name="storedOdometerKm" value={record.odometerKm ?? ""} />
         {record.scheduleId ? (
           <input type="hidden" name="scheduleId" value={record.scheduleId} />
         ) : null}
@@ -100,7 +100,7 @@ export function EditMaintenanceRecordDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-cost">{t("cost")}</Label>
+            <Label htmlFor="edit-cost">{t("cost")} ({record.currency})</Label>
             <Input
               id="edit-cost"
               name="costEuros"

@@ -39,6 +39,8 @@ function revalidateMaintenancePaths(vehicleId?: string, scheduleId?: string) {
   revalidatePath("/maintenance");
   revalidatePath("/reminders");
   revalidatePath("/history");
+  revalidatePath("/expenses");
+  revalidatePath("/costs");
   if (scheduleId) {
     revalidatePath(`/maintenance/${scheduleId}`);
   }
@@ -79,14 +81,24 @@ export async function updateScheduleAction(
 ): Promise<MaintenanceActionResult> {
   try {
     const distanceUnit = sanitizeDistanceUnit(formData.get("distanceUnit"));
+    // An emptied field (or 0) removes the interval, a missing one leaves it alone.
+    const intervalKm = formData.has("intervalKm")
+      ? parseFormDistanceToKm(
+          formData.get("intervalKm"),
+          distanceUnit,
+          formData.get("storedIntervalKm"),
+        ) || null
+      : undefined;
+    const intervalMonths = formData.has("intervalMonths")
+      ? Number(formData.get("intervalMonths")) || null
+      : undefined;
     const parsed = updateScheduleSchema.parse({
       scheduleId: formData.get("scheduleId"),
       customName: formData.get("customName") || undefined,
       category: formData.get("category") || undefined,
-      intervalKm: parseFormDistanceToKm(formData.get("intervalKm"), distanceUnit),
-      intervalMonths: formData.get("intervalMonths") || undefined,
+      intervalKm,
+      intervalMonths,
       estimatedCostCents: formData.get("estimatedCostEuros") || undefined,
-      currency: formData.get("currency") || undefined,
       notes: formData.get("notes") || undefined,
       isActive: formData.get("isActive") === "true" ? true : undefined,
     });
@@ -112,7 +124,11 @@ export async function logMaintenanceAction(
     const parsed = logMaintenanceSchema.parse({
       scheduleId: formData.get("scheduleId"),
       performedAt: formData.get("performedAt"),
-      odometerKm: parseFormDistanceToKm(formData.get("odometerKm"), distanceUnit),
+      odometerKm: parseFormDistanceToKm(
+        formData.get("odometerKm"),
+        distanceUnit,
+        formData.get("storedOdometerKm"),
+      ),
       costCents: formData.get("costEuros") || undefined,
       currency: formData.get("currency") || undefined,
       vendorName: formData.get("vendorName") || undefined,
@@ -141,9 +157,14 @@ export async function updateMaintenanceRecordAction(
     const parsed = updateMaintenanceRecordSchema.parse({
       recordId: formData.get("recordId"),
       performedAt: formData.get("performedAt"),
-      odometerKm: parseFormDistanceToKm(formData.get("odometerKm"), distanceUnit),
-      costCents: formData.get("costEuros") || undefined,
-      currency: formData.get("currency") || undefined,
+      // The dialog always sends both fields, so empty means removed.
+      odometerKm:
+        parseFormDistanceToKm(
+          formData.get("odometerKm"),
+          distanceUnit,
+          formData.get("storedOdometerKm"),
+        ) ?? null,
+      costCents: formData.get("costEuros") || "0",
       vendorName: formData.get("vendorName") || undefined,
       note: formData.get("note") || undefined,
       saveAsDefault: formData.get("saveAsDefault") || undefined,

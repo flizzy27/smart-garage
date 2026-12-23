@@ -17,6 +17,7 @@ export async function FuelQuickAddCard() {
 
   const vehicleOptions = vehicles.map((vehicle) => ({
     id: vehicle.id,
+    currentKm: vehicle.currentOdometerKm,
     label:
       [vehicle.make, vehicle.model].filter(Boolean).join(" ") ||
       vehicle.licensePlate ||

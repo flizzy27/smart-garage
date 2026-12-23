@@ -4,6 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { useOdometerCheck } from "@/components/vehicles/useOdometerCheck";
+import { formatCalendarDate, todayIsoDate } from "@/lib/regional/date";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -27,7 +30,7 @@ import { useUserSettings } from "@/providers/UserSettingsProvider";
 type Props = {
   logs: SerializedOdometerLog[];
   analytics: OdometerAnalytics;
-  vehicles: { id: string; label: string }[];
+  vehicles: { id: string; label: string; currentKm: number }[];
   defaultVehicleId?: string;
 };
 
@@ -69,7 +72,11 @@ export function OdometerLibrary({
   const unitLabel = distanceUnitLabel(distanceUnit);
 
   const [createState, createForm, creating] = useFormAction<OdometerReadingResult>(logOdometerReadingAction, null);
-  const [deleteState, deleteForm] = useFormAction<OdometerReadingResult>(deleteOdometerReadingAction, null);
+  const checkOdometer = useOdometerCheck(
+    (id) => vehicles.find((v) => v.id === id)?.currentKm,
+    { date: "recordedAt" },
+  );
+  const [deleteState, deleteForm, deleting] = useFormAction<OdometerReadingResult>(deleteOdometerReadingAction, null);
 
   const toPreferred = (km: number) => kmToPreferred(km, distanceUnit);
   const readingChart = analytics.readingHistory.map((point) => ({
@@ -85,6 +92,7 @@ export function OdometerLibrary({
     <div className="space-y-6">
       <ActionForm
         form={createForm}
+        confirm={checkOdometer}
         className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
       >
         <div>
@@ -125,7 +133,7 @@ export function OdometerLibrary({
               name="recordedAt"
               type="date"
               required
-              defaultValue={new Date().toISOString().slice(0, 10)}
+              defaultValue={todayIsoDate(settings.timezone)}
             />
           </div>
           <div className="space-y-2">
@@ -162,7 +170,7 @@ export function OdometerLibrary({
               }
               detail={
                 analytics.latestReadingAt
-                  ? new Date(analytics.latestReadingAt).toLocaleDateString(locale)
+                  ? formatCalendarDate(analytics.latestReadingAt, locale)
                   : undefined
               }
             />
@@ -264,16 +272,21 @@ export function OdometerLibrary({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {log.vehicleName} ·{" "}
-                    {new Date(log.recordedAt).toLocaleDateString(locale)}
+                    {formatCalendarDate(log.recordedAt, locale)}
                     {log.note ? ` · ${log.note}` : ""}
                   </p>
                 </div>
-                <ActionForm form={deleteForm} hideFailure>
-                  <input type="hidden" name="logId" value={log.id} />
-                  <Button type="submit" variant="ghost" className="h-8 px-2 text-xs">
-                    {t("delete")}
-                  </Button>
-                </ActionForm>
+                <ConfirmDeleteButton
+                  form={deleteForm}
+                  pending={deleting}
+                  fields={{ logId: log.id }}
+                  label={t("delete")}
+                  subject={[
+                    formatDistance(log.odometerKm, locale, distanceUnit),
+                    formatCalendarDate(log.recordedAt, locale),
+                  ].join(" · ")}
+                  consequence={t("deleteHint")}
+                />
               </li>
             ))}
           </ul>

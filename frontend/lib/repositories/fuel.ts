@@ -67,40 +67,58 @@ export async function listFuelEntriesForOwner(
   });
 }
 
-export async function createFuelEntryRecord(input: {
+type FuelEntryInput = {
   vehicleId: string;
   filledAt: Date;
   odometerKm?: number | null;
   liters?: number | null;
   totalCostCents: bigint;
-  currency: string;
   stationName?: string | null;
   note?: string | null;
-  createdByUserId: string;
-}) {
+  isFullTank?: boolean;
+  missedPrevious?: boolean;
+};
+
+function fuelEntryData(input: FuelEntryInput) {
+  return {
+    vehicleId: input.vehicleId,
+    filledAt: input.filledAt,
+    odometerKm: input.odometerKm ?? null,
+    liters: input.liters ?? null,
+    totalCostCents: input.totalCostCents,
+    stationName: input.stationName?.trim() || null,
+    note: input.note?.trim() || null,
+    isFullTank: input.isFullTank ?? true,
+    missedPrevious: input.missedPrevious ?? false,
+  };
+}
+
+export async function createFuelEntryRecord(
+  input: FuelEntryInput & { currency: string; createdByUserId: string },
+) {
   return prisma.fuelEntry.create({
     data: {
-      vehicleId: input.vehicleId,
-      filledAt: input.filledAt,
-      odometerKm: input.odometerKm ?? null,
-      liters: input.liters ?? null,
-      totalCostCents: input.totalCostCents,
+      ...fuelEntryData(input),
       currency: input.currency,
-      stationName: input.stationName?.trim() || null,
-      note: input.note?.trim() || null,
       createdByUserId: input.createdByUserId,
     },
     include: fuelInclude,
   });
 }
 
-export async function deleteFuelEntryRecord(entryId: string, ownerUserId: string) {
-  const entry = await prisma.fuelEntry.findFirst({
-    where: {
-      id: entryId,
-      vehicle: { ownerUserId, deletedAt: null },
-    },
+/** Keeps the currency: the amount was paid in it. */
+export async function updateFuelEntryRecord(entryId: string, input: FuelEntryInput) {
+  return prisma.fuelEntry.update({ where: { id: entryId }, data: fuelEntryData(input) });
+}
+
+export async function findFuelEntryForOwner(entryId: string, ownerUserId: string) {
+  return prisma.fuelEntry.findFirst({
+    where: { id: entryId, vehicle: { ownerUserId, deletedAt: null } },
   });
+}
+
+export async function deleteFuelEntryRecord(entryId: string, ownerUserId: string) {
+  const entry = await findFuelEntryForOwner(entryId, ownerUserId);
   if (!entry) return null;
   return prisma.fuelEntry.delete({ where: { id: entryId } });
 }

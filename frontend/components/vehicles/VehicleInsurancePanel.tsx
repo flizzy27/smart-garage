@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Alert } from "@/components/ui/Alert";
+import { useUserSettings } from "@/providers/UserSettingsProvider";
+import { formatCalendarDate } from "@/lib/regional/date";
 import { formatCurrency } from "@/lib/regional/format";
 import {
   deleteInsuranceFormAction,
@@ -20,7 +22,6 @@ import type { SerializedInsurance } from "./VehicleDetailPanels";
 type Props = {
   vehicleId: string;
   policies: SerializedInsurance[];
-  locale?: string;
 };
 
 function dateValue(value: string | null | undefined) {
@@ -30,9 +31,10 @@ function dateValue(value: string | null | undefined) {
 export function VehicleInsurancePanel({
   vehicleId,
   policies,
-  locale = "de",
 }: Props) {
   const t = useTranslations("vehicles.insurance");
+  const locale = useLocale();
+  const { settings } = useUserSettings();
   const router = useRouter();
   const boundAction = saveInsuranceAction.bind(null, vehicleId);
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
@@ -51,8 +53,6 @@ export function VehicleInsurancePanel({
     editingId && editingId !== "new"
       ? policies.find((policy) => policy.id === editingId)
       : null;
-
-  const currentPolicy = policies[0] ?? null;
 
   return (
     <Card>
@@ -75,19 +75,19 @@ export function VehicleInsurancePanel({
           </div>
         ) : (
           <div className="space-y-2">
-            {currentPolicy ? (
-              <div className="rounded-lg border border-border bg-muted/20 px-3 py-2">
+            {policies.map((policy) => (
+              <div key={policy.id} className="rounded-lg border border-border bg-muted/20 px-3 py-2">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 text-sm">
-                    <p className="font-medium text-foreground">{currentPolicy.provider}</p>
+                    <p className="font-medium text-foreground">{policy.provider}</p>
                     <p className="text-xs text-muted-foreground">
-                      {t(`coverage.${currentPolicy.coverageType}`)}
-                      {currentPolicy.sfClass ? ` - SF ${currentPolicy.sfClass}` : ""}
+                      {t(`coverage.${policy.coverageType}`)}
+                      {policy.sfClass ? ` - SF ${policy.sfClass}` : ""}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
-                      {formatCurrency(currentPolicy.premiumCents, currentPolicy.currency, locale)} / {t("year")}
+                      {formatCurrency(policy.premiumCents, policy.currency, locale)} / {t("year")}
                       {" - "}
-                      {t("until")} {new Date(currentPolicy.endDate).toLocaleDateString(locale)}
+                      {t("until")} {formatCalendarDate(policy.endDate, locale)}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -95,12 +95,12 @@ export function VehicleInsurancePanel({
                       type="button"
                       variant="secondary"
                       className="px-2 py-1 text-xs"
-                      onClick={() => setEditingId(editingId === currentPolicy.id ? null : currentPolicy.id)}
+                      onClick={() => setEditingId(editingId === policy.id ? null : policy.id)}
                     >
                       {t("edit")}
                     </Button>
                     <VoidActionForm action={deleteInsuranceFormAction}>
-                      <input type="hidden" name="policyId" value={currentPolicy.id} />
+                      <input type="hidden" name="policyId" value={policy.id} />
                       <input type="hidden" name="vehicleId" value={vehicleId} />
                       <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
                         {t("remove")}
@@ -109,7 +109,15 @@ export function VehicleInsurancePanel({
                   </div>
                 </div>
               </div>
-            ) : null}
+            ))}
+            <Button
+              type="button"
+              variant="secondary"
+              className="px-2 py-1 text-xs"
+              onClick={() => setEditingId("new")}
+            >
+              {t("add")}
+            </Button>
           </div>
         )}
 
@@ -138,7 +146,7 @@ export function VehicleInsurancePanel({
                 <Input id="sfClass" name="sfClass" placeholder="12" defaultValue={editingPolicy?.sfClass ?? ""} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="premiumEuros" required>{t("premium")}</Label>
+                <Label htmlFor="premiumEuros" required>{t("premium")} ({editingPolicy?.currency ?? settings.currency})</Label>
                 <Input
                   id="premiumEuros"
                   name="premiumEuros"

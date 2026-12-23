@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { formatCurrency, formatDate } from "@/lib/regional/format";
+import { formatCurrency } from "@/lib/regional/format";
+import { formatCalendarDate } from "@/lib/regional/date";
 import { formatDistance } from "@/lib/regional/distance";
 import { formatVolume, volumeUnitLabel } from "@/lib/regional/volume";
 import { renderMarkdownToSafeHtml } from "@/lib/notes/markdown";
@@ -88,7 +89,7 @@ export function UnifiedHistoryTimeline({ events }: Props) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground">
-                      {formatDate(date, locale, { day: "numeric", month: "long", year: "numeric" })}
+                      {formatCalendarDate(date, locale, { day: "numeric", month: "long", year: "numeric" })}
                     </p>
                     <p className="mt-0.5 text-sm text-muted-foreground">
                       {event.kind === "maintenance" ? event.record.serviceName : t(`eventTypes.${event.kind}`)}

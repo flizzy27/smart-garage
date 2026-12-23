@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCalendarDate } from "@/lib/regional/date";
 import { useId, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ModificationCategory } from "@prisma/client";
@@ -212,7 +213,7 @@ function ModificationRow({
         <p className="text-xs text-muted-foreground">
           {tCat(mod.category)}
           {mod.installedAt
-            ? ` · ${new Date(mod.installedAt).toLocaleDateString(locale)}`
+            ? ` · ${formatCalendarDate(mod.installedAt, locale)}`
             : ""}
           {mod.costCents
             ? ` · ${formatEuros(Number(mod.costCents), locale, mod.currency ?? "EUR")}`

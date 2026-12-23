@@ -26,6 +26,7 @@ export const ACTION_ERROR_CODES = [
   "telegramIncomplete",
   "noDelivery",
   "noEvent",
+  "expenseFromService",
 ] as const;
 
 export type ActionErrorCode = (typeof ACTION_ERROR_CODES)[number];
@@ -36,6 +37,7 @@ const BY_MESSAGE: Record<string, ActionErrorCode> = {
   "Vehicle not found": "vehicleNotFound",
   FUEL_ENTRY_NOT_FOUND: "notFound",
   EXPENSE_NOT_FOUND: "notFound",
+  EXPENSE_FROM_SERVICE: "expenseFromService",
   ODOMETER_LOG_NOT_FOUND: "notFound",
   MAINTENANCE_RECORD_NOT_FOUND: "notFound",
   "Maintenance record not found": "notFound",

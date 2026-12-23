@@ -114,13 +114,13 @@ export async function createOdometerLog(
   vehicleId: string,
   userId: string,
   odometerKm: number,
-  source = "manual",
+  recordedAt: Date,
 ) {
   return prisma.odometerLog.create({
     data: {
       vehicleId,
       odometerKm,
-      source,
+      recordedAt,
       createdByUserId: userId,
     },
   });

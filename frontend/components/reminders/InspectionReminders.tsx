@@ -1,3 +1,5 @@
+import { formatCalendarDate, todayIsoDate } from "@/lib/regional/date";
+import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -12,7 +14,8 @@ export async function InspectionReminders({ locale }: Props) {
   const t = await getTranslations("reminders");
   const userId = await getCurrentUserId();
   const items = await listDueInspectionsForUser(userId, 60);
-  const now = new Date();
+  const { timezone } = await findPreferencesForUser(userId);
+  const today = new Date(todayIsoDate(timezone));
 
   if (items.length === 0) return null;
 
@@ -21,7 +24,7 @@ export async function InspectionReminders({ locale }: Props) {
       <h2 className="text-sm font-semibold text-foreground">{t("inspectionsTitle")}</h2>
       <ul className="space-y-2">
         {items.map((item) => {
-          const overdue = item.nextDueAt < now;
+          const overdue = item.nextDueAt < today;
           const vehicleName =
             [item.vehicle.make, item.vehicle.model].filter(Boolean).join(" ") ||
             item.vehicle.licensePlate ||
@@ -45,7 +48,7 @@ export async function InspectionReminders({ locale }: Props) {
                     </div>
                     <span className="text-xs tabular-nums text-muted-foreground">
                       {t("inspectionDue", {
-                        date: item.nextDueAt.toLocaleDateString(locale),
+                        date: formatCalendarDate(item.nextDueAt, locale),
                       })}
                     </span>
                   </CardContent>

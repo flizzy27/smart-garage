@@ -9,15 +9,16 @@ import {
   listOdometerLogsForOwner,
   type SerializedOdometerLog,
 } from "@/lib/repositories/odometer";
-import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
+import { dropOdometerReading, raiseOdometer } from "@/lib/repositories/vehicle-odometer";
 import { listAccessibleVehicles } from "@/lib/repositories/vehicles";
 import { resolveVehicleAccess } from "@/lib/vehicles/access";
 import { prisma } from "@/lib/prisma";
+import { MAX_ODOMETER_KM } from "@/lib/validations/odometer";
 
 export type OdometerPageData = {
   logs: SerializedOdometerLog[];
   analytics: OdometerAnalytics;
-  vehicles: { id: string; label: string }[];
+  vehicles: { id: string; label: string; currentKm: number }[];
 };
 
 export async function getOdometerPageData(
@@ -34,6 +35,7 @@ export async function getOdometerPageData(
     analytics: computeOdometerAnalytics(logs),
     vehicles: vehicles.map((vehicle) => ({
       id: vehicle.id,
+      currentKm: vehicle.currentOdometerKm,
       label:
         [vehicle.make, vehicle.model].filter(Boolean).join(" ") ||
         vehicle.licensePlate ||
@@ -58,7 +60,7 @@ export async function logOdometerReading(input: {
   const access = await resolveVehicleAccess(userId, input.vehicleId);
   if (!access?.canEdit) throw new Error("VEHICLE_NOT_FOUND");
 
-  if (!Number.isFinite(input.odometerKm) || input.odometerKm < 0) {
+  if (!Number.isFinite(input.odometerKm) || input.odometerKm < 0 || input.odometerKm > MAX_ODOMETER_KM) {
     throw new Error("ODOMETER_INVALID");
   }
 
@@ -72,17 +74,7 @@ export async function logOdometerReading(input: {
     note: input.note ?? null,
   });
 
-  const vehicle = await prisma.vehicle.findUnique({
-    where: { id: input.vehicleId },
-    select: { currentOdometerKm: true },
-  });
-
-  if (vehicle && odometerKm > vehicle.currentOdometerKm) {
-    await prisma.vehicle.update({
-      where: { id: input.vehicleId },
-      data: { currentOdometerKm: odometerKm },
-    });
-  }
+  await raiseOdometer(prisma, input.vehicleId, odometerKm);
 }
 
 export async function deleteOdometerReading(logId: string) {

@@ -104,7 +104,7 @@ const FIELD_KINDS: Record<string, FieldKind> = {
 /** Decimal places a converted field keeps — a distance of "100.00000001" helps nobody. */
 const FIELD_DECIMALS: Record<FieldKind, number> = {
   plain: 2,
-  distance: 0,
+  distance: 1,
   volume: 1,
   consumption: 1,
   pricePerVolume: 3,

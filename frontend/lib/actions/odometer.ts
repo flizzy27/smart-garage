@@ -33,6 +33,7 @@ export async function updateOdometerAction(
   const km = parseFormDistanceToKm(
     formData.get("currentOdometerKm"),
     distanceUnit,
+    formData.get("storedOdometerKm"),
   );
 
   const result = await updateOdometerForCurrentUser(vehicleId, km ?? Number.NaN);

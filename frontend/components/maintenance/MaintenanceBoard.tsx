@@ -16,9 +16,10 @@ import {
 import { centsToEuros } from "@/lib/money";
 import type { SerializedSchedule } from "@/lib/repositories/maintenance";
 import { Link } from "@/lib/i18n/navigation";
-import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -284,7 +285,13 @@ function ScheduleCard({ schedule }: { schedule: SerializedSchedule }) {
   const locale = useLocale();
   const { settings } = useUserSettings();
   const distanceUnit = settings.distanceUnit;
+  const tErrors = useTranslations("actionErrors");
   const [editing, setEditing] = useState(false);
+  const [removeState, removeForm, removing] = useFormAction<MaintenanceActionResult>(
+    (_prev, formData) =>
+      deleteScheduleAction(String(formData.get("scheduleId")), String(formData.get("vehicleId"))),
+    null,
+  );
   const dueParts = [
     schedule.dueInDays != null
       ? schedule.dueInDays < 0
@@ -357,17 +364,19 @@ function ScheduleCard({ schedule }: { schedule: SerializedSchedule }) {
             {t("viewHistory")}
           </Button>
         </Link>
-        <Button
-          type="button"
-          variant="ghost"
-          className="px-3 py-1.5 text-xs"
-          onClick={async () => {
-            await deleteScheduleAction(schedule.id, schedule.vehicleId);
-          }}
-        >
-          {t("remove")}
-        </Button>
+        <ConfirmDeleteButton
+          form={removeForm}
+          pending={removing}
+          fields={{ scheduleId: schedule.id, vehicleId: schedule.vehicleId }}
+          label={t("remove")}
+          subject={`${schedule.name} · ${schedule.vehicleName}`}
+          consequence={t("removeScheduleHint")}
+        />
       </div>
+      {removeState?.error ? (
+        <Alert variant="error">{tErrors(removeState.error)}</Alert>
+      ) : null}
+      <SubmitFailureAlert failure={removeForm.failure} />
 
       {editing ? (
         <ScheduleIntervalForm

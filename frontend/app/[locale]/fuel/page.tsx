@@ -31,6 +31,7 @@ export default async function FuelPage({ params, searchParams }: Props) {
 
   const vehicleOptions = vehicles.map((vehicle) => ({
     id: vehicle.id,
+    currentKm: vehicle.currentOdometerKm,
     label:
       [vehicle.make, vehicle.model].filter(Boolean).join(" ") ||
       vehicle.licensePlate ||

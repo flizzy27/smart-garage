@@ -103,6 +103,23 @@ export async function createExpenseRecord(input: {
   });
 }
 
+/** Keeps the currency: the amount was paid in it. */
+export async function updateExpenseRecord(
+  expenseId: string,
+  input: {
+    vehicleId: string;
+    category: ExpenseCategory;
+    occurredAt: Date;
+    amountCents: bigint;
+    description?: string | null;
+  },
+) {
+  return prisma.expense.update({
+    where: { id: expenseId },
+    data: { ...input, description: input.description?.trim() || null },
+  });
+}
+
 export async function deleteExpenseRecord(expenseId: string, ownerUserId: string) {
   const expense = await findExpenseForOwner(expenseId, ownerUserId);
   if (!expense) return false;
