@@ -13,6 +13,7 @@ export const uploadDocumentSchema = z.object({
     }),
   title: z.string().trim().max(120).optional().nullable(),
   maintenanceRecordId: z.string().optional().nullable(),
+  fuelEntryId: z.string().optional().nullable(),
 });
 
 export type UploadDocumentInput = z.infer<typeof uploadDocumentSchema>;

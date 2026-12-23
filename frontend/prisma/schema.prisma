@@ -767,8 +767,9 @@ model FuelEntry {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  createdBy User    @relation("FuelEntryCreatedBy", fields: [createdByUserId], references: [id])
+  vehicle   Vehicle    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdBy User       @relation("FuelEntryCreatedBy", fields: [createdByUserId], references: [id])
+  documents Document[]
 
   @@index([vehicleId])
   @@index([filledAt])
@@ -822,6 +823,7 @@ model Document {
   vehicleId           String?
   maintenanceRecordId String?
   expenseId           String?
+  fuelEntryId         String?
   purpose             DocumentPurpose   @default(OTHER)
   category            DocumentCategory?
   title               String?
@@ -841,9 +843,12 @@ model Document {
   vehicle           Vehicle?           @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   maintenanceRecord MaintenanceRecord? @relation(fields: [maintenanceRecordId], references: [id], onDelete: SetNull)
   expense           Expense?           @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  fuelEntry         FuelEntry?         @relation(fields: [fuelEntryId], references: [id], onDelete: SetNull)
 
   @@index([vehicleId])
   @@index([uploadedByUserId])
+  @@index([fuelEntryId])
+  @@index([maintenanceRecordId])
 }
 
 model VehicleShare {

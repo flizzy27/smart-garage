@@ -1,5 +1,6 @@
 "use server";
 
+import { localPathOrNull } from "@/lib/auth/oidc";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
@@ -58,7 +59,8 @@ export async function loginAction(
       rememberMe: formData.get("rememberMe") === "on",
     });
     const locale = await getLocale();
-    redirect(`/${locale}`);
+    const next = formData.get("next");
+    redirect(localPathOrNull(typeof next === "string" ? next : null) ?? `/${locale}`);
   } catch (error) {
     if (error instanceof Error && error.message === "NEXT_REDIRECT") {
       throw error;

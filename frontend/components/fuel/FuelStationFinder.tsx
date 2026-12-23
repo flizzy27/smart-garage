@@ -199,6 +199,8 @@ export function FuelStationFinder({ configured }: Props) {
    * silently shrink the list.
    */
   const requestIdRef = useRef(0);
+  /** Where the shown stations are. Another place must not keep them. */
+  const stationsPlaceRef = useRef("");
 
   const load = useCallback(async () => {
     if (lat == null || lng == null || !configured) return;
@@ -206,6 +208,12 @@ export function FuelStationFinder({ configured }: Props) {
     const requestId = ++requestIdRef.current;
     setLoadState("loading");
     setErrorReason(null);
+    const place = `${lat},${lng}`;
+    const fail = (reason: string) => {
+      if (stationsPlaceRef.current !== place) setStations([]);
+      setErrorReason(reason);
+      setLoadState("error");
+    };
 
     try {
       const url = new URL("/api/fuel-prices/stations", window.location.origin);
@@ -224,19 +232,18 @@ export function FuelStationFinder({ configured }: Props) {
       if (requestId !== requestIdRef.current) return;
 
       if (!response.ok || body.ok !== true) {
-        setErrorReason(knownErrorReason(body.reason));
-        setLoadState("error");
+        fail(knownErrorReason(body.reason));
         return;
       }
 
       setStations(body.stations ?? []);
+      stationsPlaceRef.current = place;
       setFetchedAt(body.fetchedAt ?? new Date().toISOString());
       setNow(Date.now());
       setLoadState("idle");
     } catch {
       if (requestId !== requestIdRef.current) return;
-      setErrorReason("network");
-      setLoadState("error");
+      fail("network");
     }
   }, [lat, lng, radiusKm, configured]);
 
@@ -981,9 +988,7 @@ export function FuelStationFinder({ configured }: Props) {
 
       {/* --- Station list ------------------------------------------------- */}
       <div className="space-y-2">
-        {!location ? (
-          <EmptyState text={t("empty.noLocation")} />
-        ) : loadState === "error" ? (
+        {location && loadState === "error" ? (
           <div className="rounded-2xl border border-danger/30 bg-danger-muted px-4 py-4">
             <p className="text-sm font-medium text-foreground">
               {t(`errors.${errorReason ?? "upstream"}`)}
@@ -996,7 +1001,10 @@ export function FuelStationFinder({ configured }: Props) {
               {t("tryAgain")}
             </button>
           </div>
-        ) : loadState === "loading" && stations.length === 0 ? (
+        ) : null}
+        {!location ? (
+          <EmptyState text={t("empty.noLocation")} />
+        ) : loadState === "error" && stations.length === 0 ? null : loadState === "loading" && stations.length === 0 ? (
           <EmptyState text={t("empty.loading")} />
         ) : visibleStations.length === 0 ? (
           <EmptyState

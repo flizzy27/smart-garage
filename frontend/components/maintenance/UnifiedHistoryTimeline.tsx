@@ -8,16 +8,19 @@ import { formatDistance } from "@/lib/regional/distance";
 import { formatVolume, volumeUnitLabel } from "@/lib/regional/volume";
 import { renderMarkdownToSafeHtml } from "@/lib/notes/markdown";
 import { EditMaintenanceRecordDialog } from "@/components/maintenance/EditMaintenanceRecordDialog";
+import { Receipts } from "@/components/documents/Receipts";
 import { Dialog } from "@/components/ui/Dialog";
 import { Alert } from "@/components/ui/Alert";
 import { deleteMaintenanceRecordAction } from "@/lib/actions/maintenance";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
 import type { HistoryEvent } from "@/lib/services/maintenance";
+import type { Receipt } from "@/lib/repositories/documents";
 import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance-records";
 
 type Props = {
   events: HistoryEvent[];
   editableVehicleIds: string[];
+  receipts: Record<string, Receipt[]>;
 };
 
 function eventTone(kind: HistoryEvent["kind"], isFirst: boolean) {
@@ -27,7 +30,7 @@ function eventTone(kind: HistoryEvent["kind"], isFirst: boolean) {
   return "border-border bg-card";
 }
 
-export function UnifiedHistoryTimeline({ events, editableVehicleIds }: Props) {
+export function UnifiedHistoryTimeline({ events, editableVehicleIds, receipts }: Props) {
   const t = useTranslations("history");
   const tErrors = useTranslations("actionErrors");
   const tMaintenance = useTranslations("maintenance");
@@ -181,6 +184,7 @@ export function UnifiedHistoryTimeline({ events, editableVehicleIds }: Props) {
                     dangerouslySetInnerHTML={{ __html: renderMarkdownToSafeHtml(event.record.note) }}
                   />
                 ) : null}
+                <Receipts receipts={receipts[event.kind === "maintenance" ? event.record.id : event.id]} />
               </article>
             </li>
           );

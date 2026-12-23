@@ -5,6 +5,7 @@ import { FuelAnalyticsPanel } from "@/components/fuel/FuelAnalyticsPanel";
 import { FuelLibrary } from "@/components/fuel/FuelLibrary";
 import { computeFuelAnalytics } from "@/lib/fuel/analytics";
 import { getFuelPageData } from "@/lib/services/fuel";
+import { listReceipts } from "@/lib/repositories/documents";
 import { listVehicleOptions } from "@/lib/repositories/vehicles";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import { getCurrentUserId } from "@/lib/auth/current-user";
@@ -23,10 +24,11 @@ export default async function FuelPage({ params, searchParams }: Props) {
   const t = await getTranslations("fuel");
 
   const ownerUserId = await getCurrentUserId();
-  const [{ entries }, vehicles, preferences] = await Promise.all([
+  const [{ entries }, vehicles, preferences, receipts] = await Promise.all([
     getFuelPageData(vehicleFilter),
     listVehicleOptions(ownerUserId),
     findPreferencesForUser(ownerUserId),
+    listReceipts(ownerUserId, "fuelEntryId", vehicleFilter),
   ]);
 
   // Totals cover the user's own vehicles; a shared one counts when it is selected.
@@ -44,6 +46,7 @@ export default async function FuelPage({ params, searchParams }: Props) {
         entries={entries}
         vehicles={vehicles}
         defaultVehicleId={vehicleFilter}
+        receipts={receipts}
       />
     </MainContentWidth>
   );

@@ -52,6 +52,14 @@ export async function uploadVehicleDocument(
     if (!record) throw new Error("MAINTENANCE_RECORD_NOT_FOUND");
   }
 
+  if (input.fuelEntryId) {
+    const entry = await prisma.fuelEntry.findFirst({
+      where: { id: input.fuelEntryId, vehicleId: input.vehicleId },
+      select: { id: true },
+    });
+    if (!entry) throw new Error("FUEL_ENTRY_NOT_FOUND");
+  }
+
   const saved = await saveVehicleDocument(input.vehicleId, file);
   const document = await createVehicleFileDocument({
     vehicleId: input.vehicleId,
@@ -59,8 +67,9 @@ export async function uploadVehicleDocument(
     file: saved,
     category: input.category ?? null,
     title: input.title ?? null,
-    purpose: input.maintenanceRecordId ? "RECEIPT" : undefined,
+    purpose: input.maintenanceRecordId || input.fuelEntryId ? "RECEIPT" : undefined,
     maintenanceRecordId: input.maintenanceRecordId ?? null,
+    fuelEntryId: input.fuelEntryId ?? null,
   });
 
   return document.id;

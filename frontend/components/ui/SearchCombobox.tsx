@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslations } from "next-intl";
 import { Input } from "./Input";
 import { Label } from "./Label";
 
@@ -43,6 +44,7 @@ export function SearchCombobox({
   initialOption = null,
   onValueChange,
 }: SearchComboboxProps) {
+  const t = useTranslations("common");
   const listId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -53,6 +55,10 @@ export function SearchCombobox({
     initialOption,
   );
   const [highlightIndex, setHighlightIndex] = useState(0);
+
+  useEffect(() => {
+    document.getElementById(`${listId}-${highlightIndex}`)?.scrollIntoView({ block: "nearest" });
+  }, [listId, highlightIndex]);
 
   const loadOptions = useCallback(
     async (search: string) => {
@@ -107,7 +113,13 @@ export function SearchCombobox({
     : selected?.label ?? "";
 
   return (
-    <div ref={containerRef} className="relative space-y-2">
+    <div
+      ref={containerRef}
+      className="relative space-y-2"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <Label htmlFor={listId} required={required}>
         {label}
       </Label>
@@ -119,6 +131,9 @@ export function SearchCombobox({
           aria-expanded={open}
           aria-controls={`${listId}-listbox`}
           aria-autocomplete="list"
+          aria-activedescendant={
+            open && !loading && options[highlightIndex] ? `${listId}-${highlightIndex}` : undefined
+          }
           disabled={disabled}
           placeholder={selected ? selected.label : placeholder}
           value={displayValue}
@@ -151,7 +166,7 @@ export function SearchCombobox({
             type="button"
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             onClick={clearSelection}
-            aria-label="Clear"
+            aria-label={t("clear")}
           >
             ×
           </button>
@@ -162,6 +177,9 @@ export function SearchCombobox({
         <div
           id={`${listId}-listbox`}
           role="listbox"
+          aria-label={label}
+          // Keeps the focus in the field, so that choosing does not close the list first.
+          onMouseDown={(event) => event.preventDefault()}
           className="absolute z-50 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-border bg-card py-1 shadow-lg"
         >
           {loading ? (
@@ -176,7 +194,9 @@ export function SearchCombobox({
             options.map((option, index) => (
               <button
                 key={option.id}
+                id={`${listId}-${index}`}
                 type="button"
+                tabIndex={-1}
                 role="option"
                 aria-selected={index === highlightIndex}
                 className={`flex w-full flex-col px-3 py-2 text-left text-sm transition-colors ${

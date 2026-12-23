@@ -36,7 +36,9 @@ function visit(path: string, extra: Record<string, string> = {}) {
   return response;
 }
 
-const REDIRECT = { digest: "NEXT_REDIRECT;replace;/de/login?sessionExpired=1;307;" };
+const redirectFrom = (path: string) => ({
+  digest: `NEXT_REDIRECT;replace;/de/login?sessionExpired=1&from=${encodeURIComponent(path)};307;`,
+});
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -44,9 +46,9 @@ beforeEach(() => {
 });
 
 describe("a session that no longer exists", () => {
-  it.each(["/de", "/de/vehicles/abc", "/de/settings/regional"])("goes from %s to the login", async (path) => {
+  it.each(["/de", "/de/vehicles/abc", "/de/history?search=%C3%96l"])("goes from %s to the login", async (path) => {
     visit(path);
-    await expect(getUserOrLogin("de")).rejects.toMatchObject(REDIRECT);
+    await expect(getUserOrLogin("de")).rejects.toMatchObject(redirectFrom(path));
   });
 
   it.each(["/de/login", "/de/register"])("can open %s, so there is no redirect loop", async (path) => {

@@ -1,3 +1,4 @@
+import { listReceipts } from "@/lib/repositories/documents";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LogMaintenanceForm } from "@/components/maintenance/LogMaintenanceForm";
@@ -38,7 +39,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
   const { schedule, records, itemDefaults, currentOdometerKm } = data;
   const suggestedCategories = suggestedCategoriesForTemplateSlug(schedule.templateSlug);
   const userId = await getCurrentUserId();
-  const [relatedNotes, settings, access] = await Promise.all([
+  const [relatedNotes, settings, access, receipts] = await Promise.all([
     listRelatedNotesForSchedule(
       schedule.vehicleId,
       schedule.templateId,
@@ -46,6 +47,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
     ),
     findPreferencesForUser(userId),
     resolveVehicleAccess(userId, schedule.vehicleId),
+    listReceipts(userId, "maintenanceRecordId", schedule.vehicleId),
   ]);
   const canEdit = access?.canEdit ?? false;
   // Notes and receipts are private to the owner.
@@ -120,7 +122,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
           </p>
         </CardHeader>
         <CardContent className="pt-0">
-          <MaintenanceHistoryTimeline records={records} canEdit={canEdit} compact />
+          <MaintenanceHistoryTimeline records={records} canEdit={canEdit} compact receipts={receipts} />
         </CardContent>
       </Card>
     </div>

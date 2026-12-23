@@ -16,6 +16,8 @@ export default async function LoginPage({ params, searchParams }: Props) {
   const { sessionExpired, error, from } = await searchParams;
   setRequestLocale(locale);
 
+  const next = localPathOrNull(from);
+
   let user = null;
   try {
     user = await getCurrentUser();
@@ -24,20 +26,20 @@ export default async function LoginPage({ params, searchParams }: Props) {
   }
 
   if (user) {
-    redirect(`/${locale}`);
+    redirect(next ?? `/${locale}`);
   }
 
   // Only the label and the entry URL reach the browser — never the client id or
   // secret, which stay in the server-side environment.
   const oidcConfig = getOidcConfig();
   const startParams = new URLSearchParams({ locale });
-  const next = localPathOrNull(from);
   if (next) startParams.set("next", next);
 
   return (
     <LoginForm
       sessionExpired={sessionExpired === "1"}
       errorCode={error ?? null}
+      next={next}
       oidc={
         oidcConfig
           ? {

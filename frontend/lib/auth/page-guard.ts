@@ -14,8 +14,9 @@ export async function getUserOrLogin(locale: string): Promise<CurrentUser | null
   } catch {
     return null; // database unavailable: says nothing about the session
   }
-  if (!user && (await headers()).has(PROTECTED_PAGE_HEADER)) {
-    redirect(`/${locale}/login?sessionExpired=1`);
+  const page = (await headers()).get(PROTECTED_PAGE_HEADER);
+  if (!user && page) {
+    redirect(`/${locale}/login?${new URLSearchParams({ sessionExpired: "1", from: page })}`);
   }
   return user;
 }
