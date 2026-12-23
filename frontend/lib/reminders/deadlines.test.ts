@@ -22,19 +22,16 @@ it("counts calendar days", () => {
   expect(daysUntil(day("2026-12-22"), "2026-12-23")).toBe(-1);
 });
 
-it("only keeps the newest policy per vehicle and kind of cover", () => {
-  const policy = (id: string, vehicleId: string, coverageType: "LIABILITY" | "FULL", start: string) => ({
-    id, vehicleId, coverageType, provider: id, autoRenew: true, reminderWeeksBefore: 8,
-    startDate: day(start), endDate: day("2027-01-01"), reminderDeliveries: [],
-    vehicle: { id: vehicleId, make: null, model: null, licensePlate: null },
+it("leaves out superseded policies and keeps parallel ones", () => {
+  const policy = (id: string, start: string, end: string) => ({
+    id, vehicleId: "a", provider: id, autoRenew: true, reminderWeeksBefore: 8,
+    startDate: day(start), endDate: day(end), reminderDeliveries: [],
+    vehicle: { id: "a", make: null, model: null, licensePlate: null },
   });
   const deadlines = toDeadlines([], [
-    policy("new", "a", "FULL", "2026-01-01"),
-    policy("old", "a", "FULL", "2025-01-01"),
-    policy("other-cover", "a", "LIABILITY", "2020-01-01"),
-    policy("other-vehicle", "b", "FULL", "2019-01-01"),
+    policy("partial-2025", "2025-01-01", "2025-12-31"),
+    policy("full-2026", "2026-01-01", "2026-12-31"),
+    policy("second-insurer", "2026-03-01", "2027-02-28"),
   ], "2026-12-23");
-  expect(deadlines.map((deadline) => deadline.id).sort()).toEqual([
-    "new", "other-cover", "other-vehicle",
-  ]);
+  expect(deadlines.map((deadline) => deadline.id)).toEqual(["full-2026", "second-insurer"]);
 });
