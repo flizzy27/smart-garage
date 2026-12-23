@@ -57,7 +57,7 @@ export function OdometerQuickUpdate({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm transition hover:border-accent/40"
+        className="group inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm transition hover:border-accent/40"
       >
         <span className="tabular-nums font-semibold text-foreground">
           {formatDistance(currentKm, locale, distanceUnit)}

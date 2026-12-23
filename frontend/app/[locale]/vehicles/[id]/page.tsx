@@ -161,6 +161,7 @@ export default async function VehicleDetailPage({ params }: Props) {
         <RelatedNotesCard
           notes={relatedNotes}
           locale={locale}
+          timeZone={settings.timezone}
           newNoteHref={`/notes/new?vehicleId=${vehicle.id}`}
         />
       ) : null}

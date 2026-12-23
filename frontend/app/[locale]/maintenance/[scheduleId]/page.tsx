@@ -97,6 +97,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
             <RelatedNotesCard
               notes={relatedNotes}
               locale={locale as "en" | "de"}
+              timeZone={settings.timezone}
               newNoteHref={`/notes/new?vehicleId=${schedule.vehicleId}`}
             />
           ) : null}

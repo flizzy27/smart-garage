@@ -1,3 +1,5 @@
+import { formatCalendarDate } from "@/lib/regional/date";
+
 /**
  * User-defined vehicle fields (issue #7).
  *
@@ -54,7 +56,7 @@ export function formatCustomFieldValue(
   if (field.fieldType === "DATE") {
     const parsed = new Date(value);
     if (Number.isNaN(parsed.getTime())) return value;
-    return new Intl.DateTimeFormat(locale).format(parsed);
+    return formatCalendarDate(parsed, locale);
   }
 
   if (field.fieldType === "NUMBER") {

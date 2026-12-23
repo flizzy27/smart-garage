@@ -453,7 +453,7 @@ export async function notifyMaintenanceLogged(
   if (getEnabledChannels(settings).length === 0) return;
   if (!canDeliverNow(settings)) return;
 
-  const date = input.performedAt.toLocaleDateString(locale === "de" ? "de-DE" : "en-US");
+  const date = formatCalendarDate(input.performedAt, locale);
   const cost =
     input.costCents > 0
       ? `${(input.costCents / 100).toFixed(2)} ${input.currency}`
