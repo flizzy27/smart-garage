@@ -26,13 +26,23 @@ export function ExportSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <a href="/api/export?format=json" download className={linkClass}>
-          {t("downloadJson")}
-        </a>
-        <a href="/api/export?format=csv" download className={linkClass}>
-          {t("downloadCsv")}
-        </a>
+      <div className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <a
+            href="/api/export?format=json"
+            download
+            aria-describedby="backup-secrets"
+            className={linkClass}
+          >
+            {t("downloadJson")}
+          </a>
+          <a href="/api/export?format=csv" download className={linkClass}>
+            {t("downloadCsv")}
+          </a>
+        </div>
+        <p id="backup-secrets" className="text-sm text-foreground">
+          {t("secretsHint")}
+        </p>
       </div>
 
       <ActionForm form={form} className="space-y-4 border-t border-border-subtle pt-5">

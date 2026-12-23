@@ -207,6 +207,7 @@
         "sectionTitle": "Download",
         "sectionDescription": "Das JSON-Backup enthält deine Fahrzeuge, Wartung, Historie, Kosten, Tankvorgänge, Dokumente, Notizen, Wunschliste und Einstellungen.",
         "downloadJson": "Vollständiges JSON-Backup laden",
+        "secretsHint": "Das JSON-Backup enthält auch deine Zugangsdaten für Pushover und Telegram im Klartext. Bewahre die Datei sicher auf und gib sie nicht weiter.",
         "downloadCsv": "Ausgaben-CSV laden",
         "importTitle": "Backup wiederherstellen",
         "importDescription": "Importiert ein Smart-Garage-JSON-Backup und ersetzt die aktuellen Daten dieses Benutzers.",
@@ -1157,6 +1158,8 @@
       "share": "Teilen",
       "sharing": "Teilen…",
       "remove": "Entfernen",
+      "removeSubject": "Freigabe für {name}",
+      "removeHint": "{name} sieht das Fahrzeug danach nicht mehr. Du kannst es später neu teilen.",
       "roles": {
         "VIEWER": "Nur ansehen",
         "EDITOR": "Darf bearbeiten"
