@@ -45,7 +45,7 @@ export function RegisterForm() {
             required
             minLength={3}
             maxLength={32}
-            pattern="[a-zA-Z0-9_-]+"
+            pattern="[a-zA-Z0-9_\-]+"
           />
           <p className="text-xs text-muted-foreground">{t("usernameHint")}</p>
         </div>
