@@ -14,6 +14,7 @@ import {
   isDocumentKey,
   isOwnBackgroundKey,
 } from "@/lib/storage/paths";
+import { clampBackgroundBlur } from "@/lib/theme/presets";
 import { vehicleAccessWhere } from "@/lib/vehicles/access";
 
 const BACKUP_FORMAT = "smart-garage-user-backup";
@@ -605,7 +606,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
           volumeUnit: String(preferences.volumeUnit ?? "l"),
           hiddenVehicleFields: String(preferences.hiddenVehicleFields ?? ""),
           designPreset: String(preferences.designPreset ?? "default"),
-          backgroundBlurPx: intOrNull(preferences.backgroundBlurPx) ?? 8,
+          backgroundBlurPx: clampBackgroundBlur(Number(preferences.backgroundBlurPx ?? 8)),
           ...background,
           quickFuelEnabled: Boolean(preferences.quickFuelEnabled ?? true),
           maintenanceDueSoonKm: intOrNull(preferences.maintenanceDueSoonKm) ?? 1500,
@@ -621,7 +622,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
           volumeUnit: String(preferences.volumeUnit ?? "l"),
           hiddenVehicleFields: String(preferences.hiddenVehicleFields ?? ""),
           designPreset: String(preferences.designPreset ?? "default"),
-          backgroundBlurPx: intOrNull(preferences.backgroundBlurPx) ?? 8,
+          backgroundBlurPx: clampBackgroundBlur(Number(preferences.backgroundBlurPx ?? 8)),
           ...background,
           quickFuelEnabled: Boolean(preferences.quickFuelEnabled ?? true),
           maintenanceDueSoonKm: intOrNull(preferences.maintenanceDueSoonKm) ?? 1500,

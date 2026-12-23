@@ -398,6 +398,24 @@ describe("restoring a user's own backup", () => {
     expect(storedFiles()).toHaveLength(1);
   });
 
+  it("keeps half steps of the background blur and corrects impossible values", async () => {
+    await prisma.userPreferences.create({ data: { userId: alice, backgroundBlurPx: 4.5 } });
+    const backup = await exportFor(alice);
+    const preferences = backup.preferences as unknown as Row;
+    for (const [inFile, expected] of [
+      [4.5, 4.5],
+      [0, 0],
+      [999, 50],
+      ["x", 8],
+      [undefined, 8],
+    ]) {
+      preferences.backgroundBlurPx = inFile;
+      await importUserBackup(alice, backup);
+      const restored = await prisma.userPreferences.findUniqueOrThrow({ where: { userId: alice } });
+      expect([inFile, restored.backgroundBlurPx]).toEqual([inFile, expected]);
+    }
+  });
+
   it("keeps the old data and files when the import fails", async () => {
     const vehicle = await prisma.vehicle.create({ data: { ownerUserId: alice } });
     const document = await addDocument(alice, vehicle.id, "invoice");
