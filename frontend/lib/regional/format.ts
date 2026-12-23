@@ -10,8 +10,10 @@ export function formatCurrency(
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
-    minimumFractionDigits: 0,
+    // Whole amounts stay short, all others show both digits: "400 €", "410,50 €".
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
+    trailingZeroDisplay: "stripIfInteger",
   }).format(amountCents / 100);
 }
 

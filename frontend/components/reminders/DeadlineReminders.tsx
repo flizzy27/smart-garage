@@ -13,7 +13,7 @@ type Props = {
 };
 
 function dateLabel({ kind, autoRenew, daysLeft }: Deadline) {
-  if (kind !== "INSURANCE") return "inspectionDue";
+  if (kind !== "INSURANCE") return daysLeft < 0 ? "inspectionOverdue" : "inspectionDue";
   if (autoRenew) return "insuranceRenews";
   return daysLeft < 0 ? "insuranceEnded" : "insuranceEnds";
 }
