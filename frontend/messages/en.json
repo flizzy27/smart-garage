@@ -1174,7 +1174,8 @@
       "INVALID_IMAGE_TYPE": "Unsupported image format.",
       "IMAGE_TOO_LARGE": "Image exceeds the maximum size.",
       "validationFailed": "Please check the form for errors."
-    }
+    },
+    "serviceBook": "Service book"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -1811,5 +1812,27 @@
     "title": "Page not found",
     "description": "This address does not exist, or the entry was deleted.",
     "home": "Go to the dashboard"
+  },
+  "serviceBook": {
+    "title": "Service book {vehicle}",
+    "asOf": "As of {date}",
+    "back": "To the vehicle",
+    "print": "Print / save as PDF",
+    "showCosts": "Show costs",
+    "hideCosts": "Hide costs",
+    "services": "Services and repairs",
+    "noServices": "No services recorded.",
+    "date": "Date",
+    "work": "Work",
+    "vendor": "Workshop",
+    "cost": "Cost",
+    "inspections": "Inspections",
+    "noInspections": "No inspection recorded.",
+    "inspection": "Inspection",
+    "lastInspection": "Last inspection",
+    "nextInspection": "Next due",
+    "readings": "Odometer readings",
+    "noReadings": "No readings recorded.",
+    "footer": "All details were entered in Smart Garage by the owner."
   }
 }

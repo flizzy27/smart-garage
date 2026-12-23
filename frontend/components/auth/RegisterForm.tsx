@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
+import { PageTitle } from "@/components/layout/PageTitle";
 import { registerAction, type AuthActionResult } from "@/lib/actions/auth";
 import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
@@ -19,6 +20,7 @@ export function RegisterForm() {
       <div className="flex flex-col items-center gap-3 text-center">
         <AppLogo showName={false} size="lg" />
         <div className="space-y-1">
+        <PageTitle title={t("registerTitle")} />
         <h1 className="text-xl font-semibold text-foreground">
           {t("registerTitle")}
         </h1>

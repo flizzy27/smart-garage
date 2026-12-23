@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { SubmitFailureAlert } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { submitFailure, type SubmitFailure } from "@/lib/forms/submit-failure";
+import { useActionCall } from "@/lib/forms/use-action-call";
 
 type ConfirmButtonProps = {
   label: string;
@@ -28,19 +28,7 @@ export function formDataOf(fields: Record<string, string>): FormData {
 export function ConfirmButton({ label, subject, consequence, action, className }: ConfirmButtonProps) {
   const t = useTranslations("common.confirmDelete");
   const [open, setOpen] = useState(false);
-  const [failure, setFailure] = useState<SubmitFailure | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  const confirm = () =>
-    startTransition(async () => {
-      try {
-        const result = await action();
-        if (result?.ok === false) setFailure("failed");
-        else setOpen(false);
-      } catch (error) {
-        setFailure(submitFailure(error));
-      }
-    });
+  const { call, pending, failure, clearFailure } = useActionCall();
 
   return (
     <>
@@ -49,7 +37,7 @@ export function ConfirmButton({ label, subject, consequence, action, className }
         variant="ghost"
         className={className}
         onClick={() => {
-          setFailure(null);
+          clearFailure();
           setOpen(true);
         }}
       >
@@ -63,7 +51,7 @@ export function ConfirmButton({ label, subject, consequence, action, className }
         cancelLabel={t("cancel")}
         confirmVariant="danger"
         loading={pending}
-        onConfirm={confirm}
+        onConfirm={() => call(action, () => setOpen(false))}
         onCancel={() => setOpen(false)}
       >
         {failure ? <SubmitFailureAlert failure={failure} /> : null}

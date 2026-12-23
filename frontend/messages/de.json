@@ -1174,7 +1174,8 @@
       "INVALID_IMAGE_TYPE": "Nicht unterstütztes Bildformat.",
       "IMAGE_TOO_LARGE": "Das Bild überschreitet die maximale Größe.",
       "validationFailed": "Bitte prüfe die Eingaben."
-    }
+    },
+    "serviceBook": "Serviceheft"
   },
   "auth": {
     "loginTitle": "Anmelden",
@@ -1811,5 +1812,27 @@
     "title": "Seite nicht gefunden",
     "description": "Diese Adresse gibt es nicht, oder der Eintrag wurde gelöscht.",
     "home": "Zum Dashboard"
+  },
+  "serviceBook": {
+    "title": "Serviceheft {vehicle}",
+    "asOf": "Stand {date}",
+    "back": "Zum Fahrzeug",
+    "print": "Drucken / als PDF",
+    "showCosts": "Kosten zeigen",
+    "hideCosts": "Kosten ausblenden",
+    "services": "Wartungen und Reparaturen",
+    "noServices": "Keine Wartungen eingetragen.",
+    "date": "Datum",
+    "work": "Arbeit",
+    "vendor": "Werkstatt",
+    "cost": "Kosten",
+    "inspections": "HU und AU",
+    "noInspections": "Keine Prüfung eingetragen.",
+    "inspection": "Prüfung",
+    "lastInspection": "Letzte Prüfung",
+    "nextInspection": "Nächste Fälligkeit",
+    "readings": "Kilometerstände",
+    "noReadings": "Keine Kilometerstände eingetragen.",
+    "footer": "Alle Angaben wurden vom Halter in Smart Garage eingetragen."
   }
 }

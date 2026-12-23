@@ -16,7 +16,7 @@ export function Header({ onMenuOpen, blurStyle }: HeaderProps) {
 
   return (
     <header
-      className="safe-pt safe-pl safe-pr sticky top-0 z-30 w-full shrink-0 border-b border-border bg-surface/90"
+      className="safe-pt safe-pl safe-pr sticky top-0 z-30 w-full print:hidden shrink-0 border-b border-border bg-surface/90"
       style={{
         ...blurStyle,
         ...(designPreset !== "default"

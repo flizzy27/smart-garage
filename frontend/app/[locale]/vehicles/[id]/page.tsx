@@ -80,14 +80,17 @@ export default async function VehicleDetailPage({ params }: Props) {
         title={title}
         subtitle={t("detail.subtitle")}
         action={
-          canEdit ? (
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/vehicles/${vehicle.id}/service-book`}>
+              <Button variant="secondary">{t("serviceBook")}</Button>
+            </Link>
+            {canEdit ? (
               <Link href={`/vehicles/${vehicle.id}/edit`}>
                 <Button variant="secondary">{t("editVehicle")}</Button>
               </Link>
-              {isOwner ? <DeleteVehicleButton vehicle={vehicle} /> : null}
-            </div>
-          ) : null
+            ) : null}
+            {isOwner ? <DeleteVehicleButton vehicle={vehicle} /> : null}
+          </div>
         }
       />
 

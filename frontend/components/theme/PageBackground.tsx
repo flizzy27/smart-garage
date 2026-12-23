@@ -10,12 +10,12 @@ export function PageBackground({ enabled }: PageBackgroundProps) {
   return (
     <>
       <div
-        className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        className="pointer-events-none fixed inset-0 z-0 print:hidden bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: "url(/api/users/background)" }}
         aria-hidden
       />
       <div
-        className="pointer-events-none fixed inset-0 z-0 bg-background/55 dark:bg-background/65"
+        className="pointer-events-none fixed inset-0 z-0 print:hidden bg-background/55 dark:bg-background/65"
         aria-hidden
       />
     </>

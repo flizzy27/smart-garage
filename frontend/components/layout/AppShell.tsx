@@ -35,7 +35,7 @@ export function AppShell({
           >
             <Header onMenuOpen={() => setMobileOpen(true)} blurStyle={hasBackground ? blurStyle : undefined} />
             {/* Two elements: the unlayered safe-* rules replace px-* and py-* on the same one. */}
-            <main className="safe-pb safe-pl safe-pr flex-1 overflow-x-hidden overflow-y-auto">
+            <main className="safe-pb safe-pl safe-pr flex-1 overflow-x-hidden overflow-y-auto print:overflow-visible">
               <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7">{children}</div>
             </main>
           </div>
