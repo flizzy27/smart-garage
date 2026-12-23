@@ -54,11 +54,11 @@
     "upcomingMaintenance": {
       "title": "Anstehende Wartungen",
       "description": "Bald fällige Services — rote Einträge brauchen Aufmerksamkeit",
-      "dueInDays": "{days} Tage",
+      "dueInDays": "{days, plural, =0 {heute} one {# Tag} other {# Tage}}",
       "dueInKm": "{km}",
       "overdue": "Überfällig",
       "dueSoon": "Bald fällig",
-      "overdueByDays": "{days} Tage überfällig",
+      "overdueByDays": "{days, plural, one {# Tag} other {# Tage}} überfällig",
       "overdueByKm": "{km} überfällig",
       "viewAll": "Alle anzeigen",
       "empty": "Alles OK — keine Wartung bald fällig",
@@ -515,9 +515,9 @@
     "saveIntervals": "Intervalle speichern",
     "saveChanges": "Änderungen speichern",
     "saving": "Speichern…",
-    "dueInDays": "in {days} Tagen",
+    "dueInDays": "{days, plural, =0 {heute} one {in # Tag} other {in # Tagen}}",
     "dueInKm": "in {km}",
-    "overdueByDays": "{days} Tage überfällig",
+    "overdueByDays": "{days, plural, one {# Tag} other {# Tage}} überfällig",
     "overdueByKm": "{km} überfällig",
     "edit": "Bearbeiten",
     "editRecord": "Serviceeintrag bearbeiten",
@@ -1135,7 +1135,7 @@
       "scope": {
         "viewer": "„Nur ansehen“ zeigt Wartung, Tanken, Kilometerstand, Ausgaben, Kosten, HU/AU und Versicherung.",
         "editor": "„Darf bearbeiten“ erlaubt dort auch Anlegen, Ändern und Löschen, dazu Fahrzeugdaten und Umbauten.",
-        "private": "Dokumente, Belege und Notizen bleiben privat. Nur Sie können das Fahrzeug löschen, teilen oder sichern."
+        "private": "Dokumente, Belege und Notizen bleiben privat. Nur du kannst das Fahrzeug löschen, teilen oder sichern."
       }
     },
     "delete": {
@@ -1298,7 +1298,7 @@
     "allClear": "Keine fälligen Wartungen.",
     "overdue": "Überfällig",
     "dueSoon": "Bald fällig",
-    "dueInDays": "in {days} Tagen",
+    "dueInDays": "{days, plural, =0 {heute} one {in # Tag} other {in # Tagen}}",
     "dueInKm": "in {km}",
     "inspectionDue": "Fällig {date}",
     "setup": {
