@@ -71,6 +71,44 @@ export async function listAccessibleVehicles(
   });
 }
 
+export type VehicleOption = {
+  id: string;
+  label: string;
+  odometerKm: number;
+  isOwner: boolean;
+  canEdit: boolean;
+};
+
+/** Every vehicle the user can see, for selects and to know what they may change. */
+export async function listVehicleOptions(userId: string): Promise<VehicleOption[]> {
+  const vehicles = await prisma.vehicle.findMany({
+    where: vehicleAccessWhere(userId),
+    select: {
+      id: true,
+      make: true,
+      model: true,
+      licensePlate: true,
+      currentOdometerKm: true,
+      ownerUserId: true,
+      shares: { where: { userId }, select: { role: true } },
+    },
+    orderBy: [{ updatedAt: "desc" }],
+  });
+  return vehicles.map((vehicle) => {
+    const isOwner = vehicle.ownerUserId === userId;
+    return {
+      id: vehicle.id,
+      label:
+        [vehicle.make, vehicle.model].filter(Boolean).join(" ") ||
+        vehicle.licensePlate ||
+        vehicle.id,
+      odometerKm: vehicle.currentOdometerKm,
+      isOwner,
+      canEdit: isOwner || vehicle.shares.some((share) => share.role === "EDITOR"),
+    };
+  });
+}
+
 export async function findVehicleById(
   id: string,
   ownerUserId: string,

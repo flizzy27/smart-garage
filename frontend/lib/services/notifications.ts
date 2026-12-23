@@ -196,7 +196,12 @@ async function sendMaintenanceDueAlerts(
     return;
   }
 
-  const upcoming = await getUpcomingSchedulesForOwner(userId, locale, 30);
+  const upcoming = await getUpcomingSchedulesForOwner(
+    userId,
+    locale,
+    30,
+    vehicleEditWhere(userId),
+  );
   const matched = upcoming.filter((item) => {
     if (item.dueStatus === "OVERDUE") return settings.eventMaintenanceOverdue;
     if (item.dueStatus === "DUE_SOON") return settings.eventMaintenanceDueSoon;

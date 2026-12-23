@@ -6,7 +6,6 @@ import {
   findScheduleById,
   listMaintenanceTemplates,
   listSchedulesForOwner,
-  listSchedulesForVehicle,
   refreshScheduleDueStatus,
   serializeSchedule,
   getUpcomingSchedulesForOwner,
@@ -46,8 +45,14 @@ import {
   estimateLastService,
 } from "@/lib/maintenance/setup-estimate";
 import { prisma } from "@/lib/prisma";
+import {
+  findEditableVehicle,
+  vehicleAccessWhere,
+  vehicleEditWhere,
+} from "@/lib/vehicles/access";
 import { todayIsoDate } from "@/lib/regional/date";
 import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
+import { listVehicleOptions } from "@/lib/repositories/vehicles";
 import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance-records";
 
 export async function getMaintenancePageData(locale: Locale) {
@@ -93,10 +98,15 @@ function sortSchedulesByPriority<
 export async function getScheduleDetailData(scheduleId: string, locale: Locale) {
   const ownerUserId = await getCurrentUserId();
   const thresholds = await getMaintenanceThresholds(ownerUserId);
-  if (!(await findScheduleById(scheduleId, ownerUserId))) return null;
-  await refreshScheduleDueStatus(prisma, scheduleId, thresholds);
-  const schedule = await findScheduleById(scheduleId, ownerUserId);
+  const visible = vehicleAccessWhere(ownerUserId);
+  let schedule = await findScheduleById(scheduleId, visible);
   if (!schedule) return null;
+  // Looking at somebody else's vehicle must not change it.
+  if (schedule.vehicle.ownerUserId === ownerUserId) {
+    await refreshScheduleDueStatus(prisma, scheduleId, thresholds);
+    schedule = await findScheduleById(scheduleId, visible);
+    if (!schedule) return null;
+  }
 
   const [records, itemDefaults] = await Promise.all([
     listRecordsForSchedule(scheduleId, ownerUserId, locale),
@@ -120,15 +130,11 @@ export async function getHistoryPageData(locale: Locale, filters: HistoryFilters
   const hasDateRange = Boolean(filters.fromDate || filters.toDate);
   const includeNonMaintenance = !filters.category;
   const search = filters.search?.trim();
-  const vehicleWhere = { ownerUserId, deletedAt: null };
+  const vehicleWhere = vehicleAccessWhere(ownerUserId);
 
   const [records, vehicles, fuelEntries, odometerLogs] = await Promise.all([
     listAllRecordsForOwner(ownerUserId, locale, 200, filters),
-    prisma.vehicle.findMany({
-      where: { ownerUserId, deletedAt: null },
-      select: { id: true, make: true, model: true, licensePlate: true },
-      orderBy: { createdAt: "asc" },
-    }),
+    listVehicleOptions(ownerUserId),
     includeNonMaintenance
       ? prisma.fuelEntry.findMany({
           where: {
@@ -174,10 +180,8 @@ export async function getHistoryPageData(locale: Locale, filters: HistoryFilters
   return {
     records,
     events,
-    vehicles: vehicles.map((v) => ({
-      id: v.id,
-      name: [v.make, v.model].filter(Boolean).join(" ") || v.licensePlate || "Vehicle",
-    })),
+    vehicles: vehicles.map((v) => ({ id: v.id, name: v.label })),
+    editableVehicleIds: vehicles.filter((v) => v.canEdit).map((v) => v.id),
   };
 }
 
@@ -274,30 +278,6 @@ function buildHistoryEvents(
     .slice(0, 200);
 }
 
-export async function getVehicleMaintenanceData(vehicleId: string, locale: Locale) {
-  const ownerUserId = await getCurrentUserId();
-  const vehicle = await prisma.vehicle.findFirst({
-    where: { id: vehicleId, ownerUserId, deletedAt: null },
-    select: { id: true, make: true, model: true, currentOdometerKm: true },
-  });
-  if (!vehicle) return null;
-
-  const thresholds = await getMaintenanceThresholds(ownerUserId);
-  await refreshAllScheduleDueStatuses(ownerUserId, thresholds);
-  const [templates, schedules] = await Promise.all([
-    listMaintenanceTemplates(),
-    listSchedulesForVehicle(vehicleId),
-  ]);
-
-  return {
-    vehicle,
-    templates,
-    schedules: sortSchedulesByPriority(
-      schedules.map((s) => serializeSchedule(s, locale, thresholds)),
-    ),
-  };
-}
-
 export async function seedDefaultSchedulesForVehicle(vehicleId: string) {
   const existing = await prisma.vehicleMaintenanceSchedule.count({
     where: { vehicleId },
@@ -356,9 +336,7 @@ export async function seedDefaultSchedulesForVehicle(vehicleId: string) {
 
 export async function createMaintenanceSchedule(input: CreateScheduleInput) {
   const ownerUserId = await getCurrentUserId();
-  const vehicle = await prisma.vehicle.findFirst({
-    where: { id: input.vehicleId, ownerUserId, deletedAt: null },
-  });
+  const vehicle = await findEditableVehicle(ownerUserId, input.vehicleId);
   if (!vehicle) throw new Error("Vehicle not found");
   const preferences = await findPreferencesForUser(ownerUserId);
 
@@ -374,7 +352,7 @@ export async function createMaintenanceSchedule(input: CreateScheduleInput) {
   const intervalMonths =
     input.intervalMonths ?? template?.defaultIntervalMonths ?? null;
 
-  const thresholds = await getMaintenanceThresholds(ownerUserId);
+  const thresholds = await getMaintenanceThresholds(vehicle.ownerUserId);
   const computed = computeNextDue(
     { intervalKm, intervalMonths },
     {
@@ -422,7 +400,7 @@ export async function createMaintenanceSchedule(input: CreateScheduleInput) {
 
 export async function updateMaintenanceSchedule(input: UpdateScheduleInput) {
   const ownerUserId = await getCurrentUserId();
-  const schedule = await findScheduleById(input.scheduleId, ownerUserId);
+  const schedule = await findScheduleById(input.scheduleId, vehicleEditWhere(ownerUserId));
   if (!schedule) throw new Error("Schedule not found");
 
   const intervalKm =
@@ -444,7 +422,7 @@ export async function updateMaintenanceSchedule(input: UpdateScheduleInput) {
       ? input.lastOdometerKm
       : schedule.lastOdometerKm;
 
-  const thresholds = await getMaintenanceThresholds(ownerUserId);
+  const thresholds = await getMaintenanceThresholds(schedule.vehicle.ownerUserId);
 
   await prisma.vehicleMaintenanceSchedule.update({
     where: { id: input.scheduleId },
@@ -476,7 +454,7 @@ export async function logMaintenanceService(
   items: MaintenanceItemInput[] = [],
 ) {
   const ownerUserId = await getCurrentUserId();
-  const schedule = await findScheduleById(input.scheduleId, ownerUserId);
+  const schedule = await findScheduleById(input.scheduleId, vehicleEditWhere(ownerUserId));
   if (!schedule) throw new Error("Schedule not found");
 
   const performedAt = new Date(input.performedAt);
@@ -488,7 +466,7 @@ export async function logMaintenanceService(
     input.odometerKm ?? (isPast ? null : schedule.vehicle.currentOdometerKm);
   const costCents = input.costCents ?? 0;
   const cleanItems = dropBlankItems(items);
-  const thresholds = await getMaintenanceThresholds(ownerUserId);
+  const thresholds = await getMaintenanceThresholds(schedule.vehicle.ownerUserId);
 
   const record = await prisma.$transaction(async (tx) => {
     const created = await tx.maintenanceRecord.create({
@@ -526,7 +504,7 @@ export async function logMaintenanceService(
     return created;
   });
 
-  await refreshAllScheduleDueStatuses(ownerUserId, thresholds);
+  await refreshAllScheduleDueStatuses(schedule.vehicle.ownerUserId, thresholds);
 
   if (input.saveAsDefault) {
     await replaceScheduleDefaults(schedule.id, cleanItems);
@@ -603,10 +581,7 @@ export async function updateMaintenanceRecord(
     await replaceScheduleDefaults(record.scheduleId, cleanItems);
   }
 
-  await refreshAllScheduleDueStatuses(
-    ownerUserId,
-    await getMaintenanceThresholds(ownerUserId),
-  );
+  await refreshAllScheduleDueStatuses(record.vehicle.ownerUserId);
 }
 
 /** Keeps the expense booked for a service in step with the edited service. */
@@ -652,15 +627,12 @@ export async function deleteMaintenanceRecordEntry(recordId: string) {
   const deleted = await deleteMaintenanceRecordRow(recordId, ownerUserId);
   if (!deleted) throw new Error("Record not found");
 
-  await refreshAllScheduleDueStatuses(
-    ownerUserId,
-    await getMaintenanceThresholds(ownerUserId),
-  );
+  await refreshAllScheduleDueStatuses(deleted.ownerUserId);
 }
 
 export async function saveScheduleItemDefaults(input: SaveScheduleDefaultsInput) {
   const ownerUserId = await getCurrentUserId();
-  const schedule = await findScheduleById(input.scheduleId, ownerUserId);
+  const schedule = await findScheduleById(input.scheduleId, vehicleEditWhere(ownerUserId));
   if (!schedule) throw new Error("Schedule not found");
 
   const cleanItems = dropBlankItems(input.items as MaintenanceItemInput[]);
@@ -669,7 +641,7 @@ export async function saveScheduleItemDefaults(input: SaveScheduleDefaultsInput)
 
 export async function clearScheduleItemDefaults(scheduleId: string) {
   const ownerUserId = await getCurrentUserId();
-  const schedule = await findScheduleById(scheduleId, ownerUserId);
+  const schedule = await findScheduleById(scheduleId, vehicleEditWhere(ownerUserId));
   if (!schedule) throw new Error("Schedule not found");
 
   await clearScheduleDefaults(schedule.id);
@@ -677,7 +649,7 @@ export async function clearScheduleItemDefaults(scheduleId: string) {
 
 export async function deleteMaintenanceSchedule(scheduleId: string) {
   const ownerUserId = await getCurrentUserId();
-  const schedule = await findScheduleById(scheduleId, ownerUserId);
+  const schedule = await findScheduleById(scheduleId, vehicleEditWhere(ownerUserId));
   if (!schedule) throw new Error("Schedule not found");
 
   await prisma.vehicleMaintenanceSchedule.update({
@@ -688,7 +660,7 @@ export async function deleteMaintenanceSchedule(scheduleId: string) {
 
 export async function applyWarningSetup(input: SetupWarningInput) {
   const ownerUserId = await getCurrentUserId();
-  const schedule = await findScheduleById(input.scheduleId, ownerUserId);
+  const schedule = await findScheduleById(input.scheduleId, vehicleEditWhere(ownerUserId));
   if (!schedule) throw new Error("Schedule not found");
 
   if (input.action === "skip") {

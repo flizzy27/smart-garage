@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/api-auth";
 import { buildUserExport, expensesToCsv } from "@/lib/export/backup";
 import { prisma } from "@/lib/prisma";
-import { vehicleAccessWhere } from "@/lib/vehicles/access";
 
 export async function GET(request: Request) {
   const auth = await requireApiUser();
@@ -15,11 +14,11 @@ export async function GET(request: Request) {
   try {
     if (format === "csv") {
       const expenses = await prisma.expense.findMany({
-        where: { vehicle: vehicleAccessWhere(userId) },
+        where: { vehicle: { ownerUserId: userId, deletedAt: null } },
         orderBy: { occurredAt: "desc" },
       });
       const vehicles = await prisma.vehicle.findMany({
-        where: vehicleAccessWhere(userId),
+        where: { ownerUserId: userId, deletedAt: null },
         select: { id: true, make: true, model: true, licensePlate: true },
       });
       const names = new Map(
