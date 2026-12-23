@@ -88,7 +88,7 @@ export async function CostDashboard({ analytics, locale, distanceUnit }: Props) 
           ) : null}
         </CardHeader>
         <CardContent>
-          <FuelBarChart data={analytics.monthlyTrend} unit={` ${currency}`} />
+          <FuelBarChart data={analytics.monthlyTrend} currency={currency} />
         </CardContent>
       </Card>
 

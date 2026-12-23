@@ -181,7 +181,13 @@ function Table({
       {rows.length === 0 ? (
         <p className="text-muted-foreground">{empty}</p>
       ) : (
-        <div className="overflow-x-auto print:overflow-visible">
+        // Focusable, so that the arrow keys scroll it on narrow screens.
+        <div
+          role="region"
+          aria-label={title}
+          tabIndex={0}
+          className="overflow-x-auto print:overflow-visible"
+        >
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-border text-xs text-muted-foreground">

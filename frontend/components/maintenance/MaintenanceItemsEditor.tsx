@@ -350,7 +350,7 @@ export function MaintenanceItemsEditor({
             key={category}
             type="button"
             onClick={() => addItem(category)}
-            className="min-h-[36px] rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent transition hover:bg-accent/20"
+            className="min-h-[36px] rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-accent/20"
           >
             + {t(`categories.${category}`)}
           </button>
