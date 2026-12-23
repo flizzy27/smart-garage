@@ -561,7 +561,7 @@ export async function updateMaintenanceRecord(
     await replaceRecordItems(tx, record.id, cleanItems);
     await syncMaintenanceExpense(tx, record, { performedAt, odometerKm, costCents });
     if (odometerKm !== record.odometerKm) {
-      await dropOdometerReading(tx, record.vehicleId, record.odometerKm);
+      await dropOdometerReading(tx, record);
     }
 
     await raiseOdometer(tx, record.vehicleId, odometerKm);

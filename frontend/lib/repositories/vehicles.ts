@@ -148,22 +148,6 @@ export async function updateVehicleOdometer(
   });
 }
 
-export async function createOdometerLog(
-  vehicleId: string,
-  userId: string,
-  odometerKm: number,
-  recordedAt: Date,
-) {
-  return prisma.odometerLog.create({
-    data: {
-      vehicleId,
-      odometerKm,
-      recordedAt,
-      createdByUserId: userId,
-    },
-  });
-}
-
 export type VehicleSpecInput = {
   engineCode?: string | null;
   engineDescription?: string | null;

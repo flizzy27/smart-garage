@@ -54,6 +54,20 @@ describe("withoutDuplicates", () => {
     const fillUp = item("2026-12-01", 8_000, { category: "FUEL" });
     expect(withoutDuplicates([fillUp], [fillUp, fillUp])).toHaveLength(2);
   });
+
+  it("only matches expenses that can be the same purchase", () => {
+    const booked = (category: CostItem["category"], other: CostItem["category"]) =>
+      withoutDuplicates(
+        [item("2026-12-01", 5_000, { category })],
+        [item("2026-12-01", 5_000, { category: other })],
+      ).length;
+    expect(booked("TAX", "FUEL")).toBe(2);
+    expect(booked("OTHER", "FUEL")).toBe(2);
+    expect(booked("FUEL", "MODIFICATION")).toBe(2);
+    expect(booked("ACCESSORY", "MODIFICATION")).toBe(1);
+    expect(booked("REPAIR", "MODIFICATION")).toBe(1);
+    expect(booked("OTHER", "MODIFICATION")).toBe(1);
+  });
 });
 
 describe("insuranceCosts", () => {

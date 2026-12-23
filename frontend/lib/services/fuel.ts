@@ -62,7 +62,7 @@ export async function updateFuelEntry(entryId: string, input: CreateFuelEntryInp
   });
 
   if (entry.vehicleId !== input.vehicleId || entry.odometerKm !== (input.odometerKm ?? null)) {
-    await dropOdometerReading(prisma, entry.vehicleId, entry.odometerKm);
+    await dropOdometerReading(prisma, entry);
     await raiseOdometer(prisma, input.vehicleId, input.odometerKm);
   }
 }
@@ -71,5 +71,5 @@ export async function deleteFuelEntry(entryId: string) {
   const ownerUserId = await getCurrentUserId();
   const deleted = await deleteFuelEntryRecord(entryId, ownerUserId);
   if (!deleted) throw new Error("FUEL_ENTRY_NOT_FOUND");
-  await dropOdometerReading(prisma, deleted.vehicleId, deleted.odometerKm);
+  await dropOdometerReading(prisma, deleted);
 }

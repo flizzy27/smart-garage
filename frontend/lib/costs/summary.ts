@@ -35,12 +35,18 @@ function monthStart(day: string, offset = 0): string {
   return toDay(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + offset, 1));
 }
 
+/** Categories under which people book a modification as an expense. */
+const MODIFICATION_EXPENSES = ["ACCESSORY", "REPAIR", "OTHER"];
+
 /**
  * Adds fill-ups or modifications to the expenses, except those that were
- * entered as an expense as well: same vehicle, day and amount.
+ * entered as an expense as well: same vehicle, day, amount and kind. Round
+ * amounts are common, so an equal tax payment must not swallow a fill-up.
  */
 export function withoutDuplicates(expenses: CostItem[], others: CostItem[]): CostItem[] {
-  const key = (i: CostItem) => [i.vehicleId, i.day, i.cents, i.currency].join("|");
+  const kind = (i: CostItem) =>
+    MODIFICATION_EXPENSES.includes(i.category) ? "MODIFICATION" : i.category;
+  const key = (i: CostItem) => [i.vehicleId, i.day, i.cents, i.currency, kind(i)].join("|");
   const booked = new Map<string, number>();
   for (const expense of expenses) {
     booked.set(key(expense), (booked.get(key(expense)) ?? 0) + 1);

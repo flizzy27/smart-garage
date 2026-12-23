@@ -53,7 +53,7 @@ beforeEach(async () => {
 const currentKm = async () =>
   (await prisma.vehicle.findUniqueOrThrow({ where: { id: "v1" } })).currentOdometerKm;
 
-async function schedule(input: { intervalKm?: number; intervalMonths?: number } = {}) {
+async function schedule(input: { intervalKm?: number; intervalMonths?: number; vehicleId?: string } = {}) {
   return maintenance.createMaintenanceSchedule({
     vehicleId: "v1",
     customName: "Oil",
@@ -373,5 +373,81 @@ describe("cost overview", () => {
       { currency: "EUR", cents: 99_000 },
     ]);
     expect((await getCostAnalytics("u2", "en", "v1")).thisMonth).toEqual([]);
+  });
+});
+
+describe("the odometer the car was entered with", () => {
+  const fillUp = (filledAt: string, odometerKm: number) =>
+    fuel.createFuelEntry({ vehicleId: "v1", filledAt, odometerKm, totalCostCents: 0 });
+  const vehicleForm = (currentOdometerKm: number) => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries({
+      entryMode: "manual",
+      make: "VW",
+      model: "Golf",
+      productionYear: "2020",
+      distanceUnit: "km",
+      currentOdometerKm: String(currentOdometerKm),
+    })) {
+      form.set(name, value);
+    }
+    return form;
+  };
+  const kmOf = async (id: string) =>
+    (await prisma.vehicle.findUniqueOrThrow({ where: { id } })).currentOdometerKm;
+
+  it("stays when a service at that reading is deleted, although an older one is known", async () => {
+    const id = await schedule();
+    await fillUp("2026-06-01", 48_000);
+    const record = await log(id, "2026-12-23");
+    await maintenance.deleteMaintenanceRecordEntry(record);
+    expect(await currentKm()).toBe(50_000);
+  });
+
+  it("gives way when the schedule was only added after the typo", async () => {
+    await fillUp("2026-06-01", 48_000);
+    const typo = await fillUp("2026-12-23", 505_000);
+    const id = await schedule({ intervalMonths: undefined });
+    await fuel.deleteFuelEntry(typo);
+    expect(await currentKm()).toBe(48_000);
+    expect((await detail(id)).nextDueOdometerKm).toBe(63_000);
+  });
+
+  it("is kept as a reading for new cars, so deleting never goes below it", async () => {
+    const { createVehicleForCurrentUser } = await import("@/lib/services/vehicles");
+    const created = await createVehicleForCurrentUser(vehicleForm(50_000));
+    if (!created.success) throw new Error(JSON.stringify(created));
+    const vehicleId = created.vehicleId;
+    await prisma.vehicleMaintenanceSchedule.deleteMany({ where: { vehicleId } });
+    const add = (filledAt: string, odometerKm: number) =>
+      fuel.createFuelEntry({ vehicleId, filledAt, odometerKm, totalCostCents: 0 });
+    await add("2026-06-01", 48_000);
+    await fuel.deleteFuelEntry(await add("2026-12-23", 50_000));
+    expect(await kmOf(vehicleId)).toBe(50_000);
+  });
+
+  it.each(["quick update", "vehicle form"])("can be corrected with the %s", async (way) => {
+    const vehicles = await import("@/lib/services/vehicles");
+    const created = await vehicles.createVehicleForCurrentUser(vehicleForm(500_000));
+    if (!created.success) throw new Error(JSON.stringify(created));
+    const vehicleId = created.vehicleId;
+    const id = await schedule({ intervalMonths: undefined, vehicleId });
+
+    const result =
+      way === "quick update"
+        ? await vehicles.updateOdometerForCurrentUser(vehicleId, 50_000)
+        : await vehicles.updateVehicleForCurrentUser(vehicleId, vehicleForm(50_000));
+    expect(result.success).toBe(true);
+    expect((await detail(id)).nextDueOdometerKm).toBe(65_000);
+
+    // The corrected value is what a later typo falls back to.
+    const typo = await fuel.createFuelEntry({
+      vehicleId,
+      filledAt: "2026-12-23",
+      odometerKm: 510_000,
+      totalCostCents: 0,
+    });
+    await fuel.deleteFuelEntry(typo);
+    expect(await kmOf(vehicleId)).toBe(50_000);
   });
 });

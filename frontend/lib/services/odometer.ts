@@ -74,5 +74,5 @@ export async function deleteOdometerReading(logId: string) {
   const userId = await getCurrentUserId();
   const deleted = await deleteOdometerLogEntry(logId, userId);
   if (!deleted) throw new Error("ODOMETER_LOG_NOT_FOUND");
-  await dropOdometerReading(prisma, deleted.vehicleId, deleted.odometerKm);
+  await dropOdometerReading(prisma, deleted);
 }

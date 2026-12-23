@@ -37,22 +37,55 @@ export async function raiseOdometer(
   });
 }
 
+/** Marks the reading a vehicle was created with. */
+export const INITIAL_READING = "initial";
+
+/**
+ * Call when the user sets the vehicle's odometer by hand. A lower value corrects
+ * an earlier one, so schedules and the initial reading must not stay above it:
+ * otherwise a typo at creation keeps every distance reminder from coming due.
+ */
+export async function recordManualOdometer(
+  client: PrismaLike,
+  input: { vehicleId: string; userId: string; odometerKm: number; day: Date },
+): Promise<void> {
+  const { vehicleId, odometerKm } = input;
+  await client.vehicleMaintenanceSchedule.updateMany({
+    where: { vehicleId, baselineOdometerKm: { gt: odometerKm } },
+    data: { baselineOdometerKm: odometerKm },
+  });
+  await client.odometerLog.updateMany({
+    where: { vehicleId, source: INITIAL_READING, odometerKm: { gt: odometerKm } },
+    data: { odometerKm },
+  });
+  await client.odometerLog.create({
+    data: { vehicleId, odometerKm, recordedAt: input.day, createdByUserId: input.userId },
+  });
+}
+
 /**
  * Call after deleting or correcting a reading. If the vehicle's current
  * odometer came from it, fall back to the highest reading that is left, so a
- * deleted typo does not stay on the car. Without any reading nothing changes.
+ * deleted typo does not stay on the car. Without any reading nothing changes,
+ * nor if a schedule older than the entry started at the same reading: then the
+ * car had it before.
  */
 export async function dropOdometerReading(
   client: PrismaLike,
-  vehicleId: string,
-  removedKm: number | null,
+  removed: { vehicleId: string; odometerKm: number | null; createdAt: Date },
 ): Promise<void> {
+  const { vehicleId, odometerKm: removedKm } = removed;
   if (removedKm == null) return;
   const vehicle = await client.vehicle.findUnique({
     where: { id: vehicleId },
     select: { currentOdometerKm: true },
   });
   if (vehicle?.currentOdometerKm !== removedKm) return;
+
+  const knownBefore = await client.vehicleMaintenanceSchedule.count({
+    where: { vehicleId, baselineOdometerKm: removedKm, createdAt: { lte: removed.createdAt } },
+  });
+  if (knownBefore > 0) return;
 
   const starts = await client.vehicleMaintenanceSchedule.aggregate({
     where: { vehicleId, baselineOdometerKm: { gt: 0, lt: removedKm } },
