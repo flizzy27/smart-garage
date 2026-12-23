@@ -97,9 +97,8 @@ export async function deleteFuelEntryRecord(entryId: string, ownerUserId: string
       vehicle: { ownerUserId, deletedAt: null },
     },
   });
-  if (!entry) return false;
-  await prisma.fuelEntry.delete({ where: { id: entryId } });
-  return true;
+  if (!entry) return null;
+  return prisma.fuelEntry.delete({ where: { id: entryId } });
 }
 
 export async function countFuelEntriesForVehicle(vehicleId: string) {

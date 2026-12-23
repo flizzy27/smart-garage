@@ -29,12 +29,19 @@ export const DEFAULT_MAINTENANCE_THRESHOLDS: MaintenanceThresholds = {
   dueSoonKm: 1500,
 };
 
+/** Adds calendar months; a day the target month lacks becomes its last day. */
 export function addMonths(date: Date, months: number): Date {
   const result = new Date(date);
-  result.setMonth(result.getMonth() + months);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  if (result.getUTCDate() !== date.getUTCDate()) result.setUTCDate(0);
   return result;
 }
 
+/**
+ * `last` is the last service or, while none is known, the point the schedule
+ * started. Callers must pass that fixed point: anything derived from "now"
+ * would move the deadline along with the clock, and it would never arrive.
+ */
 export function computeNextDue(
   interval: ScheduleInterval,
   last: LastService,
@@ -51,14 +58,30 @@ export function computeNextDue(
     nextDueAt = addMonths(referenceDate, interval.intervalMonths);
   }
 
-  if (interval.intervalKm != null) {
+  if (interval.intervalKm) {
     const baseKm = last.odometerKm ?? currentOdometerKm;
     nextDueOdometerKm = baseKm + interval.intervalKm;
   }
 
+  return {
+    nextDueAt,
+    nextDueOdometerKm,
+    ...dueState(nextDueAt, nextDueOdometerKm, currentOdometerKm, referenceDate, thresholds),
+  };
+}
+
+/** Time and distance left until a known deadline, and what that means. */
+export function dueState(
+  nextDueAt: Date | null,
+  nextDueOdometerKm: number | null,
+  currentOdometerKm: number,
+  referenceDate: Date = new Date(),
+  thresholds: MaintenanceThresholds = DEFAULT_MAINTENANCE_THRESHOLDS,
+): Pick<ComputedDue, "dueStatus" | "dueInDays" | "dueInKm"> {
   const dueInDays =
     nextDueAt != null
-      ? Math.ceil((nextDueAt.getTime() - referenceDate.getTime()) / 86_400_000)
+      ? // `|| 0` turns the -0 of the due day itself into a plain 0.
+        Math.ceil((nextDueAt.getTime() - referenceDate.getTime()) / 86_400_000) || 0
       : null;
 
   const dueInKm =
@@ -66,15 +89,7 @@ export function computeNextDue(
       ? nextDueOdometerKm - currentOdometerKm
       : null;
 
-  const dueStatus = resolveDueStatus(dueInDays, dueInKm, thresholds);
-
-  return {
-    nextDueAt,
-    nextDueOdometerKm,
-    dueStatus,
-    dueInDays,
-    dueInKm,
-  };
+  return { dueStatus: resolveDueStatus(dueInDays, dueInKm, thresholds), dueInDays, dueInKm };
 }
 
 export function resolveDueStatus(
@@ -130,7 +145,7 @@ export type ServiceRecordLike = {
  * to decide which service is newest. This is what lets a user back-date an old
  * service without it hijacking the "last service" just because its row was
  * inserted most recently. Records without an odometer sort below those that
- * have one (they cannot advance a km-based interval).
+ * have one; `pickLastService` weighs them by date instead.
  */
 export function compareServiceRecency(
   a: ServiceRecordLike,
@@ -160,11 +175,13 @@ export function compareServiceRecency(
 export function pickLastService<T extends ServiceRecordLike>(
   records: readonly T[],
 ): T | null {
-  let best: T | null = null;
-  for (const record of records) {
-    if (best === null || compareServiceRecency(record, best) > 0) {
-      best = record;
-    }
-  }
-  return best;
+  const best = (candidates: T[]) =>
+    candidates.reduce<T | null>(
+      (top, record) => (top === null || compareServiceRecency(record, top) > 0 ? record : top),
+      null,
+    );
+  const withKm = best(records.filter((r) => r.odometerKm != null));
+  const withoutKm = best(records.filter((r) => r.odometerKm == null));
+  if (!withKm || !withoutKm) return withKm ?? withoutKm;
+  return withoutKm.performedAt > withKm.performedAt ? withoutKm : withKm;
 }
