@@ -29,19 +29,19 @@ Built for people who want a clean garage dashboard without handing their data to
 | | |
 |---|---|
 | 🚗 **Vehicles** | Profiles, photos, specs from the built-in catalog or manual entry, modifications, odometer quick-update |
-| 🔧 **Maintenance** | Schedules, service log with parts & fluids, overdue/due-soon dashboard |
-| 🛡️ **TÜV / HU & AU** | Inspection due dates with reminders |
-| ⛽ **Fuel** | Quick fill-up, consumption analytics (L/100 km **or MPG**), projected annual usage, charts |
+| 🔧 **Maintenance** | Schedules, service log with parts, fluids & receipts, overdue/due-soon dashboard, printable service book |
+| 🛡️ **TÜV / HU & AU** | Inspection due dates with push reminders ahead of time |
+| ⛽ **Fuel** | Quick fill-up (editable, partial fills, receipts), consumption analytics (L/100 km **or MPG**), projected annual usage, charts |
 | 🧭 **Odometer** | Log readings over time, distance per month, yearly projection, charts |
 | 🧮 **Fuel calculator** | Route planner (your location or type-ahead address search → road distance), trip cost, split per person, tank & range, commute per month/year, vehicle comparison, "is the cheaper station worth the detour?", mileage reimbursement — collapsible cards that remember what you typed |
 | 📍 **Live fuel prices** | Pump prices around you by GPS or address, radius slider, your grade (E5/E10/Diesel), cheapest-first, brand filter, manual + auto refresh. Germany, via a free [Tankerkönig](https://onboarding.tankerkoenig.de/) key entered in the app or the container — see [docs/FUEL-PRICES.md](docs/FUEL-PRICES.md) |
-| 💶 **Expenses & costs** | Track costs, monthly overview dashboard, category breakdown |
-| 📋 **Insurance** | Policies, SF class, premiums, renewal tracking |
+| 💶 **Expenses & costs** | Fuel, maintenance, modifications and insurance per vehicle, calendar year and kilometre, currencies kept apart |
+| 📋 **Insurance** | Policies, SF class, premiums, reminders before a policy ends or renews |
 | 📄 **Documents** | Store invoices and PDFs per vehicle |
 | 🕓 **History** | One timeline for services, fill-ups and odometer updates |
 | 🔔 **Notifications** | Push alerts via **Pushover** or **Telegram** — delivered by a background worker, no open browser tab needed |
 | 📝 **Notes & wishlist** | Markdown notes linked to vehicles or services, plus planned purchases |
-| 👨‍👩‍👧 **Family garage** | Share vehicles with other users (view or edit) |
+| 👨‍👩‍👧 **Family garage** | Share vehicles with other users (view or edit); documents, receipts and notes stay private |
 | 💾 **Backup** | JSON backup with restore, CSV export from the UI |
 | 📱 **Installable (PWA)** | Add to home screen on iOS, Android, desktop Chrome/Edge |
 | 🎨 **Personal** | Dark/light mode, 9 design presets, custom background with adjustable blur |
@@ -106,7 +106,7 @@ Full ops guide: **[docs/INSTALL.md](docs/INSTALL.md)**
 
 | Channel | Image tag | When updated |
 |---------|-----------|--------------|
-| **Stable (default)** | `ghcr.io/flizzy27/smart-garage:latest` | Version release tags only (`v0.14.0`, …) — CI must pass first |
+| **Stable (default)** | `ghcr.io/flizzy27/smart-garage:latest` | Version release tags only (`v0.15.0`, …) — CI must pass first |
 | **Development** | `ghcr.io/flizzy27/smart-garage:development` | Every push to `main` after CI passes |
 
 | Platform | Stable update | Dev preview |
@@ -116,7 +116,7 @@ Full ops guide: **[docs/INSTALL.md](docs/INSTALL.md)**
 
 **Promote to stable:** when a dev build is approved, tag a release (`git tag v0.10.1 && git push origin v0.10.1`). That publishes `:latest`.
 
-Pin a version: `ghcr.io/flizzy27/smart-garage:v0.14.0`
+Pin a version: `ghcr.io/flizzy27/smart-garage:v0.15.0`
 
 ## 💾 Backup
 
