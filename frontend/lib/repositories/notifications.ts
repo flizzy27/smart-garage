@@ -1,6 +1,11 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withDbRetry } from "@/lib/db/retry";
-import { getEnabledChannels } from "@/lib/notifications/dispatch";
+import {
+  getEnabledChannels,
+  type DispatchResult,
+  type NotificationChannel,
+} from "@/lib/notifications/dispatch";
 
 export type NotificationSettingsRecord = {
   pushoverEnabled: boolean;
@@ -14,6 +19,8 @@ export type NotificationSettingsRecord = {
   eventMaintenanceLogged: boolean;
   eventExpenseAdded: boolean;
   eventOdometerReminder: boolean;
+  eventInspectionDue: boolean;
+  eventInsuranceExpiring: boolean;
   odometerReminderDays: number;
   deliveryImmediate: boolean;
   deliveryScheduled: boolean;
@@ -26,6 +33,12 @@ export type NotificationSettingsRecord = {
   timezone: string;
   lastMaintenanceAlertAt: Date | null;
   lastOdometerReminderAt: Date | null;
+  pushoverLastSentAt: Date | null;
+  pushoverLastError: string | null;
+  pushoverLastErrorAt: Date | null;
+  telegramLastSentAt: Date | null;
+  telegramLastError: string | null;
+  telegramLastErrorAt: Date | null;
 };
 
 /**
@@ -49,6 +62,8 @@ const selectFields = {
   eventMaintenanceLogged: true,
   eventExpenseAdded: true,
   eventOdometerReminder: true,
+  eventInspectionDue: true,
+  eventInsuranceExpiring: true,
   odometerReminderDays: true,
   deliveryImmediate: true,
   deliveryScheduled: true,
@@ -61,6 +76,12 @@ const selectFields = {
   timezone: true,
   lastMaintenanceAlertAt: true,
   lastOdometerReminderAt: true,
+  pushoverLastSentAt: true,
+  pushoverLastError: true,
+  pushoverLastErrorAt: true,
+  telegramLastSentAt: true,
+  telegramLastError: true,
+  telegramLastErrorAt: true,
 } as const;
 
 export async function findNotificationSettings(
@@ -103,45 +124,21 @@ export async function listUsersForNotificationScheduling(): Promise<
     settings: NotificationSettingsRecord;
   }> = [];
 
-  for (const row of rows) {
-    const settings: NotificationSettingsRecord = {
-      pushoverEnabled: row.pushoverEnabled,
-      pushoverUserKey: row.pushoverUserKey,
-      pushoverAppToken: row.pushoverAppToken,
-      telegramEnabled: row.telegramEnabled,
-      telegramBotToken: row.telegramBotToken,
-      telegramChatId: row.telegramChatId,
-      eventMaintenanceOverdue: row.eventMaintenanceOverdue,
-      eventMaintenanceDueSoon: row.eventMaintenanceDueSoon,
-      eventMaintenanceLogged: row.eventMaintenanceLogged,
-      eventExpenseAdded: row.eventExpenseAdded,
-      eventOdometerReminder: row.eventOdometerReminder,
-      odometerReminderDays: row.odometerReminderDays,
-      deliveryImmediate: row.deliveryImmediate,
-      deliveryScheduled: row.deliveryScheduled,
-      scheduledTime: row.scheduledTime,
-      scheduledDays: row.scheduledDays,
-      minIntervalHours: row.minIntervalHours,
-      quietHoursEnabled: row.quietHoursEnabled,
-      quietHoursStart: row.quietHoursStart,
-      quietHoursEnd: row.quietHoursEnd,
-      timezone: row.timezone,
-      lastMaintenanceAlertAt: row.lastMaintenanceAlertAt,
-      lastOdometerReminderAt: row.lastOdometerReminderAt,
-    };
-
+  for (const { userId, user, ...settings } of rows) {
     if (getEnabledChannels(settings).length === 0) continue;
     if (
       !settings.eventMaintenanceOverdue &&
       !settings.eventMaintenanceDueSoon &&
-      !settings.eventOdometerReminder
+      !settings.eventOdometerReminder &&
+      !settings.eventInspectionDue &&
+      !settings.eventInsuranceExpiring
     ) {
       continue;
     }
 
-    const localeRaw = row.user?.preferences?.locale;
+    const localeRaw = user.preferences?.locale;
     const locale: "en" | "de" = localeRaw === "en" ? "en" : "de";
-    result.push({ userId: row.userId, locale, settings });
+    result.push({ userId, locale, settings });
   }
 
   return result;
@@ -151,7 +148,7 @@ export async function upsertNotificationSettings(
   userId: string,
   data: Omit<
     NotificationSettingsRecord,
-    "lastMaintenanceAlertAt" | "lastOdometerReminderAt"
+    `last${string}At` | `${NotificationChannel}Last${string}`
   >,
 ) {
   return withDbRetry(() =>
@@ -181,5 +178,21 @@ export async function touchOdometerReminderSent(userId: string) {
       where: { userId },
       data: { lastOdometerReminderAt: new Date() },
     }),
+  );
+}
+
+/** Remembers per channel when it last worked and why it last failed. */
+export async function recordDispatchResult(userId: string, result: DispatchResult) {
+  const at = new Date();
+  const data: Prisma.UserNotificationSettingsUpdateInput = {};
+  for (const channel of result.sentChannels) {
+    data[`${channel}LastSentAt`] = at;
+  }
+  for (const { channel, error } of result.failures) {
+    data[`${channel}LastError`] = error.slice(0, 500);
+    data[`${channel}LastErrorAt`] = at;
+  }
+  return withDbRetry(() =>
+    prisma.userNotificationSettings.update({ where: { userId }, data }),
   );
 }

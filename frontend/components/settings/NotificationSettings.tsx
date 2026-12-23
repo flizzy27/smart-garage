@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -57,6 +57,37 @@ function ToggleRow({
         className="mt-1 h-4 w-4 rounded border-border accent-accent"
       />
     </label>
+  );
+}
+
+function ChannelState({
+  sentAt,
+  error,
+  errorAt,
+  timeZone,
+}: {
+  sentAt?: Date | null;
+  error?: string | null;
+  errorAt?: Date | null;
+  timeZone?: string;
+}) {
+  const t = useTranslations("pages.settings.notifications");
+  const locale = useLocale();
+  if (!sentAt && !errorAt) return null;
+
+  const format = (date: Date) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
+  const isFailing = errorAt && (!sentAt || errorAt > sentAt);
+
+  return (
+    <div className="space-y-1 text-xs text-muted-foreground">
+      {sentAt ? <p>{t("lastSent", { date: format(sentAt) })}</p> : null}
+      {errorAt ? (
+        <p className={`break-words ${isFailing ? "text-danger" : ""}`}>
+          {t("lastError", { date: format(errorAt), error: error ?? "" })}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -144,6 +175,12 @@ export function NotificationSettings({ initial }: Props) {
                 description={t("pushoverChannelHint")}
                 defaultChecked={initial?.pushoverEnabled ?? false}
               />
+              <ChannelState
+                sentAt={initial?.pushoverLastSentAt}
+                error={initial?.pushoverLastError}
+                errorAt={initial?.pushoverLastErrorAt}
+                timeZone={initial?.timezone}
+              />
               <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="pushoverUserKey">{t("pushoverUserKey")}</Label>
@@ -182,6 +219,12 @@ export function NotificationSettings({ initial }: Props) {
                 label={t("telegramEnabled")}
                 description={t("telegramChannelHint")}
                 defaultChecked={initial?.telegramEnabled ?? false}
+              />
+              <ChannelState
+                sentAt={initial?.telegramLastSentAt}
+                error={initial?.telegramLastError}
+                errorAt={initial?.telegramLastErrorAt}
+                timeZone={initial?.timezone}
               />
               <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -222,6 +265,18 @@ export function NotificationSettings({ initial }: Props) {
               label={t("eventMaintenanceDueSoon")}
               description={t("eventMaintenanceDueSoonHint")}
               defaultChecked={initial?.eventMaintenanceDueSoon ?? true}
+            />
+            <ToggleRow
+              id="eventInspectionDue"
+              label={t("eventInspectionDue")}
+              description={t("eventInspectionDueHint")}
+              defaultChecked={initial?.eventInspectionDue ?? true}
+            />
+            <ToggleRow
+              id="eventInsuranceExpiring"
+              label={t("eventInsuranceExpiring")}
+              description={t("eventInsuranceExpiringHint")}
+              defaultChecked={initial?.eventInsuranceExpiring ?? true}
             />
           </div>
         </SectionCard>
@@ -289,7 +344,7 @@ export function NotificationSettings({ initial }: Props) {
               <Select
                 id="minIntervalHours"
                 name="minIntervalHours"
-                defaultValue={String(initial?.minIntervalHours ?? 6)}
+                defaultValue={String(initial?.minIntervalHours ?? 24)}
               >
                 <option value="0">{t("intervalImmediate")}</option>
                 <option value="1">{t("interval1h")}</option>
@@ -298,6 +353,7 @@ export function NotificationSettings({ initial }: Props) {
                 <option value="24">{t("interval24h")}</option>
                 <option value="168">{t("interval7d")}</option>
               </Select>
+              <p className="text-xs text-muted-foreground">{t("minIntervalHint")}</p>
             </div>
           </div>
 
@@ -327,7 +383,7 @@ export function NotificationSettings({ initial }: Props) {
               id="quietHoursEnabled"
               label={t("quietHoursEnabled")}
               description={t("quietHoursHint")}
-              defaultChecked={initial?.quietHoursEnabled ?? false}
+              defaultChecked={initial?.quietHoursEnabled ?? true}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">

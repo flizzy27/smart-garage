@@ -24,6 +24,7 @@ export type SerializedInsurance = {
   startDate: string;
   endDate: string;
   autoRenew: boolean;
+  reminderWeeksBefore: number;
   notes: string | null;
 };
 
