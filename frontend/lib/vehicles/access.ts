@@ -59,6 +59,17 @@ export async function listAccessibleVehicleIds(userId: string): Promise<string[]
   return [...ids];
 }
 
+/** Vehicles the user owns or may edit, see `canEdit` above. */
+export function vehicleEditWhere(userId: string) {
+  return {
+    deletedAt: null as null,
+    OR: [
+      { ownerUserId: userId },
+      { shares: { some: { userId, role: "EDITOR" as const } } },
+    ],
+  };
+}
+
 export function vehicleAccessWhere(userId: string) {
   return {
     deletedAt: null as null,
