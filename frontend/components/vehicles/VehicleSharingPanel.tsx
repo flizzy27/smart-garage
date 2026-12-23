@@ -4,8 +4,9 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton, formDataOf } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
@@ -44,28 +45,29 @@ export function VehicleSharingPanel({ vehicleId, shares }: Props) {
           <p className="text-sm text-muted-foreground">{t("empty")}</p>
         ) : (
           <ul className="space-y-2">
-            {shares.map((share) => (
-              <li
-                key={share.id}
-                className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"
-              >
-                <div>
-                  <p className="font-medium">
-                    {share.displayName ?? share.username}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    @{share.username} · {t(`roles.${share.role}`)}
-                  </p>
-                </div>
-                <VoidActionForm action={removeShareFormAction}>
-                  <input type="hidden" name="shareId" value={share.id} />
-                  <input type="hidden" name="vehicleId" value={vehicleId} />
-                  <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
-                    {t("remove")}
-                  </Button>
-                </VoidActionForm>
-              </li>
-            ))}
+            {shares.map((share) => {
+              const name = share.displayName ?? share.username;
+              return (
+                <li
+                  key={share.id}
+                  className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"
+                >
+                  <div>
+                    <p className="font-medium">{name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      @{share.username} · {t(`roles.${share.role}`)}
+                    </p>
+                  </div>
+                  <ConfirmButton
+                    label={t("remove")}
+                    className="px-2 py-1 text-xs"
+                    subject={t("removeSubject", { name })}
+                    consequence={t("removeHint", { name })}
+                    action={() => removeShareFormAction(formDataOf({ shareId: share.id, vehicleId }))}
+                  />
+                </li>
+              );
+            })}
           </ul>
         )}
 

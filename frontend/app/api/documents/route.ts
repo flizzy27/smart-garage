@@ -35,6 +35,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true } satisfies DocumentActionResult);
   } catch (error) {
     const code = mapDocumentError(error);
+    if (code === "uploadFailed") {
+      // Database errors quote the title and file name, so only fixed codes are logged.
+      const { name, message, code: cause } = error as Error & { code?: string };
+      console.error("[documents] upload failed:", cause ?? (/^[A-Z_]+$/.test(message) ? message : name));
+    }
     return uploadError(code, code === "fileTooLarge" ? 413 : 400);
   }
 }

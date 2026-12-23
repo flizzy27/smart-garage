@@ -207,6 +207,7 @@
         "sectionTitle": "Download",
         "sectionDescription": "The JSON backup includes your vehicles, maintenance, history, costs, fuel entries, documents, notes, wishlist, and settings.",
         "downloadJson": "Download full JSON backup",
+        "secretsHint": "The JSON backup also contains your Pushover and Telegram credentials in plain text. Keep the file safe and do not share it.",
         "downloadCsv": "Download expenses CSV",
         "importTitle": "Restore backup",
         "importDescription": "Imports a Smart Garage JSON backup and replaces this user's current data.",
@@ -1157,6 +1158,8 @@
       "share": "Share",
       "sharing": "Sharing…",
       "remove": "Remove",
+      "removeSubject": "Access for {name}",
+      "removeHint": "{name} will no longer see this vehicle. You can share it again later.",
       "roles": {
         "VIEWER": "View only",
         "EDITOR": "Can edit"
