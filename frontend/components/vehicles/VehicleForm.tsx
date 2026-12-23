@@ -18,6 +18,7 @@ import { CustomFieldInput } from "@/components/vehicles/CustomFieldInput";
 import type { SerializedCustomField } from "@/lib/domain/custom-fields";
 import type { VehicleActionResult } from "@/lib/services/vehicles";
 import type { SerializedVehicle } from "@/lib/vehicles/serialize";
+import { shrinkPhoto } from "@/lib/storage/shrink-photo";
 import { getVehicleImageUrl } from "@/lib/vehicles/serialize";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import {
@@ -281,7 +282,13 @@ export function VehicleForm({
     isVisible,
   );
 
-  const [state, form, pending] = useFormAction<VehicleActionResult>(action, null);
+  const [state, form, pending] = useFormAction<VehicleActionResult>(
+    async (previous, formData) =>
+      (await shrinkPhoto(formData, "image"))
+        ? action(previous, formData)
+        : { success: false, error: { code: "IMAGE_TOO_LARGE" } },
+    null,
+  );
 
   const isManualVehicle = Boolean(
     initialVehicle && !initialVehicle.catalogModelYearId && initialVehicle.make,

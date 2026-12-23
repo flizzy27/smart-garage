@@ -119,7 +119,7 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
         </div>
 
         {editingType ? (
-          <ActionForm form={form} className="space-y-3 rounded-lg border border-border bg-card p-3">
+          <ActionForm key={editingType} form={form} className="space-y-3 rounded-lg border border-border bg-card p-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="insp-type">{t("type")}</Label>
