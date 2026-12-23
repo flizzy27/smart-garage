@@ -5,6 +5,14 @@ export type TelegramMessage = {
   parseMode?: "HTML" | "Markdown";
 };
 
+/** Telegram rejects the whole message when a name contains a bare `<`. */
+export function escapeTelegramHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 export async function sendTelegramNotification(
   payload: TelegramMessage,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -19,6 +27,7 @@ export async function sendTelegramNotification(
       parse_mode: payload.parseMode ?? "HTML",
       disable_web_page_preview: true,
     }),
+    signal: AbortSignal.timeout(15_000),
   });
 
   const data = (await res.json()) as {
