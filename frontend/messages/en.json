@@ -1081,6 +1081,7 @@
         "providerRequired": "Enter the insurer name.",
         "premiumInvalid": "Enter a valid premium.",
         "dateInvalid": "Enter valid dates.",
+        "endBeforeStart": "The end date is before the start date.",
         "notAllowed": "Not allowed.",
         "unknown": "Something went wrong."
       }
@@ -1244,7 +1245,8 @@
       "consumptionChart": "Consumption ({unit})",
       "costChart": "Monthly fuel cost",
       "totalVolume": "{volume} {unit} total",
-      "costPerDistance": "Cost / 100 {unit}"
+      "costPerDistance": "Cost / 100 {unit}",
+      "mainCurrencyOnly": "Prices and charts cover fill-ups in {currency} only."
     },
     "volume": "Volume ({unit})"
   },
@@ -1305,8 +1307,18 @@
       "REGISTRATION": "Registration",
       "REPAIR": "Repair",
       "ACCESSORY": "Accessory",
-      "OTHER": "Other"
-    }
+      "OTHER": "Other",
+      "MODIFICATION": "Modifications"
+    },
+    "allVehicles": "All my vehicles",
+    "byYear": "By calendar year",
+    "mainCurrencyOnly": "The chart shows costs in {currency} only. Other currencies are listed separately and never converted.",
+    "perDistance": "{amount} per {unit}",
+    "perDistanceUnknown": "Cost per distance needs odometer readings at least 30 days apart",
+    "includedTitle": "What is included",
+    "included": "Expenses, services, fill-ups, modifications and insurance. A fill-up or modification that was also entered as an expense with the same date and amount counts once.",
+    "insuranceNote": "Yearly premiums are spread over the insured months. In years with insurance expenses, those count instead.",
+    "undatedModifications": "{count, plural, one {# modification has} other {# modifications have}} no installation date and {count, plural, one {is} other {are}} not included."
   },
   "wishlist": {
     "title": "Wishlist",

@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 
 type PrismaLike = PrismaClient | Prisma.TransactionClient;
 
@@ -56,4 +57,32 @@ export async function dropOdometerReading(
     where: { vehicleId, baselineOdometerKm: removedKm },
     data: { baselineOdometerKm: next },
   });
+}
+
+/** Every dated reading of the given vehicles, from wherever it was entered. */
+export async function listOdometerReadings(vehicleIds: string[]) {
+  const where = { vehicleId: { in: vehicleIds }, odometerKm: { not: null } };
+  const [logs, fuel, services, expenses] = await Promise.all([
+    prisma.odometerLog.findMany({
+      where: { vehicleId: where.vehicleId },
+      select: { vehicleId: true, recordedAt: true, odometerKm: true },
+    }),
+    prisma.fuelEntry.findMany({ where, select: { vehicleId: true, filledAt: true, odometerKm: true } }),
+    prisma.maintenanceRecord.findMany({
+      where,
+      select: { vehicleId: true, performedAt: true, odometerKm: true },
+    }),
+    prisma.expense.findMany({ where, select: { vehicleId: true, occurredAt: true, odometerKm: true } }),
+  ]);
+  const reading = (vehicleId: string, date: Date, odometerKm: number | null) => ({
+    vehicleId,
+    day: date.toISOString().slice(0, 10),
+    odometerKm: odometerKm ?? 0,
+  });
+  return [
+    ...logs.map((r) => reading(r.vehicleId, r.recordedAt, r.odometerKm)),
+    ...fuel.map((r) => reading(r.vehicleId, r.filledAt, r.odometerKm)),
+    ...services.map((r) => reading(r.vehicleId, r.performedAt, r.odometerKm)),
+    ...expenses.map((r) => reading(r.vehicleId, r.occurredAt, r.odometerKm)),
+  ];
 }

@@ -4,7 +4,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { IconExpenses, IconMaintenance, IconVehicles } from "@/components/layout/NavIcons";
 import { Card, CardContent, CardHeader, StatCard } from "@/components/ui/Card";
 import { DashboardOdometerUpdate } from "@/components/vehicles/VehicleExtras";
-import { formatCurrency } from "@/lib/regional/format";
+import { formatAmounts, formatCurrency } from "@/lib/regional/format";
 import { formatDistance } from "@/lib/regional/distance";
 import { getVehicleImageUrl } from "@/lib/vehicles/serialize";
 import { getDashboardStats } from "@/lib/services/dashboard";
@@ -164,15 +164,15 @@ export async function DueSoonCard() {
 
 export async function CostOverviewCard({ locale }: { locale: string }) {
   const t = await getTranslations("dashboard.costOverview");
-  const { expenses } = await getDashboardStats();
+  const { expenses, preferences: settings } = await getDashboardStats();
 
   return (
     <StatCard
       label={t("title")}
-      value={formatCurrency(expenses.currentCents, expenses.currency, locale)}
+      value={formatAmounts(expenses.current, settings.currency, locale)}
       detail={t("description")}
       trend={
-        expenses.previousCents > 0 || expenses.currentCents > 0
+        expenses.trendPercent != null
           ? {
               label: t("trend", { percent: expenses.trendPercent }),
               tone: expenses.trendPercent > 0 ? "negative" : "positive",
