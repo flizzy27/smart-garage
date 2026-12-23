@@ -201,6 +201,23 @@ describe("immediate delivery", () => {
     expect(days.length).toBeGreaterThanOrEqual(3);
   });
 
+  it.each([
+    ["09:00", "23:45", "23:45"], // 15 minutes left: one run of the worker
+    ["09:15", "07:00", "09:00"],
+    ["09:00", "23:46", "00:00"],
+    ["09:10", "23:50", "00:00"], // twice 10 minutes: a run could miss both
+  ])("quiet hours %s to %s: sends at %s", async (quietHoursStart, quietHoursEnd, expected) => {
+    await settings({ quietHoursEnabled: true, quietHoursStart, quietHoursEnd });
+    await addInspection("2026-01-01");
+    const at = async (time: string) => {
+      vi.setSystemTime(new Date(`2026-03-02T${time}:00+01:00`));
+      await runWorker();
+      return sent.length;
+    };
+    expect(await at("00:00")).toBe(expected === "00:00" ? 1 : 0);
+    if (expected !== "00:00") expect(await at(expected)).toBe(1);
+  });
+
   it("puts a date entered after today's message into tomorrow's", async () => {
     await addInspection("2026-01-01");
     vi.setSystemTime(new Date("2026-03-02T10:00:00Z"));

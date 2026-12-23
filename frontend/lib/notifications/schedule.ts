@@ -156,18 +156,20 @@ export function minIntervalElapsed(
 const DEADLINES_FROM = 9 * 60;
 
 /**
- * Whether the quiet hours leave time for deadlines after 09:00. An hour is
- * enough for a worker that runs every 15 minutes.
+ * Whether the quiet hours leave time for deadlines after 09:00: 15 minutes in a
+ * row, so that at least one run of the worker falls into them.
  */
 function hasTimeAfterNine(settings: ScheduleSettings): boolean {
   const start = parseTime(settings.quietHoursStart);
   const end = parseTime(settings.quietHoursEnd);
   if (!settings.quietHoursEnabled || !start || !end) return true;
   let free = 0;
+  let longest = 0;
   for (let minute = DEADLINES_FROM; minute < MINUTES_PER_DAY; minute++) {
-    if (!isWithinRange(minute, minutesFromTime(start), minutesFromTime(end))) free++;
+    free = isWithinRange(minute, minutesFromTime(start), minutesFromTime(end)) ? 0 : free + 1;
+    longest = Math.max(longest, free);
   }
-  return free >= 60;
+  return longest >= 15;
 }
 
 /**
