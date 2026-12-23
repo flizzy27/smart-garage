@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { registerAction, type AuthActionResult } from "@/lib/actions/auth";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { AppLogo } from "@/components/brand/AppLogo";
 import { Button } from "@/components/ui/Button";
@@ -12,10 +12,7 @@ import { Label } from "@/components/ui/Label";
 
 export function RegisterForm() {
   const t = useTranslations("auth");
-  const [state, formAction, pending] = useActionState<
-    AuthActionResult | null,
-    FormData
-  >(registerAction, null);
+  const [state, form, pending] = useFormAction<AuthActionResult>(registerAction, null);
 
   return (
     <div className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-sm">
@@ -33,7 +30,7 @@ export function RegisterForm() {
         <Alert variant="error">{t(`errors.${state.error}`)}</Alert>
       ) : null}
 
-      <form action={formAction} className="space-y-4">
+      <ActionForm form={form} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="username" required>
             {t("username")}
@@ -65,7 +62,7 @@ export function RegisterForm() {
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? t("creatingAccount") : t("createAccount")}
         </Button>
-      </form>
+      </ActionForm>
 
       <p className="text-center text-sm text-muted-foreground">
         {t("hasAccount")}{" "}

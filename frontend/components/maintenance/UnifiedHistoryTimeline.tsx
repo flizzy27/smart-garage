@@ -28,6 +28,7 @@ function eventTone(kind: HistoryEvent["kind"], isFirst: boolean) {
 
 export function UnifiedHistoryTimeline({ events }: Props) {
   const t = useTranslations("history");
+  const tErrors = useTranslations("actionErrors");
   const tMaintenance = useTranslations("maintenance");
   const locale = useLocale();
   const { settings } = useUserSettings();
@@ -48,7 +49,7 @@ export function UnifiedHistoryTimeline({ events }: Props) {
         record.scheduleId ?? undefined,
       );
       if (!result.ok) {
-        setDeleteError(result.error ?? "Failed to delete record");
+        setDeleteError(tErrors(result.error ?? "failed"));
         return;
       }
       setDeletingRecord(null);

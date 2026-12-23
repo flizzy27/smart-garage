@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -35,7 +36,7 @@ export function VehicleInsurancePanel({
   const router = useRouter();
   const boundAction = saveInsuranceAction.bind(null, vehicleId);
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
-  const [state, action, pending] = useActionState(async (
+  const [state, form, pending] = useFormAction(async (
     prev: { ok: boolean; error?: string } | null,
     formData: FormData,
   ) => {
@@ -98,13 +99,13 @@ export function VehicleInsurancePanel({
                     >
                       {t("edit")}
                     </Button>
-                    <form action={deleteInsuranceFormAction}>
+                    <VoidActionForm action={deleteInsuranceFormAction}>
                       <input type="hidden" name="policyId" value={currentPolicy.id} />
                       <input type="hidden" name="vehicleId" value={vehicleId} />
                       <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
                         {t("remove")}
                       </Button>
-                    </form>
+                    </VoidActionForm>
                   </div>
                 </div>
               </div>
@@ -117,7 +118,7 @@ export function VehicleInsurancePanel({
         ) : null}
 
         {editingId ? (
-          <form action={action} className="space-y-3 rounded-lg border border-border bg-card p-3">
+          <ActionForm form={form} className="space-y-3 rounded-lg border border-border bg-card p-3">
             {editingPolicy ? <input type="hidden" name="policyId" value={editingPolicy.id} /> : null}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1 sm:col-span-2">
@@ -173,7 +174,7 @@ export function VehicleInsurancePanel({
                 {pending ? t("saving") : t("save")}
               </Button>
             </div>
-          </form>
+          </ActionForm>
         ) : null}
       </CardContent>
     </Card>

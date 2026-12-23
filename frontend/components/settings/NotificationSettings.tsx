@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -84,18 +84,13 @@ function SectionCard({
 
 export function NotificationSettings({ initial }: Props) {
   const t = useTranslations("pages.settings.notifications");
+  const tErrors = useTranslations("actionErrors");
   const tDays = useTranslations("pages.settings.notifications.days");
   const { settings: userSettings } = useUserSettings();
   const scheduledDays = (initial?.scheduledDays ?? "MO,TU,WE,TH,FR,SA,SU").split(",");
 
-  const [saveState, saveAction, saving] = useActionState<
-    NotificationActionResult | null,
-    FormData
-  >(saveNotificationSettingsAction, null);
-  const [testState, testAction, testing] = useActionState<
-    NotificationActionResult | null,
-    FormData
-  >(testAllNotificationsAction, null);
+  const [saveState, saveForm, saving] = useFormAction<NotificationActionResult>(saveNotificationSettingsAction, null);
+  const [testState, testForm, testing] = useFormAction<NotificationActionResult>(testAllNotificationsAction, null);
 
   return (
     <div className="space-y-6">
@@ -104,14 +99,14 @@ export function NotificationSettings({ initial }: Props) {
           <p className="text-sm font-medium text-foreground">{t("testAllTitle")}</p>
           <p className="text-xs text-muted-foreground">{t("testAllDescription")}</p>
         </div>
-        <form action={testAction}>
+        <ActionForm form={testForm}>
           <Button type="submit" disabled={testing}>
             {testing ? t("sending") : t("testAllButton")}
           </Button>
-        </form>
+        </ActionForm>
       </div>
 
-      {testState?.error ? <Alert variant="error">{testState.error}</Alert> : null}
+      {testState?.error ? <Alert variant="error">{tErrors(testState.error)}</Alert> : null}
       {testState?.ok ? (
         <Alert variant="success">
           {t("testSuccessChannels", {
@@ -123,8 +118,8 @@ export function NotificationSettings({ initial }: Props) {
         <Alert variant="error">{testState.partialErrors.join("; ")}</Alert>
       ) : null}
 
-      <form id="notification-settings-form" action={saveAction} className="space-y-6">
-        {saveState?.error ? <Alert variant="error">{saveState.error}</Alert> : null}
+      <ActionForm id="notification-settings-form" form={saveForm} className="space-y-6">
+        {saveState?.error ? <Alert variant="error">{tErrors(saveState.error)}</Alert> : null}
         {saveState?.ok ? <Alert variant="success">{t("saved")}</Alert> : null}
 
         <input
@@ -376,7 +371,7 @@ export function NotificationSettings({ initial }: Props) {
         <Button type="submit" disabled={saving}>
           {saving ? t("saving") : t("save")}
         </Button>
-      </form>
+      </ActionForm>
 
       <div className="sticky bottom-4 z-10 flex justify-end lg:hidden">
         <Button

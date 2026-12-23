@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -42,21 +42,16 @@ export function ExpensesLibrary({
   defaultVehicleId,
 }: Props) {
   const t = useTranslations("expenses");
+  const tErrors = useTranslations("actionErrors");
   const locale = useLocale();
   const { settings } = useUserSettings();
-  const [createState, createAction, creating] = useActionState<
-    ExpenseActionResult | null,
-    FormData
-  >(createExpenseAction, null);
-  const [deleteState, deleteAction] = useActionState<
-    ExpenseActionResult | null,
-    FormData
-  >(deleteExpenseAction, null);
+  const [createState, createForm, creating] = useFormAction<ExpenseActionResult>(createExpenseAction, null);
+  const [deleteState, deleteForm] = useFormAction<ExpenseActionResult>(deleteExpenseAction, null);
 
   return (
     <div className="space-y-6">
-      <form
-        action={createAction}
+      <ActionForm
+        form={createForm}
         className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
       >
         <div>
@@ -64,7 +59,7 @@ export function ExpensesLibrary({
           <p className="mt-0.5 text-xs text-muted-foreground">{t("addHint")}</p>
         </div>
 
-        {createState?.error ? <Alert variant="error">{createState.error}</Alert> : null}
+        {createState?.error ? <Alert variant="error">{tErrors(createState.error)}</Alert> : null}
         {createState?.ok ? <Alert variant="success">{t("added")}</Alert> : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -132,9 +127,13 @@ export function ExpensesLibrary({
         <Button type="submit" disabled={creating}>
           {creating ? t("saving") : t("save")}
         </Button>
-      </form>
+      </ActionForm>
 
       {deleteState?.ok ? <Alert variant="success">{t("deleted")}</Alert> : null}
+      {deleteState?.error ? (
+        <Alert variant="error">{tErrors(deleteState.error)}</Alert>
+      ) : null}
+      <SubmitFailureAlert failure={deleteForm.failure} />
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t("listTitle")}</h2>
@@ -160,12 +159,12 @@ export function ExpensesLibrary({
                   <span className="text-sm font-semibold tabular-nums text-foreground">
                     {formatEuros(expense.amountCents, locale, expense.currency)}
                   </span>
-                  <form action={deleteAction}>
+                  <ActionForm form={deleteForm} hideFailure>
                     <input type="hidden" name="expenseId" value={expense.id} />
                     <Button type="submit" variant="ghost" className="h-8 px-2 text-xs">
                       {t("delete")}
                     </Button>
-                  </form>
+                  </ActionForm>
                 </div>
               </li>
             ))}

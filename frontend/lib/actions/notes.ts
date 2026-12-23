@@ -11,10 +11,11 @@ import {
   updateNoteForCurrentUser,
 } from "@/lib/services/notes";
 import { createNoteSchema, parseTagsInput, updateNoteSchema } from "@/lib/validations/notes";
+import { actionErrorCode, type ActionErrorCode } from "@/lib/forms/action-error";
 
 export type NoteActionResult = {
   ok: boolean;
-  error?: string;
+  error?: ActionErrorCode;
   noteId?: string;
 };
 
@@ -45,10 +46,7 @@ export async function createNoteAction(
     revalidateNotePaths(parsed.vehicleId);
     return { ok: true, noteId: note.id };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to create note",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -73,10 +71,7 @@ export async function updateNoteAction(
     revalidateNotePaths(parsed.vehicleId);
     return { ok: true, noteId: note.id };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to update note",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -86,10 +81,7 @@ export async function deleteNoteAction(noteId: string, vehicleId?: string | null
     revalidateNotePaths(vehicleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to delete note",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -105,9 +97,6 @@ export async function toggleNotePinnedAction(noteId: string, vehicleId?: string 
     revalidateNotePaths(vehicleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to update note",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }

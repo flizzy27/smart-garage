@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -38,13 +39,14 @@ export function NoteEditorForm({
   defaultTemplateId,
 }: NoteEditorFormProps) {
   const t = useTranslations("notes.editor");
+  const tErrors = useTranslations("actionErrors");
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePending, startDelete] = useTransition();
 
   const action = mode === "edit" ? updateNoteAction : createNoteAction;
 
-  const [state, formAction, pending] = useActionState<NoteActionResult | null, FormData>(
+  const [state, form, pending] = useFormAction<NoteActionResult>(
     async (prev, formData) => {
       const result = await action(prev, formData);
       if (result.ok) {
@@ -57,10 +59,10 @@ export function NoteEditorForm({
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <ActionForm form={form} className="space-y-5">
       {mode === "edit" && note ? <input type="hidden" name="noteId" value={note.id} /> : null}
 
-      {state?.error ? <Alert variant="error">{state.error}</Alert> : null}
+      {state?.error ? <Alert variant="error">{tErrors(state.error)}</Alert> : null}
 
       <div className="space-y-2">
         <Label htmlFor="note-title" required>
@@ -191,6 +193,6 @@ export function NoteEditorForm({
           </Button>
         </div>
       </div>
-    </form>
+    </ActionForm>
   );
 }

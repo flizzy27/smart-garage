@@ -27,10 +27,11 @@ import {
 import { parseItemsJson } from "@/lib/validations/maintenance-items";
 import { parseFormDistanceToKm } from "@/lib/regional/distance";
 import { sanitizeDistanceUnit } from "@/lib/settings/sanitize";
+import { actionErrorCode, type ActionErrorCode } from "@/lib/forms/action-error";
 
 export type MaintenanceActionResult = {
   ok: boolean;
-  error?: string;
+  error?: ActionErrorCode;
 };
 
 function revalidateMaintenancePaths(vehicleId?: string, scheduleId?: string) {
@@ -68,10 +69,7 @@ export async function createScheduleAction(
     revalidateMaintenancePaths(parsed.vehicleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to create schedule",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -101,10 +99,7 @@ export async function updateScheduleAction(
     );
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to update schedule",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -133,10 +128,7 @@ export async function logMaintenanceAction(
     );
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to log service",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -166,10 +158,7 @@ export async function updateMaintenanceRecordAction(
     revalidatePath("/notes");
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to update record",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -184,10 +173,7 @@ export async function deleteMaintenanceRecordAction(
     revalidatePath("/notes");
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to delete record",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -206,10 +192,7 @@ export async function saveScheduleDefaultsAction(
     revalidateMaintenancePaths(undefined, parsed.scheduleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to save defaults",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -220,10 +203,7 @@ export async function clearScheduleDefaultsAction(scheduleId: string) {
     revalidateMaintenancePaths(undefined, parsed.scheduleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to clear defaults",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -233,10 +213,7 @@ export async function deleteScheduleAction(scheduleId: string, vehicleId: string
     revalidateMaintenancePaths(vehicleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to delete schedule",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -253,9 +230,6 @@ export async function setupWarningAction(
     revalidateMaintenancePaths(parsed.vehicleId, parsed.scheduleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Setup failed",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }

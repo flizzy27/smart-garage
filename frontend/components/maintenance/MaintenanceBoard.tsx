@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MaintenanceCategory } from "@prisma/client";
 import {
@@ -16,6 +16,7 @@ import {
 import { centsToEuros } from "@/lib/money";
 import type { SerializedSchedule } from "@/lib/repositories/maintenance";
 import { Link } from "@/lib/i18n/navigation";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -63,6 +64,7 @@ type Props = {
 
 export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicleId }: Props) {
   const t = useTranslations("maintenance");
+  const tErrors = useTranslations("actionErrors");
   const locale = useLocale();
   const { settings } = useUserSettings();
   const distanceUnit = settings.distanceUnit;
@@ -79,10 +81,7 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
     OK: filteredSchedules.filter((s) => s.dueStatus === "OK").length,
   };
 
-  const [createState, createAction, creating] = useActionState<
-    MaintenanceActionResult | null,
-    FormData
-  >(createScheduleAction, null);
+  const [createState, createForm, creating] = useFormAction<MaintenanceActionResult>(createScheduleAction, null);
 
   const template = templates.find((item) => item.id === selectedTemplate);
 
@@ -115,11 +114,11 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
       </div>
 
       {showAdd ? (
-        <form
-          action={createAction}
+        <ActionForm
+          form={createForm}
           className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
         >
-          {createState?.error ? <Alert variant="error">{createState.error}</Alert> : null}
+          {createState?.error ? <Alert variant="error">{tErrors(createState.error)}</Alert> : null}
           {createState?.ok ? (
             <Alert variant="success">{t("scheduleCreated")}</Alert>
           ) : null}
@@ -246,7 +245,7 @@ export function MaintenanceBoard({ schedules, templates, vehicles, defaultVehicl
           <Button type="submit" disabled={creating || vehicles.length === 0}>
             {creating ? t("saving") : t("saveSchedule")}
           </Button>
-        </form>
+        </ActionForm>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">

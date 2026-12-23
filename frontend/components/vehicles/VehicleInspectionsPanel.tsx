@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import type { InspectionType } from "@prisma/client";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { ActionForm, VoidActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -30,7 +31,7 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
   const router = useRouter();
   const boundAction = saveInspectionAction.bind(null, vehicleId);
   const [editingType, setEditingType] = useState<InspectionType | "new" | null>(null);
-  const [state, action, pending] = useActionState(async (
+  const [state, form, pending] = useFormAction(async (
     prev: { ok: boolean; error?: string } | null,
     formData: FormData,
   ) => {
@@ -86,13 +87,13 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
                     >
                       {t("edit")}
                     </Button>
-                    <form action={deleteInspectionFormAction}>
+                    <VoidActionForm action={deleteInspectionFormAction}>
                       <input type="hidden" name="inspectionId" value={insp.id} />
                       <input type="hidden" name="vehicleId" value={vehicleId} />
                       <Button type="submit" variant="ghost" className="px-2 py-1 text-xs">
                         {t("remove")}
                       </Button>
-                    </form>
+                    </VoidActionForm>
                   </div>
                 </div>
               </div>
@@ -118,7 +119,7 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
         </div>
 
         {editingType ? (
-          <form action={action} className="space-y-3 rounded-lg border border-border bg-card p-3">
+          <ActionForm form={form} className="space-y-3 rounded-lg border border-border bg-card p-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="insp-type">{t("type")}</Label>
@@ -179,7 +180,7 @@ export function VehicleInspectionsPanel({ vehicleId, inspections }: Props) {
                 {pending ? t("saving") : t("save")}
               </Button>
             </div>
-          </form>
+          </ActionForm>
         ) : null}
       </CardContent>
     </Card>
