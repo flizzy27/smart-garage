@@ -169,6 +169,17 @@ export function VehicleInsurancePanel({
                 <Label htmlFor="endDate" required>{t("endDate")}</Label>
                 <Input id="endDate" name="endDate" type="date" required defaultValue={dateValue(editingPolicy?.endDate)} />
               </div>
+              <div className="space-y-1">
+                <Label htmlFor="insuranceReminderWeeks">{t("reminderWeeks")}</Label>
+                <Input
+                  id="insuranceReminderWeeks"
+                  name="reminderWeeksBefore"
+                  type="number"
+                  min={1}
+                  max={52}
+                  defaultValue={editingPolicy?.reminderWeeksBefore ?? 8}
+                />
+              </div>
               <div className="flex items-center gap-2 sm:col-span-2">
                 <input id="autoRenew" name="autoRenew" type="checkbox" defaultChecked={editingPolicy?.autoRenew ?? true} />
                 <Label htmlFor="autoRenew">{t("autoRenew")}</Label>

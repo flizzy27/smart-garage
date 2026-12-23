@@ -11,6 +11,7 @@ export type InsurancePolicyInput = {
   startDate: Date;
   endDate: Date;
   autoRenew?: boolean;
+  reminderWeeksBefore?: number;
   notes?: string | null;
 };
 
@@ -59,6 +60,7 @@ export async function createInsurancePolicy(
       startDate: data.startDate,
       endDate: data.endDate,
       autoRenew: data.autoRenew ?? true,
+      reminderWeeksBefore: data.reminderWeeksBefore,
       notes: data.notes?.trim() || null,
     },
   });
@@ -92,6 +94,7 @@ export async function updateInsurancePolicy(
       startDate: data.startDate,
       endDate: data.endDate,
       autoRenew: data.autoRenew ?? true,
+      reminderWeeksBefore: data.reminderWeeksBefore,
       notes: data.notes?.trim() || null,
     },
   });
@@ -110,21 +113,4 @@ export async function deleteInsurancePolicy(id: string, userId: string) {
   if (!access?.canEdit) return { count: 0 };
 
   return prisma.insurancePolicy.deleteMany({ where: { id } });
-}
-
-export async function listExpiringPolicies(userId: string, withinDays = 45) {
-  const now = new Date();
-  const until = new Date(now);
-  until.setDate(until.getDate() + withinDays);
-
-  return prisma.insurancePolicy.findMany({
-    where: {
-      vehicle: vehicleAccessWhere(userId),
-      endDate: { lte: until, gte: now },
-    },
-    include: {
-      vehicle: { select: { id: true, make: true, model: true, licensePlate: true } },
-    },
-    orderBy: { endDate: "asc" },
-  });
 }

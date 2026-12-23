@@ -32,6 +32,11 @@ export async function saveInsuranceAction(
     }
     if (endDate < startDate) return { ok: false, error: "endBeforeStart" };
 
+    const reminderWeeksBefore = Number(formData.get("reminderWeeksBefore") || 8);
+    if (!Number.isInteger(reminderWeeksBefore) || reminderWeeksBefore < 1 || reminderWeeksBefore > 52) {
+      return { ok: false, error: "reminderWeeksInvalid" };
+    }
+
     const coverageRaw = String(formData.get("coverageType") ?? "LIABILITY");
     const coverageType = coverageRaw as InsuranceCoverageType;
     const policyId = String(formData.get("policyId") ?? "");
@@ -45,6 +50,7 @@ export async function saveInsuranceAction(
       startDate,
       endDate,
       autoRenew: formData.get("autoRenew") === "on",
+      reminderWeeksBefore,
       notes: String(formData.get("notes") ?? "") || null,
     };
 

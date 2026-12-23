@@ -15,6 +15,7 @@ import {
   findPreferencesForUser,
   getMaintenanceThresholds,
 } from "@/lib/repositories/preferences";
+import { isSupersededPolicy } from "@/lib/insurance/superseded";
 import { prisma } from "@/lib/prisma";
 
 /** This month against last month in the main currency; null without costs. */
@@ -64,10 +65,12 @@ export const getDashboardStats = cache(async () => {
           where: { vehicleId: primaryVehicle.id },
           orderBy: { nextDueAt: "asc" },
         }),
-        prisma.insurancePolicy.findFirst({
-          where: { vehicleId: primaryVehicle.id },
-          orderBy: { endDate: "desc" },
-        }),
+        prisma.insurancePolicy
+          .findMany({
+            where: { vehicleId: primaryVehicle.id },
+            orderBy: { endDate: "desc" },
+          })
+          .then((all) => all.find((policy) => !isSupersededPolicy(policy, all)) ?? null),
       ])
     : [null, null];
 
