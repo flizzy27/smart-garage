@@ -1,11 +1,13 @@
 import { sendPushoverNotification } from "@/lib/notifications/pushover";
-import { sendTelegramNotification } from "@/lib/notifications/telegram";
+import {
+  escapeTelegramHtml,
+  sendTelegramNotification,
+} from "@/lib/notifications/telegram";
 import type { NotificationSettingsRecord } from "@/lib/repositories/notifications";
 
 export type NotificationPayload = {
   title: string;
   message: string;
-  telegramHtml?: string;
   priority?: -2 | -1 | 0 | 1 | 2;
 };
 
@@ -76,7 +78,7 @@ export async function dispatchToEnabledChannels(
       sendTelegramNotification({
         botToken: settings.telegramBotToken,
         chatId: settings.telegramChatId,
-        text: payload.telegramHtml ?? payload.message,
+        text: `<b>${escapeTelegramHtml(payload.title)}</b>\n${escapeTelegramHtml(payload.message)}`,
       }).then((result) => {
         if (result.ok) {
           sentChannels.push("telegram");

@@ -103,15 +103,9 @@ export async function testAllNotificationChannels(
     locale === "de"
       ? "Testbenachrichtigung — alle aktivierten Kanäle sollten diese Nachricht erhalten."
       : "Test notification — all enabled channels should receive this message.";
-  const telegramHtml =
-    locale === "de"
-      ? "<b>Smart Garage Test</b>\nTestbenachrichtigung an alle aktivierten Kanäle."
-      : "<b>Smart Garage test</b>\nTest notification to all enabled channels.";
-
   const result = await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml,
   });
 
   if (result.sentChannels.length === 0) {
@@ -238,12 +232,10 @@ async function sendMaintenanceDueAlerts(
   });
 
   const message = lines.join("\n");
-  const telegramText = `<b>${title}</b>\n${lines.join("\n")}`;
 
   const result = await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: telegramText,
     priority: matched.some((item) => item.dueStatus === "OVERDUE") ? 1 : 0,
   });
 
@@ -290,7 +282,6 @@ async function sendOdometerReminder(
   const result = await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: `<b>${title}</b>\n${message}`,
   });
 
   if (result.sentChannels.length === 0) return;
@@ -332,7 +323,6 @@ export async function notifyMaintenanceLogged(
   await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: `<b>${title}</b>\n${message}`,
   });
 }
 
@@ -364,7 +354,6 @@ export async function notifyExpenseAdded(
   await dispatchToEnabledChannels(settings, {
     title,
     message,
-    telegramHtml: `<b>${title}</b>\n${message}`,
   });
 }
 
