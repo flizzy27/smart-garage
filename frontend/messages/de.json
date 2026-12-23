@@ -349,7 +349,7 @@
         "odometerEvery30d": "Monatlich",
         "odometerEvery60d": "Alle 2 Monate",
         "deliveryImmediate": "Sofort senden",
-        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu deinen Regeln passt. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
+        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu deinen Regeln passt. HU/AU und Versicherung kommen gesammelt ab 9 Uhr. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
         "deliveryScheduled": "Zeitfenster",
         "deliveryScheduledHint": "Höchstens einmal am Tag ab der gewählten Uhrzeit an den ausgewählten Wochentagen. Liegt sie in der Ruhezeit, wird nach deren Ende zugestellt.",
         "scheduledTime": "Bevorzugte Uhrzeit",
@@ -1070,6 +1070,7 @@
       "errors": {
         "invalidType": "Ungültige Prüfungsart.",
         "invalidDate": "Bitte gültiges Datum eingeben.",
+        "reminderWeeksInvalid": "Bitte 1 bis 52 Wochen eingeben.",
         "notAllowed": "Nicht erlaubt.",
         "unknown": "Etwas ist schiefgelaufen."
       }

@@ -152,3 +152,50 @@ export function minIntervalElapsed(
 
   return at.getTime() - lastSent.getTime() >= minIntervalHours * 60 * 60 * 1000;
 }
+
+const DEADLINES_FROM = 9 * 60;
+
+/**
+ * Whether the quiet hours leave time for deadlines after 09:00. An hour is
+ * enough for a worker that runs every 15 minutes.
+ */
+function hasTimeAfterNine(settings: ScheduleSettings): boolean {
+  const start = parseTime(settings.quietHoursStart);
+  const end = parseTime(settings.quietHoursEnd);
+  if (!settings.quietHoursEnabled || !start || !end) return true;
+  let free = 0;
+  for (let minute = DEADLINES_FROM; minute < MINUTES_PER_DAY; minute++) {
+    if (!isWithinRange(minute, minutesFromTime(start), minutesFromTime(end))) free++;
+  }
+  return free >= 60;
+}
+
+/**
+ * Deadlines fall due at midnight. With immediate delivery they wait until 09:00,
+ * so that they arrive together and not at night.
+ */
+export function canDeliverDeadlinesNow(
+  settings: ScheduleSettings,
+  at: Date = new Date(),
+): boolean {
+  if (!canDeliverNow(settings, at)) return false;
+  if (settings.deliveryScheduled) return true;
+  return (
+    getZonedParts(at, settings.timezone).minutesOfDay >= DEADLINES_FROM ||
+    !hasTimeAfterNine(settings)
+  );
+}
+
+/** Like `minIntervalElapsed`, but immediate delivery counts calendar days as well. */
+export function deadlineIntervalElapsed(
+  settings: ScheduleSettings,
+  lastSent: Date | null,
+  minIntervalHours: number,
+  at: Date = new Date(),
+): boolean {
+  if (!lastSent) return true;
+  if (settings.deliveryScheduled) return minIntervalElapsed(settings, lastSent, minIntervalHours, at);
+  const days =
+    getZonedParts(at, settings.timezone).day - getZonedParts(lastSent, settings.timezone).day;
+  return days >= Math.ceil(minIntervalHours / 24);
+}

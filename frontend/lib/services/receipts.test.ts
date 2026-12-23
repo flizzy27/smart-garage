@@ -29,6 +29,38 @@ afterAll(async () => {
   try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} // Windows may still hold the database file
 });
 
+it("moves a receipt with its fill-up, but never to a vehicle of someone else", async () => {
+  const { updateFuelEntry } = await import("@/lib/services/fuel");
+  for (const id of ["anna", "ben"]) {
+    await prisma.user.create({ data: { id, username: id, email: `${id}@example.test`, passwordHash: "x" } });
+  }
+  await prisma.vehicle.create({ data: { id: "a1", ownerUserId: "anna", shares: { create: { userId: "ben", role: "EDITOR" } } } });
+  await prisma.vehicle.create({ data: { id: "a2", ownerUserId: "anna" } });
+  await prisma.vehicle.create({ data: { id: "b1", ownerUserId: "ben" } });
+  await prisma.fuelEntry.create({ data: { id: "f", vehicleId: "a1", filledAt: new Date(), totalCostCents: 1, createdByUserId: "anna" } });
+  await prisma.document.create({
+    data: {
+      id: "d", vehicleId: "a1", fuelEntryId: "f", uploadedByUserId: "anna", purpose: "RECEIPT",
+      originalFilename: "x.pdf", storageKey: "vehicles/a1/documents/x.pdf", mimeType: "application/pdf", sizeBytes: 1,
+    },
+  });
+  const move = async (userId: string, vehicleId: string) => {
+    auth.userId = userId;
+    await updateFuelEntry("f", { vehicleId, filledAt: "2026-01-01", totalCostCents: 1 });
+    return (await prisma.document.findUniqueOrThrow({ where: { id: "d" } })).vehicleId;
+  };
+  try {
+    expect(await move("anna", "a2")).toBe("a2");
+    expect(await move("anna", "a1")).toBe("a1");
+    expect(await move("ben", "b1")).toBe("a1");
+  } finally {
+    auth.userId = "owner";
+    await prisma.user.deleteMany({ where: { id: { in: ["anna", "ben"] } } }).catch(() => undefined);
+    await prisma.fuelEntry.deleteMany();
+    await prisma.document.deleteMany();
+  }
+});
+
 it("links a receipt to its fill-up, for the owner only, and keeps it in a backup", async () => {
   const { uploadVehicleDocument } = await import("@/lib/services/documents");
   const { listReceipts } = await import("@/lib/repositories/documents");

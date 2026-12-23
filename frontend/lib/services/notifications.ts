@@ -6,7 +6,9 @@ import {
   type NotificationPayload,
 } from "@/lib/notifications/dispatch";
 import {
+  canDeliverDeadlinesNow,
   canDeliverNow,
+  deadlineIntervalElapsed,
   minIntervalElapsed,
 } from "@/lib/notifications/schedule";
 import { sendPushoverNotification, validatePushoverUser } from "@/lib/notifications/pushover";
@@ -23,6 +25,7 @@ import {
 import { getUpcomingSchedulesForOwner } from "@/lib/repositories/maintenance";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import {
+  findLastReminderSentAt,
   listDeadlineRows,
   markRemindersSent,
 } from "@/lib/repositories/reminder-deliveries";
@@ -291,7 +294,7 @@ function shouldRemind(deadline: Deadline, settings: NotificationSettingsRecord):
       deadline.dueAt.toISOString().slice(0, 10);
   }
 
-  return minIntervalElapsed(
+  return deadlineIntervalElapsed(
     settings,
     deadline.lastSentAt,
     reminderIntervalHours(deadline, settings.minIntervalHours),
@@ -336,13 +339,20 @@ function deadlineLine(deadline: Deadline, locale: "en" | "de"): string {
     : `• ${name}: insurance ${deadline.provider} ${daysLeft < 0 ? "has ended" : "ends"}: ${date} (${when})`;
 }
 
-/** Inspections and insurance, all in one message. */
+/** Inspections and insurance, all in one message, with immediate delivery at most once a day. */
 async function sendDeadlineReminders(
   userId: string,
   locale: "en" | "de",
   settings: NotificationSettingsRecord,
 ) {
   if (!settings.eventInspectionDue && !settings.eventInsuranceExpiring) return;
+  if (!canDeliverDeadlinesNow(settings)) return;
+  if (
+    !settings.deliveryScheduled &&
+    !deadlineIntervalElapsed(settings, await findLastReminderSentAt(userId), 24)
+  ) {
+    return;
+  }
 
   const { inspections, policies } = await listDeadlineRows(
     userId,
