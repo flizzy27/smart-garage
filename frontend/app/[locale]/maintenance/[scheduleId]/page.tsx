@@ -1,3 +1,4 @@
+import { listReceipts } from "@/lib/repositories/documents";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LogMaintenanceForm } from "@/components/maintenance/LogMaintenanceForm";
@@ -36,13 +37,15 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
 
   const { schedule, records, itemDefaults, currentOdometerKm } = data;
   const suggestedCategories = suggestedCategoriesForTemplateSlug(schedule.templateSlug);
-  const [relatedNotes, settings] = await Promise.all([
+  const userId = await getCurrentUserId();
+  const [relatedNotes, settings, receipts] = await Promise.all([
     listRelatedNotesForSchedule(
       schedule.vehicleId,
       schedule.templateId,
       locale as "en" | "de",
     ),
-    getCurrentUserId().then(findPreferencesForUser),
+    findPreferencesForUser(userId),
+    listReceipts(userId, "maintenanceRecordId", schedule.vehicleId),
   ]);
 
   return (
@@ -110,7 +113,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
           </p>
         </CardHeader>
         <CardContent className="pt-0">
-          <MaintenanceHistoryTimeline records={records} compact />
+          <MaintenanceHistoryTimeline records={records} compact receipts={receipts} />
         </CardContent>
       </Card>
     </div>

@@ -649,7 +649,8 @@
         "noFile": "Please choose a file",
         "invalidFileType": "File type not allowed",
         "fileTooLarge": "File too large"
-      }
+      },
+      "open": "Open receipt “{name}” (new tab)"
     }
   },
   "history": {

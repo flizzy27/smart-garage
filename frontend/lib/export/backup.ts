@@ -973,6 +973,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
           vehicleId: lookup(vehicleIds, document.vehicleId),
           maintenanceRecordId: lookup(recordIds, document.maintenanceRecordId),
           expenseId: lookup(expenseIds, document.expenseId),
+          fuelEntryId: lookup(fuelEntryIds, document.fuelEntryId),
           purpose: String(document.purpose ?? "OTHER") as never,
           category: textOrNull(document.category) as never,
           title: textOrNull(document.title),

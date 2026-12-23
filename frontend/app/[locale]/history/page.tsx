@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { HistoryFilters } from "@/components/maintenance/HistoryFilters";
 import { UnifiedHistoryTimeline } from "@/components/maintenance/UnifiedHistoryTimeline";
 import { Card, CardContent } from "@/components/ui/Card";
+import { getCurrentUserId } from "@/lib/auth/current-user";
+import { listReceipts } from "@/lib/repositories/documents";
 import { getHistoryPageData } from "@/lib/services/maintenance";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +25,12 @@ export default async function HistoryPage({ params, searchParams }: Props) {
   const filters = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("history");
-  const { events, vehicles } = await getHistoryPageData(locale as "en" | "de", filters);
+  const userId = await getCurrentUserId();
+  const [{ events, vehicles }, serviceReceipts, fuelReceipts] = await Promise.all([
+    getHistoryPageData(locale as "en" | "de", filters),
+    listReceipts(userId, "maintenanceRecordId"),
+    listReceipts(userId, "fuelEntryId"),
+  ]);
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -33,7 +40,7 @@ export default async function HistoryPage({ params, searchParams }: Props) {
 
       <Card>
         <CardContent className="py-6">
-          <UnifiedHistoryTimeline events={events} />
+          <UnifiedHistoryTimeline events={events} receipts={{ ...serviceReceipts, ...fuelReceipts }} />
         </CardContent>
       </Card>
     </div>

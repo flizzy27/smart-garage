@@ -649,7 +649,8 @@
         "noFile": "Bitte eine Datei wählen",
         "invalidFileType": "Dateityp nicht erlaubt",
         "fileTooLarge": "Datei zu groß"
-      }
+      },
+      "open": "Beleg „{name}“ öffnen (neuer Tab)"
     }
   },
   "history": {

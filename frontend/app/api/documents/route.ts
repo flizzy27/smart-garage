@@ -28,6 +28,7 @@ export async function POST(request: Request) {
       category: formData.get("category") || null,
       title: formData.get("title") || null,
       maintenanceRecordId: formData.get("maintenanceRecordId") || null,
+      fuelEntryId: formData.get("fuelEntryId") || null,
     });
 
     await uploadVehicleDocument(parsed, file);

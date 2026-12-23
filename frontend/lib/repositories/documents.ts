@@ -76,6 +76,7 @@ export async function createVehicleFileDocument(input: {
   category?: DocumentCategory | null;
   title?: string | null;
   maintenanceRecordId?: string | null;
+  fuelEntryId?: string | null;
 }) {
   return prisma.document.create({
     data: {
@@ -85,6 +86,7 @@ export async function createVehicleFileDocument(input: {
       category: input.category ?? null,
       title: input.title?.trim() || null,
       maintenanceRecordId: input.maintenanceRecordId ?? null,
+      fuelEntryId: input.fuelEntryId ?? null,
       originalFilename: input.file.originalFilename,
       storageKey: input.file.storageKey,
       mimeType: input.file.mimeType,
@@ -128,6 +130,36 @@ export async function listFileDocumentsForOwner(
     include: documentInclude,
     orderBy: [{ createdAt: "desc" }],
   });
+}
+
+export type Receipt = { id: string; name: string };
+
+/**
+ * Receipts by the id of their service or fill-up. Only for vehicles the user
+ * owns: documents stay private when a vehicle is shared.
+ */
+export async function listReceipts(
+  ownerUserId: string,
+  link: "maintenanceRecordId" | "fuelEntryId",
+  vehicleId?: string,
+): Promise<Record<string, Receipt[]>> {
+  const documents = await prisma.document.findMany({
+    where: {
+      deletedAt: null,
+      [link]: { not: null },
+      vehicle: { ownerUserId, deletedAt: null, ...(vehicleId ? { id: vehicleId } : {}) },
+    },
+    select: { id: true, title: true, originalFilename: true, maintenanceRecordId: true, fuelEntryId: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const receipts: Record<string, Receipt[]> = {};
+  for (const document of documents) {
+    (receipts[document[link]!] ??= []).push({
+      id: document.id,
+      name: document.title || document.originalFilename,
+    });
+  }
+  return receipts;
 }
 
 export async function findDocumentForOwner(documentId: string, ownerUserId: string) {

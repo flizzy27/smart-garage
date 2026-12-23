@@ -7,15 +7,18 @@ import { formatCurrency, formatDate } from "@/lib/regional/format";
 import { formatDistance } from "@/lib/regional/distance";
 import { renderMarkdownToSafeHtml } from "@/lib/notes/markdown";
 import { EditMaintenanceRecordDialog } from "@/components/maintenance/EditMaintenanceRecordDialog";
+import { Receipts } from "@/components/documents/Receipts";
 import { Dialog } from "@/components/ui/Dialog";
 import { Alert } from "@/components/ui/Alert";
 import { deleteMaintenanceRecordAction } from "@/lib/actions/maintenance";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
+import type { Receipt } from "@/lib/repositories/documents";
 import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance-records";
 
 type MaintenanceHistoryTimelineProps = {
   records: SerializedMaintenanceRecord[];
   compact?: boolean;
+  receipts: Record<string, Receipt[]>;
 };
 
 function ItemSummary({
@@ -47,6 +50,7 @@ function ItemSummary({
 export function MaintenanceHistoryTimeline({
   records,
   compact = false,
+  receipts,
 }: MaintenanceHistoryTimelineProps) {
   const t = useTranslations("history");
   const tErrors = useTranslations("actionErrors");
@@ -203,6 +207,7 @@ export function MaintenanceHistoryTimeline({
                     dangerouslySetInnerHTML={{ __html: renderMarkdownToSafeHtml(record.note) }}
                   />
                 ) : null}
+                <Receipts receipts={receipts[record.id]} />
               </article>
             </li>
           );
