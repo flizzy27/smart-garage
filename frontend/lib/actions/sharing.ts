@@ -7,7 +7,11 @@ import {
   removeVehicleShare,
   updateVehicleShareRole,
 } from "@/lib/repositories/vehicle-shares";
-import type { VehicleShareRole } from "@prisma/client";
+import { VehicleShareRole } from "@prisma/client";
+
+function isShareRole(value: string): value is VehicleShareRole {
+  return Object.hasOwn(VehicleShareRole, value);
+}
 
 export async function shareVehicleAction(
   vehicleId: string,
@@ -16,7 +20,8 @@ export async function shareVehicleAction(
 ): Promise<{ ok: boolean; error?: string }> {
   const ownerUserId = await getCurrentUserId();
   const username = String(formData.get("username") ?? "").trim();
-  const role = String(formData.get("role") ?? "VIEWER") as VehicleShareRole;
+  const role = String(formData.get("role") ?? "VIEWER");
+  if (!isShareRole(role)) return { ok: false, error: "unknown" };
 
   const result = await addVehicleShare(vehicleId, ownerUserId, username, role);
   if ("error" in result && result.error) {
@@ -40,6 +45,7 @@ export async function updateShareRoleAction(
   vehicleId: string,
   role: VehicleShareRole,
 ): Promise<{ ok: boolean }> {
+  if (!isShareRole(role)) return { ok: false };
   const ownerUserId = await getCurrentUserId();
   await updateVehicleShareRole(shareId, ownerUserId, role);
   revalidatePath(`/vehicles/${vehicleId}`);

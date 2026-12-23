@@ -59,7 +59,10 @@ export async function listAccessibleVehicleIds(userId: string): Promise<string[]
   return [...ids];
 }
 
-/** Vehicles the user owns or may edit, see `canEdit` above. */
+/**
+ * Vehicles the user owns or may edit: everything that writes maintenance,
+ * fill-ups, expenses, readings, inspections or insurance goes through this.
+ */
 export function vehicleEditWhere(userId: string) {
   return {
     deletedAt: null as null,
@@ -70,6 +73,15 @@ export function vehicleEditWhere(userId: string) {
   };
 }
 
+/** The vehicle if the user may change what belongs to it, otherwise null. */
+export async function findEditableVehicle(userId: string, vehicleId: string) {
+  return prisma.vehicle.findFirst({ where: { id: vehicleId, ...vehicleEditWhere(userId) } });
+}
+
+/**
+ * Vehicles the user may look at: own ones and all shares. Documents, receipts
+ * and notes are private and must not use this.
+ */
 export function vehicleAccessWhere(userId: string) {
   return {
     deletedAt: null as null,

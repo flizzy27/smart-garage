@@ -6,6 +6,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 vi.mock("@/lib/auth/current-user", () => ({ getCurrentUserId: async () => "unused" }));
 
+// Weeks of worker runs against a real database take seconds on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 const dir = mkdtempSync(path.join(tmpdir(), "smart-garage-deadlines-"));
 const databaseUrl = `file:${path.join(dir, "test.db").replace(/\\/g, "/")}`;
 const day = (value: string) => new Date(`${value}T00:00:00Z`);

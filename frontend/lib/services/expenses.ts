@@ -7,7 +7,7 @@ import {
   serializeExpense,
   type SerializedExpense,
 } from "@/lib/repositories/expenses";
-import { findVehicleById } from "@/lib/repositories/vehicles";
+import { findEditableVehicle } from "@/lib/vehicles/access";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import { notifyExpenseAdded } from "@/lib/services/notifications";
 import type { CreateExpenseInput } from "@/lib/validations/expense";
@@ -22,7 +22,7 @@ export async function getExpensesPageData(
 
 export async function createExpense(input: CreateExpenseInput) {
   const ownerUserId = await getCurrentUserId();
-  const vehicle = await findVehicleById(input.vehicleId, ownerUserId);
+  const vehicle = await findEditableVehicle(ownerUserId, input.vehicleId);
   if (!vehicle) throw new Error("VEHICLE_NOT_FOUND");
   const preferences = await findPreferencesForUser(ownerUserId);
 
