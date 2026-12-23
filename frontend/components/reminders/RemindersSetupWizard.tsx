@@ -24,6 +24,7 @@ type RemindersSetupWizardProps = {
 
 export function RemindersSetupWizard({ open, onClose, queue }: RemindersSetupWizardProps) {
   const t = useTranslations("reminders.setup");
+  const tReminders = useTranslations("reminders");
   const tErrors = useTranslations("actionErrors");
   const { settings } = useUserSettings();
   const router = useRouter();
@@ -109,13 +110,19 @@ export function RemindersSetupWizard({ open, onClose, queue }: RemindersSetupWiz
                 : current.dueStatus === "DUE_SOON"
                   ? t("statusDueSoon")
                   : t("statusUnset")}
-              {current.dueInDays != null ? ` · ${current.dueInDays}d` : ""}
+              {current.dueInDays != null
+                ? ` · ${tReminders(current.dueInDays < 0 ? "overdueByDays" : "dueInDays", {
+                    days: Math.abs(current.dueInDays),
+                  })}`
+                : ""}
               {current.dueInKm != null
-                ? ` · ${formatDistance(
-                    current.dueInKm,
-                    settings.locale,
-                    settings.distanceUnit,
-                  )}`
+                ? ` · ${tReminders(current.dueInKm < 0 ? "overdueByKm" : "dueInKm", {
+                    km: formatDistance(
+                      Math.abs(current.dueInKm),
+                      settings.locale,
+                      settings.distanceUnit,
+                    ),
+                  })}`
                 : ""}
             </p>
           </div>

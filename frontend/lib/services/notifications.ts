@@ -372,7 +372,7 @@ async function sendDeadlineReminders(
   }
 
   const result = await deliver(userId, settings, {
-    title: locale === "de" ? "Fristen für Ihre Fahrzeuge" : "Deadlines for your vehicles",
+    title: locale === "de" ? "Fristen für deine Fahrzeuge" : "Deadlines for your vehicles",
     message: lines.join("\n"),
     priority: due.some((deadline) => deadline.daysLeft < 0) ? 1 : 0,
   });
