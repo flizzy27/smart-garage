@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -20,14 +21,8 @@ type BackgroundSettingsProps = {
 export function BackgroundSettings({ hasBackground }: BackgroundSettingsProps) {
   const t = useTranslations("pages.settings.background");
   const router = useRouter();
-  const [uploadState, uploadAction, uploading] = useActionState<
-    BackgroundActionResult | null,
-    FormData
-  >(uploadBackgroundAction, null);
-  const [removeState, removeAction, removing] = useActionState<
-    BackgroundActionResult | null,
-    FormData
-  >(removeBackgroundFormAction, null);
+  const [uploadState, uploadForm, uploading] = useFormAction<BackgroundActionResult>(uploadBackgroundAction, null);
+  const [removeState, removeForm, removing] = useFormAction<BackgroundActionResult>(removeBackgroundFormAction, null);
 
   const errorKey = uploadState?.error ?? removeState?.error;
 
@@ -56,8 +51,8 @@ export function BackgroundSettings({ hasBackground }: BackgroundSettingsProps) {
       {uploadState?.ok ? <Alert variant="success">{t("uploaded")}</Alert> : null}
       {removeState?.ok ? <Alert variant="success">{t("removed")}</Alert> : null}
 
-      <form
-        action={uploadAction}
+      <ActionForm
+        form={uploadForm}
         className="space-y-3"
       >
         <div className="space-y-2">
@@ -74,14 +69,14 @@ export function BackgroundSettings({ hasBackground }: BackgroundSettingsProps) {
         <Button type="submit" variant="secondary" disabled={uploading}>
           {uploading ? t("uploading") : t("upload")}
         </Button>
-      </form>
+      </ActionForm>
 
       {hasBackground ? (
-        <form action={removeAction}>
+        <ActionForm form={removeForm}>
           <Button type="submit" variant="ghost" disabled={removing}>
             {removing ? t("removing") : t("remove")}
           </Button>
-        </form>
+        </ActionForm>
       ) : null}
     </div>
   );

@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   saveFuelPriceApiKeyAction,
   type FuelPriceKeyResult,
 } from "@/lib/actions/fuel-price-config";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -29,10 +30,7 @@ export function FuelPriceSettings({
 }: Props) {
   const t = useTranslations("pages.settings.fuelPrices");
   const [value, setValue] = useState("");
-  const [state, formAction, pending] = useActionState<
-    FuelPriceKeyResult | null,
-    FormData
-  >(saveFuelPriceApiKeyAction, null);
+  const [state, form, pending] = useFormAction<FuelPriceKeyResult>(saveFuelPriceApiKeyAction, null);
 
   return (
     <div className="space-y-5">
@@ -79,7 +77,7 @@ export function FuelPriceSettings({
       </div>
 
       {canEdit ? (
-        <form action={formAction} className="space-y-3">
+        <ActionForm form={form} className="space-y-3">
           {state?.error ? (
             <Alert variant="error">{t(`errors.${state.error}`)}</Alert>
           ) : null}
@@ -119,7 +117,7 @@ export function FuelPriceSettings({
               </Button>
             ) : null}
           </div>
-        </form>
+        </ActionForm>
       ) : (
         <Alert variant="info">{t("adminOnly")}</Alert>
       )}

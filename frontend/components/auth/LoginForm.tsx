@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { loginAction, type AuthActionResult } from "@/lib/actions/auth";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { AppLogo } from "@/components/brand/AppLogo";
 import { Button } from "@/components/ui/Button";
@@ -22,10 +22,7 @@ export function LoginForm({
   errorCode?: string | null;
 }) {
   const t = useTranslations("auth");
-  const [state, formAction, pending] = useActionState<
-    AuthActionResult | null,
-    FormData
-  >(loginAction, null);
+  const [state, form, pending] = useFormAction<AuthActionResult>(loginAction, null);
 
   const shownError = state?.error ?? errorCode;
 
@@ -67,7 +64,7 @@ export function LoginForm({
         </div>
       ) : null}
 
-      <form action={formAction} className="space-y-4">
+      <ActionForm form={form} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="username" required>
             {t("username")}
@@ -116,7 +113,7 @@ export function LoginForm({
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? t("signingIn") : t("signIn")}
         </Button>
-      </form>
+      </ActionForm>
 
       <p className="text-center text-sm text-muted-foreground">
         {t("noAccount")}{" "}

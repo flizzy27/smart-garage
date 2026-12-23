@@ -2,6 +2,7 @@ import type { MaintenanceCategory, Prisma } from "@prisma/client";
 import type { Locale } from "@/lib/i18n/routing";
 import { scheduleDisplayName } from "@/lib/maintenance/display";
 import { prisma } from "@/lib/prisma";
+import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
 import {
   listItemsForRecords,
   type SerializedMaintenanceItem,
@@ -141,13 +142,26 @@ export async function deleteMaintenanceRecord(
       id: recordId,
       vehicle: { ownerUserId, deletedAt: null },
     },
-    select: { id: true, scheduleId: true },
+    select: { id: true, scheduleId: true, vehicleId: true, odometerKm: true },
   });
   if (!record) return null;
 
   await prisma.$transaction(async (tx) => {
     await tx.expense.deleteMany({ where: { maintenanceRecordId: record.id } });
     await tx.maintenanceRecord.delete({ where: { id: record.id } });
+    await dropOdometerReading(tx, record.vehicleId, record.odometerKm);
+
+    // The schedule caches its last service. With the only record gone, that
+    // cache would keep describing the service that was just deleted.
+    if (
+      record.scheduleId &&
+      (await tx.maintenanceRecord.count({ where: { scheduleId: record.scheduleId } })) === 0
+    ) {
+      await tx.vehicleMaintenanceSchedule.update({
+        where: { id: record.scheduleId },
+        data: { lastPerformedAt: null, lastOdometerKm: null },
+      });
+    }
   });
 
   return { scheduleId: record.scheduleId };

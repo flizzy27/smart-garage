@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ActionForm, SubmitFailureAlert, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
@@ -13,7 +13,7 @@ import { FuelBarChart, FuelLineChart } from "@/components/fuel/FuelCharts";
 import {
   deleteOdometerReadingAction,
   logOdometerReadingAction,
-  type OdometerActionResult,
+  type OdometerReadingResult,
 } from "@/lib/actions/odometer";
 import type { OdometerAnalytics } from "@/lib/fuel/odometer-analytics";
 import type { SerializedOdometerLog } from "@/lib/repositories/odometer";
@@ -62,19 +62,14 @@ export function OdometerLibrary({
   defaultVehicleId,
 }: Props) {
   const t = useTranslations("odometer");
+  const tErrors = useTranslations("actionErrors");
   const locale = useLocale();
   const { settings } = useUserSettings();
   const distanceUnit = settings.distanceUnit;
   const unitLabel = distanceUnitLabel(distanceUnit);
 
-  const [createState, createAction, creating] = useActionState<
-    OdometerActionResult | null,
-    FormData
-  >(logOdometerReadingAction, null);
-  const [deleteState, deleteAction] = useActionState<
-    OdometerActionResult | null,
-    FormData
-  >(deleteOdometerReadingAction, null);
+  const [createState, createForm, creating] = useFormAction<OdometerReadingResult>(logOdometerReadingAction, null);
+  const [deleteState, deleteForm] = useFormAction<OdometerReadingResult>(deleteOdometerReadingAction, null);
 
   const toPreferred = (km: number) => kmToPreferred(km, distanceUnit);
   const readingChart = analytics.readingHistory.map((point) => ({
@@ -88,8 +83,8 @@ export function OdometerLibrary({
 
   return (
     <div className="space-y-6">
-      <form
-        action={createAction}
+      <ActionForm
+        form={createForm}
         className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
       >
         <div>
@@ -98,7 +93,7 @@ export function OdometerLibrary({
         </div>
 
         {createState?.error ? (
-          <Alert variant="error">{t("errors.failed")}</Alert>
+          <Alert variant="error">{tErrors(createState.error)}</Alert>
         ) : null}
         {createState?.ok ? <Alert variant="success">{t("added")}</Alert> : null}
 
@@ -153,7 +148,7 @@ export function OdometerLibrary({
         <Button type="submit" disabled={creating || vehicles.length === 0}>
           {creating ? t("saving") : t("save")}
         </Button>
-      </form>
+      </ActionForm>
 
       {analytics.totalEntries > 0 ? (
         <>
@@ -247,6 +242,10 @@ export function OdometerLibrary({
       ) : null}
 
       {deleteState?.ok ? <Alert variant="success">{t("deleted")}</Alert> : null}
+      {deleteState?.error ? (
+        <Alert variant="error">{tErrors(deleteState.error)}</Alert>
+      ) : null}
+      <SubmitFailureAlert failure={deleteForm.failure} />
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t("listTitle")}</h2>
@@ -269,12 +268,12 @@ export function OdometerLibrary({
                     {log.note ? ` · ${log.note}` : ""}
                   </p>
                 </div>
-                <form action={deleteAction}>
+                <ActionForm form={deleteForm} hideFailure>
                   <input type="hidden" name="logId" value={log.id} />
                   <Button type="submit" variant="ghost" className="h-8 px-2 text-xs">
                     {t("delete")}
                   </Button>
-                </form>
+                </ActionForm>
               </li>
             ))}
           </ul>

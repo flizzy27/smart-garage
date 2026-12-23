@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { createUserAction, toggleUserActiveAction, type AuthActionResult } from "@/lib/actions/auth";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -26,15 +26,12 @@ type Props = {
 
 export function AdminUsersPanel({ users }: Props) {
   const t = useTranslations("admin");
-  const [createState, createAction, creating] = useActionState<
-    AuthActionResult | null,
-    FormData
-  >(createUserAction, null);
+  const [createState, createForm, creating] = useFormAction<AuthActionResult>(createUserAction, null);
 
   return (
     <div className="space-y-8">
-      <form
-        action={createAction}
+      <ActionForm
+        form={createForm}
         className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm"
       >
         <div>
@@ -68,7 +65,7 @@ export function AdminUsersPanel({ users }: Props) {
         <Button type="submit" disabled={creating}>
           {creating ? t("creating") : t("create")}
         </Button>
-      </form>
+      </ActionForm>
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">{t("usersTitle")}</h2>
@@ -96,13 +93,13 @@ export function AdminUsersPanel({ users }: Props) {
 
 function ToggleActiveForm({ userId, isActive }: { userId: string; isActive: boolean }) {
   const t = useTranslations("admin");
-  const [state, action] = useActionState<AuthActionResult | null, FormData>(
+  const [state, form] = useFormAction<AuthActionResult>(
     toggleUserActiveAction,
     null,
   );
 
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <ActionForm form={form} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="isActive" value={isActive ? "false" : "true"} />
       <Button type="submit" variant="ghost" className="h-8 px-2 text-xs">
@@ -113,6 +110,6 @@ function ToggleActiveForm({ userId, isActive }: { userId: string; isActive: bool
           {t(state.error === "lastAdmin" ? "errors.lastAdmin" : "errors.failed")}
         </span>
       ) : null}
-    </form>
+    </ActionForm>
   );
 }

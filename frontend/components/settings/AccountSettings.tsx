@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import {
   changePasswordAction,
   signOutOtherSessionsAction,
   type AuthActionResult,
 } from "@/lib/actions/auth";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -26,13 +26,13 @@ function Result({ state, success }: { state: AuthActionResult | null; success: s
 
 export function ChangePasswordForm({ hasSso }: { hasSso: boolean }) {
   const t = useTranslations("pages.settings.account.password");
-  const [state, formAction, pending] = useActionState<AuthActionResult | null, FormData>(
+  const [state, form, pending] = useFormAction<AuthActionResult>(
     changePasswordAction,
     null,
   );
 
   return (
-    <form action={formAction} className="space-y-4">
+    <ActionForm form={form} className="space-y-4">
       {hasSso ? <Alert variant="info">{t("sso")}</Alert> : null}
       <Result state={state} success={t("saved")} />
       <div className="space-y-2">
@@ -80,24 +80,24 @@ export function ChangePasswordForm({ hasSso }: { hasSso: boolean }) {
       <Button type="submit" disabled={pending}>
         {pending ? t("saving") : t("save")}
       </Button>
-    </form>
+    </ActionForm>
   );
 }
 
 export function OtherDevices({ count }: { count: number }) {
   const t = useTranslations("pages.settings.account.devices");
-  const [state, formAction, pending] = useActionState<AuthActionResult | null>(
+  const [state, form, pending] = useFormAction<AuthActionResult>(
     signOutOtherSessionsAction,
     null,
   );
 
   return (
-    <form action={formAction} className="space-y-4">
+    <ActionForm form={form} className="space-y-4">
       <Result state={state} success={t("done")} />
       <p className="text-sm text-foreground">{t("count", { count })}</p>
       <Button type="submit" variant="secondary" disabled={pending || count === 0}>
         {pending ? t("signingOut") : t("signOut")}
       </Button>
-    </form>
+    </ActionForm>
   );
 }

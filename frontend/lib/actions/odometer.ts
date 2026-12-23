@@ -5,10 +5,16 @@ import { updateOdometerForCurrentUser } from "@/lib/services/vehicles";
 import { deleteOdometerReading, logOdometerReading } from "@/lib/services/odometer";
 import { parseFormDistanceToKm } from "@/lib/regional/distance";
 import { sanitizeDistanceUnit } from "@/lib/settings/sanitize";
+import { actionErrorCode, type ActionErrorCode } from "@/lib/forms/action-error";
 
 export type OdometerActionResult = {
   ok: boolean;
   error?: string;
+};
+
+export type OdometerReadingResult = {
+  ok: boolean;
+  error?: ActionErrorCode;
 };
 
 function revalidateOdometerViews(vehicleId?: string) {
@@ -43,9 +49,9 @@ export async function updateOdometerAction(
  * entry and add a note (issue #6).
  */
 export async function logOdometerReadingAction(
-  _prev: OdometerActionResult | null,
+  _prev: OdometerReadingResult | null,
   formData: FormData,
-): Promise<OdometerActionResult> {
+): Promise<OdometerReadingResult> {
   try {
     const vehicleId = String(formData.get("vehicleId") ?? "");
     const distanceUnit = sanitizeDistanceUnit(formData.get("distanceUnit"));
@@ -68,25 +74,19 @@ export async function logOdometerReadingAction(
     revalidateOdometerViews(vehicleId);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "unknown",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
 export async function deleteOdometerReadingAction(
-  _prev: OdometerActionResult | null,
+  _prev: OdometerReadingResult | null,
   formData: FormData,
-): Promise<OdometerActionResult> {
+): Promise<OdometerReadingResult> {
   try {
     await deleteOdometerReading(String(formData.get("logId") ?? ""));
     revalidateOdometerViews();
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "unknown",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }

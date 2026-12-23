@@ -23,6 +23,7 @@ type RemindersSetupWizardProps = {
 
 export function RemindersSetupWizard({ open, onClose, queue }: RemindersSetupWizardProps) {
   const t = useTranslations("reminders.setup");
+  const tErrors = useTranslations("actionErrors");
   const { settings } = useUserSettings();
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -81,14 +82,14 @@ export function RemindersSetupWizard({ open, onClose, queue }: RemindersSetupWiz
         });
 
         if (!result.ok) {
-          setError(result.error ?? t("error"));
+          setError(tErrors(result.error ?? "failed"));
           return;
         }
 
         advance();
       });
     },
-    [advance, current, t],
+    [advance, current, tErrors],
   );
 
   return (

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { createFuelEntryAction, type FuelActionResult } from "@/lib/actions/fuel";
+import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -28,6 +28,7 @@ const OPEN_STATE_KEY = "smart-garage-quickfuel-open";
 
 export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
   const t = useTranslations("dashboard.fuelQuickAdd");
+  const tErrors = useTranslations("actionErrors");
   const { settings } = useUserSettings();
   const volumeLabel = volumeUnitLabel(settings.volumeUnit);
   const [amount, setAmount] = useState("100");
@@ -38,10 +39,7 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
   // Collapsed by default; the user's per-device choice is remembered so it never
   // becomes annoying to keep re-opening or re-closing.
   const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState<
-    FuelActionResult | null,
-    FormData
-  >(createFuelEntryAction, null);
+  const [state, form, pending] = useFormAction<FuelActionResult>(createFuelEntryAction, null);
 
   useEffect(() => {
     try {
@@ -102,7 +100,7 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
       <div className="mt-4">
       {state?.error ? (
         <div className="mb-4">
-          <Alert variant="error">{state.error}</Alert>
+          <Alert variant="error">{tErrors(state.error)}</Alert>
         </div>
       ) : null}
       {state?.ok ? (
@@ -111,7 +109,7 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
         </div>
       ) : null}
 
-      <form action={formAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <ActionForm form={form} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <input type="hidden" name="filledAt" value={todayIsoDate()} />
         <input type="hidden" name="liters" value={liters} />
         <input type="hidden" name="currency" value={settings.currency} />
@@ -183,7 +181,7 @@ export function FuelQuickAdd({ vehicles, defaultVehicleId }: Props) {
             {pending ? t("saving") : t("save")}
           </Button>
         </div>
-      </form>
+      </ActionForm>
       </div>
       )}
     </div>

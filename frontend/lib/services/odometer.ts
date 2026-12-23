@@ -9,6 +9,7 @@ import {
   listOdometerLogsForOwner,
   type SerializedOdometerLog,
 } from "@/lib/repositories/odometer";
+import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
 import { listAccessibleVehicles } from "@/lib/repositories/vehicles";
 import { resolveVehicleAccess } from "@/lib/vehicles/access";
 import { prisma } from "@/lib/prisma";
@@ -88,4 +89,5 @@ export async function deleteOdometerReading(logId: string) {
   const userId = await getCurrentUserId();
   const deleted = await deleteOdometerLogEntry(logId, userId);
   if (!deleted) throw new Error("ODOMETER_LOG_NOT_FOUND");
+  await dropOdometerReading(prisma, deleted.vehicleId, deleted.odometerKm);
 }

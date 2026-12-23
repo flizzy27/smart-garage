@@ -1,4 +1,4 @@
-import type { MaintenanceCategory } from "@prisma/client";
+import type { MaintenanceCategory, Prisma } from "@prisma/client";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { computeNextDue } from "@/lib/maintenance/scheduler";
 import { MAINTENANCE_TEMPLATE_SEEDS } from "@/lib/maintenance/templates-data";
@@ -46,6 +46,8 @@ import {
   estimateLastService,
 } from "@/lib/maintenance/setup-estimate";
 import { prisma } from "@/lib/prisma";
+import { todayIsoDate } from "@/lib/regional/date";
+import { dropOdometerReading } from "@/lib/repositories/vehicle-odometer";
 import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance-records";
 
 export async function getMaintenancePageData(locale: Locale) {
@@ -91,6 +93,7 @@ function sortSchedulesByPriority<
 export async function getScheduleDetailData(scheduleId: string, locale: Locale) {
   const ownerUserId = await getCurrentUserId();
   const thresholds = await getMaintenanceThresholds(ownerUserId);
+  if (!(await findScheduleById(scheduleId, ownerUserId))) return null;
   await refreshScheduleDueStatus(prisma, scheduleId, thresholds);
   const schedule = await findScheduleById(scheduleId, ownerUserId);
   if (!schedule) return null;
@@ -280,6 +283,7 @@ export async function getVehicleMaintenanceData(vehicleId: string, locale: Local
   if (!vehicle) return null;
 
   const thresholds = await getMaintenanceThresholds(ownerUserId);
+  await refreshAllScheduleDueStatuses(ownerUserId, thresholds);
   const [templates, schedules] = await Promise.all([
     listMaintenanceTemplates(),
     listSchedulesForVehicle(vehicleId),
@@ -341,6 +345,7 @@ export async function seedDefaultSchedulesForVehicle(vehicleId: string) {
           template.defaultCostCentsMin != null
             ? template.defaultCostCentsMin
             : undefined,
+        baselineOdometerKm: vehicle.currentOdometerKm,
         nextDueAt: computed.nextDueAt,
         nextDueOdometerKm: computed.nextDueOdometerKm,
         dueStatus: computed.dueStatus,
@@ -402,6 +407,7 @@ export async function createMaintenanceSchedule(input: CreateScheduleInput) {
             : template?.defaultCostCentsMin ?? undefined,
         currency,
         notes: input.notes?.trim() || null,
+        baselineOdometerKm: vehicle.currentOdometerKm,
         nextDueAt: computed.nextDueAt,
         nextDueOdometerKm: computed.nextDueOdometerKm,
         dueStatus: computed.dueStatus,
@@ -455,7 +461,6 @@ export async function updateMaintenanceSchedule(input: UpdateScheduleInput) {
         input.estimatedCostCents != null
           ? BigInt(input.estimatedCostCents)
           : schedule.estimatedCostCents,
-      currency: input.currency ?? schedule.currency,
       notes: input.notes !== undefined ? input.notes?.trim() || null : schedule.notes,
       isActive: input.isActive ?? schedule.isActive,
     },
@@ -475,7 +480,12 @@ export async function logMaintenanceService(
   if (!schedule) throw new Error("Schedule not found");
 
   const performedAt = new Date(input.performedAt);
-  const odometerKm = input.odometerKm ?? schedule.vehicle.currentOdometerKm;
+  // Today's odometer is only right for a service done today. An older one
+  // without a reading stays without one.
+  const { timezone } = await findPreferencesForUser(ownerUserId);
+  const isPast = input.performedAt < todayIsoDate(timezone);
+  const odometerKm =
+    input.odometerKm ?? (isPast ? null : schedule.vehicle.currentOdometerKm);
   const costCents = input.costCents ?? 0;
   const cleanItems = dropBlankItems(items);
   const thresholds = await getMaintenanceThresholds(ownerUserId);
@@ -500,7 +510,7 @@ export async function logMaintenanceService(
 
     // Only advance the vehicle odometer for a forward-dated service; a
     // back-dated entry must never lower the current reading.
-    if (odometerKm > schedule.vehicle.currentOdometerKm) {
+    if (odometerKm != null && odometerKm > schedule.vehicle.currentOdometerKm) {
       await tx.vehicle.update({
         where: { id: schedule.vehicleId },
         data: { currentOdometerKm: odometerKm },
@@ -559,7 +569,7 @@ export async function updateMaintenanceRecord(
   if (!record) throw new Error("Record not found");
 
   const performedAt = new Date(input.performedAt);
-  const odometerKm = input.odometerKm ?? record.odometerKm ?? undefined;
+  const odometerKm = input.odometerKm === undefined ? record.odometerKm : input.odometerKm;
   const costCents = input.costCents ?? Number(record.costCents);
   const cleanItems = dropBlankItems(items);
 
@@ -568,15 +578,18 @@ export async function updateMaintenanceRecord(
       where: { id: record.id },
       data: {
         performedAt,
-        odometerKm: odometerKm ?? null,
+        odometerKm,
         costCents: BigInt(costCents),
-        currency: input.currency ?? record.currency,
         vendorName: input.vendorName?.trim() || null,
         note: input.note?.trim() || null,
       },
     });
 
     await replaceRecordItems(tx, record.id, cleanItems);
+    await syncMaintenanceExpense(tx, record, { performedAt, odometerKm, costCents });
+    if (odometerKm !== record.odometerKm) {
+      await dropOdometerReading(tx, record.vehicleId, record.odometerKm);
+    }
 
     if (odometerKm != null && odometerKm > record.vehicle.currentOdometerKm) {
       await tx.vehicle.update({
@@ -596,18 +609,53 @@ export async function updateMaintenanceRecord(
   );
 }
 
+/** Keeps the expense booked for a service in step with the edited service. */
+async function syncMaintenanceExpense(
+  tx: Prisma.TransactionClient,
+  record: NonNullable<Awaited<ReturnType<typeof findRecordForOwner>>>,
+  next: { performedAt: Date; odometerKm: number | null; costCents: number },
+) {
+  const booked = await tx.expense.findFirst({
+    where: { maintenanceRecordId: record.id, category: "MAINTENANCE" },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  if (next.costCents <= 0) {
+    if (booked) await tx.expense.delete({ where: { id: booked.id } });
+    return;
+  }
+  const data = {
+    occurredAt: next.performedAt,
+    odometerKm: next.odometerKm,
+    amountCents: BigInt(next.costCents),
+    currency: record.currency,
+  };
+  if (booked) {
+    await tx.expense.update({ where: { id: booked.id }, data });
+  } else if (next.costCents !== Number(record.costCents)) {
+    // Unchanged costs without an expense: the user deleted it on purpose.
+    await tx.expense.create({
+      data: {
+        ...data,
+        vehicleId: record.vehicleId,
+        category: "MAINTENANCE",
+        maintenanceRecordId: record.id,
+        description: record.title,
+        createdByUserId: record.createdByUserId,
+      },
+    });
+  }
+}
+
 export async function deleteMaintenanceRecordEntry(recordId: string) {
   const ownerUserId = await getCurrentUserId();
   const deleted = await deleteMaintenanceRecordRow(recordId, ownerUserId);
   if (!deleted) throw new Error("Record not found");
 
-  if (deleted.scheduleId) {
-    await refreshScheduleDueStatus(
-      prisma,
-      deleted.scheduleId,
-      await getMaintenanceThresholds(ownerUserId),
-    );
-  }
+  await refreshAllScheduleDueStatuses(
+    ownerUserId,
+    await getMaintenanceThresholds(ownerUserId),
+  );
 }
 
 export async function saveScheduleItemDefaults(input: SaveScheduleDefaultsInput) {
@@ -659,7 +707,6 @@ export async function applyWarningSetup(input: SetupWarningInput) {
     await logMaintenanceService({
       scheduleId: input.scheduleId,
       performedAt: input.performedAt,
-      odometerKm,
       costCents: 0,
       currency: schedule.currency,
       note: "Quick setup",
@@ -674,7 +721,7 @@ export async function applyWarningSetup(input: SetupWarningInput) {
       scheduleId: input.scheduleId,
       estimatedCostCents: undefined,
       lastPerformedAt: lastPerformedAt.toISOString().slice(0, 10),
-      lastOdometerKm: odometerKm,
+      lastOdometerKm: null,
       notes: schedule.notes
         ? `${schedule.notes}\n(~${input.circaMonthsAgo} mo. ago, approximate)`
         : `(~${input.circaMonthsAgo} mo. ago, approximate)`,

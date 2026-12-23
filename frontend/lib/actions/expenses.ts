@@ -5,10 +5,11 @@ import { createExpense, deleteExpense } from "@/lib/services/expenses";
 import { parseFormDistanceToKm } from "@/lib/regional/distance";
 import { sanitizeDistanceUnit } from "@/lib/settings/sanitize";
 import { createExpenseSchema } from "@/lib/validations/expense";
+import { actionErrorCode, type ActionErrorCode } from "@/lib/forms/action-error";
 
 export type ExpenseActionResult = {
   ok: boolean;
-  error?: string;
+  error?: ActionErrorCode;
 };
 
 export async function createExpenseAction(
@@ -33,10 +34,7 @@ export async function createExpenseAction(
     revalidatePath(`/vehicles/${parsed.vehicleId}`);
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to create expense",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }
 
@@ -51,9 +49,6 @@ export async function deleteExpenseAction(
     revalidatePath("/");
     return { ok: true };
   } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Failed to delete expense",
-    };
+    return { ok: false, error: actionErrorCode(error) };
   }
 }

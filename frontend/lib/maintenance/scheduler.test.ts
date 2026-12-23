@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addMonths,
   compareServiceRecency,
   computeNextDue,
   pickLastService,
@@ -103,10 +104,12 @@ describe("pickLastService — the actual last service is derived from history", 
     expect(pickLastService([older, newer])?.id).toBe("newer-oil");
   });
 
-  it("ranks a service with an odometer above one without", () => {
-    const withKm = record({ id: "withKm", odometerKm: 50_000, performedAt: new Date("2020-01-01") });
-    const noKm = record({ id: "noKm", odometerKm: null, performedAt: new Date("2026-01-01") });
-    expect(pickLastService([withKm, noKm])?.id).toBe("withKm");
+  it("lets a service without a reading win only when it is the later one", () => {
+    const withKm = record({ id: "withKm", odometerKm: 50_000, performedAt: new Date("2025-01-01") });
+    const later = record({ id: "later", performedAt: new Date("2026-01-01") });
+    const earlier = record({ id: "earlier", performedAt: new Date("2023-01-01") });
+    expect(pickLastService([withKm, later])?.id).toBe("later");
+    expect(pickLastService([earlier, withKm])?.id).toBe("withKm");
   });
 });
 
@@ -142,5 +145,27 @@ describe("computeNextDue driven by the derived last service (Scenario A end-to-e
       thresholds,
     );
     expect(due.nextDueOdometerKm).toBe(155_000);
+  });
+});
+
+describe("addMonths", () => {
+  it.each([
+    ["2026-01-31", 1, "2026-02-28"],
+    ["2028-02-29", 12, "2029-02-28"],
+    ["2026-03-31", -1, "2026-02-28"],
+    ["2026-12-15", 1, "2027-01-15"],
+  ])("%s plus %i months is %s", (from, months, expected) => {
+    expect(addMonths(new Date(from), months).toISOString().slice(0, 10)).toBe(expected);
+  });
+});
+
+describe("computeNextDue edge cases", () => {
+  it("treats an interval of 0 as no interval", () => {
+    const due = computeNextDue(
+      { intervalKm: 0, intervalMonths: 0 },
+      { performedAt: null, odometerKm: null },
+      10_000,
+    );
+    expect(due).toMatchObject({ dueStatus: "OK", dueInKm: null, dueInDays: null });
   });
 });
