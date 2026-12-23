@@ -164,6 +164,6 @@ docker start smart-garage
 | Port in use | Change Web UI port in template (e.g. 3001) |
 | Document upload rejected | Increase `MAX_UPLOAD_SIZE_MB` in template settings |
 | Large document or backup rejected behind a reverse proxy | Raise the proxy's own upload limit (nginx: `client_max_body_size`). A backup file is about a third larger than the files in it; Smart Garage accepts up to 500 MB |
-| Permission errors | `chown -R 1000:1000 /mnt/user/appdata/smart-garage` |
+| Permission errors on start | The log names the user the app runs as: `chown -R 1001:1001 /mnt/user/appdata/smart-garage` (with `--user`, use that user instead) |
 
 See also [UNRAID.md](./UNRAID.md).
