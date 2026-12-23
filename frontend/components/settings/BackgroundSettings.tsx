@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { shrinkPhoto } from "@/lib/storage/shrink-photo";
 import {
   removeBackgroundFormAction,
   uploadBackgroundAction,
@@ -21,7 +22,13 @@ type BackgroundSettingsProps = {
 export function BackgroundSettings({ hasBackground }: BackgroundSettingsProps) {
   const t = useTranslations("pages.settings.background");
   const router = useRouter();
-  const [uploadState, uploadForm, uploading] = useFormAction<BackgroundActionResult>(uploadBackgroundAction, null);
+  const [uploadState, uploadForm, uploading] = useFormAction<BackgroundActionResult>(
+    async (previous, formData) =>
+      (await shrinkPhoto(formData, "file"))
+        ? uploadBackgroundAction(previous, formData)
+        : { ok: false, error: "fileTooLarge" },
+    null,
+  );
   const [removeState, removeForm, removing] = useFormAction<BackgroundActionResult>(removeBackgroundFormAction, null);
 
   const errorKey = uploadState?.error ?? removeState?.error;

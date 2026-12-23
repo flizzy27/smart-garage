@@ -101,6 +101,27 @@ export async function deleteModification(id: string, vehicleId: string) {
   return result;
 }
 
+/** Stores the base power for a wanted total (factory plus modifications). */
+export async function updateFactoryPower(
+  vehicleId: string,
+  total: { powerKw?: number | null; powerPs?: number | null; torqueNm?: number | null },
+) {
+  const modifications = await prisma.vehicleModification.findMany({ where: { vehicleId } });
+  const gain = computeCurrentPowerFromModifications(0, 0, modifications);
+  const torqueGain = computeCurrentTorqueFromModifications(0, modifications);
+  const base = (value: number | null | undefined, added: number | null) =>
+    value == null ? null : Math.max(0, value - (added ?? 0));
+
+  await prisma.vehicleFactorySpec.updateMany({
+    where: { vehicleId },
+    data: {
+      powerKw: base(total.powerKw, gain.powerKw),
+      powerPs: base(total.powerPs, gain.powerPs),
+      torqueNm: base(total.torqueNm, torqueGain),
+    },
+  });
+}
+
 export async function recalculateVehicleCurrentSpec(vehicleId: string) {
   const vehicle = await prisma.vehicle.findUnique({
     where: { id: vehicleId },
