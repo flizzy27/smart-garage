@@ -7,6 +7,7 @@ import {
   deleteInsurancePolicy,
   updateInsurancePolicy,
 } from "@/lib/repositories/insurance";
+import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import type { InsuranceCoverageType } from "@prisma/client";
 
 export async function saveInsuranceAction(
@@ -29,6 +30,7 @@ export async function saveInsuranceAction(
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
       return { ok: false, error: "dateInvalid" };
     }
+    if (endDate < startDate) return { ok: false, error: "endBeforeStart" };
 
     const reminderWeeksBefore = Number(formData.get("reminderWeeksBefore") || 8);
     if (!Number.isInteger(reminderWeeksBefore) || reminderWeeksBefore < 1 || reminderWeeksBefore > 52) {
@@ -54,7 +56,10 @@ export async function saveInsuranceAction(
 
     const result = policyId
       ? await updateInsurancePolicy(policyId, userId, payload)
-      : await createInsurancePolicy(vehicleId, userId, payload);
+      : await createInsurancePolicy(vehicleId, userId, {
+          ...payload,
+          currency: (await findPreferencesForUser(userId)).currency,
+        });
 
     if (!result) return { ok: false, error: "notAllowed" };
 
@@ -72,4 +77,5 @@ export async function deleteInsuranceFormAction(formData: FormData) {
   const userId = await getCurrentUserId();
   await deleteInsurancePolicy(policyId, userId);
   revalidatePath(`/vehicles/${vehicleId}`);
+  revalidatePath("/costs");
 }

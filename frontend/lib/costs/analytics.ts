@@ -1,142 +1,126 @@
-import type { ExpenseCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { todayIsoDate } from "@/lib/regional/date";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
+import { listOdometerReadings } from "@/lib/repositories/vehicle-odometer";
 import { vehicleAccessWhere } from "@/lib/vehicles/access";
+import {
+  costPerKm,
+  insuranceCosts,
+  summarizeCosts,
+  withoutDuplicates,
+  type CostItem,
+} from "@/lib/costs/summary";
 
-export type CostChartPoint = {
-  date: string;
-  label: string;
-  value: number;
-};
+export type CostAnalytics = Awaited<ReturnType<typeof getCostAnalytics>>;
 
-export type CostAnalytics = {
-  monthlyTrend: CostChartPoint[];
-  byCategory: Array<{ category: ExpenseCategory; totalCents: number }>;
-  byVehicle: Array<{ vehicleId: string; name: string; totalCents: number }>;
-  yearTotalCents: number;
-  monthTotalCents: number;
-  currency: string;
-};
+const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
-function monthKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
+/**
+ * All costs of the user's own vehicles, or of one vehicle they have access to:
+ * expenses (including those booked for services), fill-ups, modifications and
+ * insurance premiums. The dashboard and the cost page both read this.
+ */
+export async function getCostAnalytics(userId: string, locale: string, vehicleId?: string) {
+  const { currency, timezone } = await findPreferencesForUser(userId);
+  const today = todayIsoDate(timezone);
 
-function monthLabel(date: Date, locale: string): string {
-  return date.toLocaleDateString(locale, { month: "short", year: "2-digit" });
-}
+  const vehicles = await prisma.vehicle.findMany({
+    where: vehicleId
+      ? { id: vehicleId, ...vehicleAccessWhere(userId) }
+      : { ownerUserId: userId, deletedAt: null },
+    select: { id: true, make: true, model: true, licensePlate: true },
+  });
+  const where = { vehicleId: { in: vehicles.map((v) => v.id) } };
 
-export async function getCostAnalytics(
-  userId: string,
-  locale: string,
-  months = 12,
-): Promise<CostAnalytics> {
-  const preferences = await findPreferencesForUser(userId);
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
-
-  const [expenses, fuelEntries] = await Promise.all([
+  const [expenseRows, fuelRows, modificationRows, policyRows, readings] = await Promise.all([
     prisma.expense.findMany({
-      where: {
-        vehicle: vehicleAccessWhere(userId),
-        occurredAt: { gte: start },
-      },
-      select: {
-        amountCents: true,
-        category: true,
-        occurredAt: true,
-        vehicleId: true,
-        vehicle: { select: { make: true, model: true, licensePlate: true } },
-      },
+      where,
+      select: { vehicleId: true, category: true, occurredAt: true, amountCents: true, currency: true },
     }),
     prisma.fuelEntry.findMany({
-      where: {
-        vehicle: vehicleAccessWhere(userId),
-        filledAt: { gte: start },
-      },
+      where,
+      select: { vehicleId: true, filledAt: true, totalCostCents: true, currency: true },
+    }),
+    prisma.vehicleModification.findMany({
+      where: { ...where, costCents: { gt: 0 } },
+      select: { vehicleId: true, installedAt: true, costCents: true, currency: true },
+    }),
+    prisma.insurancePolicy.findMany({
+      where,
       select: {
-        totalCostCents: true,
-        filledAt: true,
         vehicleId: true,
-        vehicle: { select: { make: true, model: true, licensePlate: true } },
+        premiumCents: true,
+        currency: true,
+        startDate: true,
+        endDate: true,
+        autoRenew: true,
       },
     }),
+    listOdometerReadings(where.vehicleId.in),
   ]);
 
-  const monthMap = new Map<string, number>();
-  for (let i = 0; i < months; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
-    monthMap.set(monthKey(d), 0);
-  }
+  const expenses = expenseRows.map((e): CostItem => ({
+    vehicleId: e.vehicleId,
+    category: e.category,
+    day: toDay(e.occurredAt),
+    cents: Number(e.amountCents),
+    currency: e.currency,
+  }));
+  const fillUps = fuelRows.map((f): CostItem => ({
+    vehicleId: f.vehicleId,
+    category: "FUEL",
+    day: toDay(f.filledAt),
+    cents: Number(f.totalCostCents),
+    currency: f.currency,
+  }));
+  const modifications = modificationRows.flatMap((m): CostItem[] =>
+    m.installedAt
+      ? [
+          {
+            vehicleId: m.vehicleId,
+            category: "MODIFICATION",
+            day: toDay(m.installedAt),
+            cents: Number(m.costCents),
+            currency: m.currency ?? currency,
+          },
+        ]
+      : [],
+  );
+  const premiums = insuranceCosts(
+    policyRows.map((p) => ({
+      vehicleId: p.vehicleId,
+      premiumCents: Number(p.premiumCents),
+      currency: p.currency,
+      startDay: toDay(p.startDate),
+      endDay: toDay(p.endDate),
+      autoRenew: p.autoRenew,
+    })),
+    expenses,
+    today,
+  );
 
-  const categoryMap = new Map<ExpenseCategory, number>();
-  const vehicleMap = new Map<string, { name: string; total: number }>();
-
-  let yearTotalCents = 0;
-  let monthTotalCents = 0;
-  const currentMonthKey = monthKey(now);
-
-  for (const e of expenses) {
-    const cents = Number(e.amountCents);
-    const key = monthKey(e.occurredAt);
-    if (monthMap.has(key)) monthMap.set(key, (monthMap.get(key) ?? 0) + cents);
-    yearTotalCents += cents;
-    if (key === currentMonthKey) monthTotalCents += cents;
-
-    categoryMap.set(e.category, (categoryMap.get(e.category) ?? 0) + cents);
-
-    const vName =
-      [e.vehicle.make, e.vehicle.model].filter(Boolean).join(" ") ||
-      e.vehicle.licensePlate ||
-      e.vehicleId;
-    const v = vehicleMap.get(e.vehicleId) ?? { name: vName, total: 0 };
-    v.total += cents;
-    vehicleMap.set(e.vehicleId, v);
-  }
-
-  for (const f of fuelEntries) {
-    const cents = Number(f.totalCostCents);
-    const key = monthKey(f.filledAt);
-    if (monthMap.has(key)) monthMap.set(key, (monthMap.get(key) ?? 0) + cents);
-    yearTotalCents += cents;
-    if (key === currentMonthKey) monthTotalCents += cents;
-
-    categoryMap.set("FUEL", (categoryMap.get("FUEL") ?? 0) + cents);
-
-    const vName =
-      [f.vehicle.make, f.vehicle.model].filter(Boolean).join(" ") ||
-      f.vehicle.licensePlate ||
-      f.vehicleId;
-    const v = vehicleMap.get(f.vehicleId) ?? { name: vName, total: 0 };
-    v.total += cents;
-    vehicleMap.set(f.vehicleId, v);
-  }
-
-  const monthlyTrend: CostChartPoint[] = [];
-  for (let i = 0; i < months; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
-    const key = monthKey(d);
-    monthlyTrend.push({
-      date: key,
-      label: monthLabel(d, locale),
-      value: (monthMap.get(key) ?? 0) / 100,
-    });
-  }
+  const items = [...withoutDuplicates(expenses, [...fillUps, ...modifications]), ...premiums];
+  const summary = summarizeCosts(items, { today, currency, locale });
+  const nameOf = new Map(
+    vehicles.map((v) => [
+      v.id,
+      [v.make, v.model].filter(Boolean).join(" ") || v.licensePlate || v.id,
+    ]),
+  );
 
   return {
-    monthlyTrend,
-    byCategory: [...categoryMap.entries()]
-      .map(([category, totalCents]) => ({ category, totalCents }))
-      .sort((a, b) => b.totalCents - a.totalCents),
-    byVehicle: [...vehicleMap.entries()]
-      .map(([vehicleId, { name, total }]) => ({
-        vehicleId,
-        name,
-        totalCents: total,
-      }))
-      .sort((a, b) => b.totalCents - a.totalCents),
-    yearTotalCents,
-    monthTotalCents,
-    currency: preferences.currency,
+    ...summary,
+    byVehicle: summary.byVehicle.map((row) => ({
+      ...row,
+      name: nameOf.get(row.vehicleId) ?? row.vehicleId,
+      perKm: costPerKm(
+        items.filter((i) => i.vehicleId === row.vehicleId),
+        readings.filter((r) => r.vehicleId === row.vehicleId),
+        today,
+        summary.currency,
+      ),
+    })),
+    /** Costs without an installation date cannot be placed in any month. */
+    undatedModifications: modificationRows.filter((m) => !m.installedAt).length,
   };
 }

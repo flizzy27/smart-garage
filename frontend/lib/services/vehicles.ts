@@ -19,7 +19,13 @@ import {
 import { saveCustomFieldValuesForVehicle } from "@/lib/repositories/custom-fields";
 import { readCustomFieldValues } from "@/lib/domain/custom-fields";
 import { resolveVehicleAccess } from "@/lib/vehicles/access";
-import { saveVehicleImage } from "@/lib/storage/local";
+import { assertImageFile, saveVehicleImage } from "@/lib/storage/local";
+import { updateFactoryPower } from "@/lib/repositories/modifications";
+import type { VehicleWithRelations } from "@/lib/repositories/vehicles";
+import { parseVehicleMetadata } from "@/lib/domain/vehicle-metadata";
+import { formDistanceValue } from "@/lib/regional/distance";
+import { sanitizeDistanceUnit } from "@/lib/settings/sanitize";
+import { HIDEABLE_VEHICLE_FIELDS, type HideableVehicleField } from "@/lib/settings/types";
 import {
   parseVehicleFormData,
   type VehicleFormInput,
@@ -48,9 +54,44 @@ function mapError(error: unknown): VehicleActionError {
     return mapZodError(error);
   }
   if (error instanceof Error) {
+    if (error.message === "FILE_TOO_LARGE") return { code: "IMAGE_TOO_LARGE" };
+    if (error.message === "INVALID_FILE_TYPE") return { code: "INVALID_IMAGE_TYPE" };
     return { code: error.message };
   }
   return { code: "unknown" };
+}
+
+/** Fields the user switched off are not submitted: keep what is stored. */
+function keepUnsubmittedFields(formData: FormData, stored: VehicleWithRelations) {
+  const values: Record<HideableVehicleField, unknown> = {
+    ...stored,
+    engineCode: stored.currentSpecs?.engineCode,
+    engineDescription: stored.currentSpecs?.engineDescription,
+    powerPs: stored.currentSpecs?.powerPs,
+    powerKw: stored.currentSpecs?.powerKw,
+    torqueNm: stored.currentSpecs?.torqueNm,
+    displacementCc: stored.currentSpecs?.displacementCc,
+    fuelType: stored.currentSpecs?.fuelType,
+    bodyType: stored.currentSpecs?.bodyType,
+    driveType: stored.currentSpecs?.driveType,
+    color: parseVehicleMetadata(stored.metadata).color,
+  };
+  for (const field of HIDEABLE_VEHICLE_FIELDS) {
+    if (!formData.has(field)) formData.set(field, String(values[field] ?? ""));
+  }
+}
+
+/** Miles are shown rounded, so saving them unchanged must not move the km. */
+function submittedOdometerKm(formData: FormData, input: VehicleFormInput, storedKm: number) {
+  const shown = formDistanceValue(storedKm, sanitizeDistanceUnit(formData.get("distanceUnit")));
+  return formData.get("currentOdometerKm") === String(shown) ? storedKm : input.currentOdometerKm;
+}
+
+function readImage(formData: FormData): File | null {
+  const image = formData.get("image");
+  if (!(image instanceof File) || image.size === 0) return null;
+  assertImageFile(image);
+  return image;
 }
 
 async function buildVehiclePayload(
@@ -170,7 +211,13 @@ async function buildVehiclePayload(
     currentOdometerKm: input.currentOdometerKm,
     color: input.color,
     notes: input.notes,
-    factorySpec,
+    // The base that modifications are added to, so it follows a corrected value.
+    factorySpec: {
+      ...factorySpec,
+      powerKw: currentSpec.powerKw,
+      powerPs: currentSpec.powerPs,
+      torqueNm: currentSpec.torqueNm,
+    },
     currentSpec,
   };
 }
@@ -215,6 +262,7 @@ export async function createVehicleForCurrentUser(
 ): Promise<VehicleActionResult> {
   try {
     const ownerUserId = await getCurrentUserId();
+    const image = readImage(formData);
     const input = parseVehicleFormData(formData);
     const payload = await buildVehiclePayload(input, ownerUserId);
     const vehicle = await createVehicle(payload);
@@ -230,8 +278,7 @@ export async function createVehicleForCurrentUser(
       readCustomFieldValues(formData),
     );
 
-    const image = formData.get("image");
-    if (image instanceof File && image.size > 0) {
+    if (image) {
       const saved = await saveVehicleImage(vehicle.id, image);
       await createVehicleImageDocument(vehicle.id, ownerUserId, saved);
     }
@@ -258,12 +305,13 @@ export async function updateVehicleForCurrentUser(
       return { success: false, error: { code: "notFound" } };
     }
 
+    const image = readImage(formData);
+    keepUnsubmittedFields(formData, existing);
     const input = parseVehicleFormData(formData);
+    input.currentOdometerKm = submittedOdometerKm(formData, input, existing.currentOdometerKm);
     const payload = await buildVehiclePayload(input, existing.ownerUserId);
-    const { ownerUserId: ownerId, factorySpec: _factory, ...updateData } =
-      payload;
+    const { ownerUserId: ownerId, factorySpec, ...updateData } = payload;
     void ownerId;
-    void _factory;
 
     const result = await updateVehicle(vehicleId, existing.ownerUserId, updateData);
     if (result.count === 0) {
@@ -271,13 +319,9 @@ export async function updateVehicleForCurrentUser(
     }
 
     await upsertVehicleCurrentSpec(vehicleId, payload.currentSpec);
-    // Editing the vehicle rewrites the current spec from the form's base power,
-    // which would erase modification power gains. Re-apply modifications so the
-    // displayed "current" power stays factory + mods.
-    const { recalculateVehicleCurrentSpec } = await import(
-      "@/lib/repositories/modifications"
-    );
-    await recalculateVehicleCurrentSpec(vehicleId);
+    // The form shows factory + modifications, so the base is what remains
+    // without them. Later changes to modifications are calculated from it.
+    await updateFactoryPower(vehicleId, factorySpec);
 
     // Custom fields belong to the vehicle owner, so a shared editor fills in the
     // owner's field definitions rather than accidentally creating their own.
@@ -287,10 +331,9 @@ export async function updateVehicleForCurrentUser(
       readCustomFieldValues(formData),
     );
 
-    const image = formData.get("image");
-    if (image instanceof File && image.size > 0) {
-      await softDeleteVehicleImages(vehicleId);
+    if (image) {
       const saved = await saveVehicleImage(vehicleId, image);
+      await softDeleteVehicleImages(vehicleId);
       await createVehicleImageDocument(vehicleId, userId, saved);
     }
 

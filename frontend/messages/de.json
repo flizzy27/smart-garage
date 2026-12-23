@@ -1088,6 +1088,7 @@
         "providerRequired": "Bitte Versicherer eingeben.",
         "premiumInvalid": "Bitte gültigen Beitrag eingeben.",
         "dateInvalid": "Bitte gültige Daten eingeben.",
+        "endBeforeStart": "Das Ende liegt vor dem Beginn.",
         "notAllowed": "Nicht erlaubt.",
         "unknown": "Etwas ist schiefgelaufen.",
         "reminderWeeksInvalid": "Bitte 1 bis 52 Wochen eingeben."
@@ -1253,7 +1254,8 @@
       "consumptionChart": "Verbrauch ({unit})",
       "costChart": "Tankkosten pro Monat",
       "totalVolume": "{volume} {unit} gesamt",
-      "costPerDistance": "Kosten / 100 {unit}"
+      "costPerDistance": "Kosten / 100 {unit}",
+      "mainCurrencyOnly": "Preise und Verläufe zeigen nur Tankvorgänge in {currency}."
     },
     "volume": "Menge ({unit})"
   },
@@ -1319,8 +1321,18 @@
       "REGISTRATION": "Zulassung",
       "REPAIR": "Reparatur",
       "ACCESSORY": "Zubehör",
-      "OTHER": "Sonstige"
-    }
+      "OTHER": "Sonstige",
+      "MODIFICATION": "Umbauten"
+    },
+    "allVehicles": "Alle meine Fahrzeuge",
+    "byYear": "Nach Kalenderjahr",
+    "mainCurrencyOnly": "Das Diagramm zeigt nur Kosten in {currency}. Andere Währungen stehen getrennt und werden nie umgerechnet.",
+    "perDistance": "{amount} pro {unit}",
+    "perDistanceUnknown": "Für Kosten pro Strecke fehlen Kilometerstände mit mindestens 30 Tagen Abstand",
+    "includedTitle": "Was enthalten ist",
+    "included": "Ausgaben, Wartungen, Tankvorgänge, Umbauten und Versicherung. Ein Tankvorgang oder Umbau, der mit gleichem Datum und Betrag auch als Ausgabe erfasst ist, zählt einmal.",
+    "insuranceNote": "Jahresbeiträge werden auf die versicherten Monate verteilt. In Jahren mit Ausgaben für Versicherung zählen stattdessen diese.",
+    "undatedModifications": "{count, plural, one {# Umbau hat} other {# Umbauten haben}} kein Einbaudatum und {count, plural, one {ist} other {sind}} nicht enthalten."
   },
   "wishlist": {
     "title": "Wunschliste",

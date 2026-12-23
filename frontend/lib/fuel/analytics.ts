@@ -1,3 +1,5 @@
+import { sumByCurrency, type Money } from "@/lib/costs/money";
+import { plausibleReadings } from "@/lib/fuel/plausible-readings";
 import type { SerializedFuelEntry } from "@/lib/repositories/fuel";
 
 export type FuelConsumptionSegment = {
@@ -7,8 +9,8 @@ export type FuelConsumptionSegment = {
   distanceKm: number;
   liters: number;
   consumptionLPer100Km: number;
-  costCents: number;
-  costPer100KmCents: number | null;
+  /** Null when a fill-up was paid in another currency than the rest. */
+  costCents: number | null;
 };
 
 export type FuelChartPoint = {
@@ -20,7 +22,9 @@ export type FuelChartPoint = {
 export type FuelAnalytics = {
   totalEntries: number;
   totalLiters: number;
-  totalCostCents: number;
+  totalCost: Money[];
+  /** Prices, averages and cost charts cover the fill-ups in this currency. */
+  currency: string;
   avgPricePerLiter: number | null;
   avgConsumptionLPer100Km: number | null;
   avgCostPer100KmCents: number | null;
@@ -48,37 +52,90 @@ function shortDate(iso: string): string {
   return iso.slice(0, 10);
 }
 
+/** Oldest first. Dates have no time, so the odometer orders fill-ups of one day. */
+function byTime(a: SerializedFuelEntry, b: SerializedFuelEntry): number {
+  return (
+    new Date(a.filledAt).getTime() - new Date(b.filledAt).getTime() ||
+    (a.odometerKm ?? 0) - (b.odometerKm ?? 0)
+  );
+}
+
+/**
+ * Consumption can only be measured from one full tank to the next: what went in
+ * after the first is what was burned in between, partial fill-ups included.
+ * A full tank without a (plausible) reading just makes the stretch longer. A
+ * missing fill-up or an unknown volume ends it, measuring starts over.
+ */
+function measureSegments(
+  vehicleEntries: SerializedFuelEntry[],
+  currency: string,
+): FuelConsumptionSegment[] {
+  const sorted = [...vehicleEntries].sort(byTime);
+  const readings = new Map(
+    plausibleReadings(
+      sorted.flatMap(({ id, odometerKm }) => (odometerKm == null ? [] : [{ id, odometerKm }])),
+    ).map((r) => [r.id, r.odometerKm]),
+  );
+
+  const segments: FuelConsumptionSegment[] = [];
+  let start: { date: string; odometerKm: number } | null = null;
+  let liters = 0;
+  let costCents: number | null = 0;
+
+  for (const entry of sorted) {
+    const odometerKm = readings.get(entry.id);
+    if (entry.missedPrevious || !entry.liters) start = null;
+    liters += entry.liters ?? 0;
+    costCents =
+      costCents != null && entry.currency === currency ? costCents + entry.totalCostCents : null;
+    if (!entry.isFullTank || odometerKm == null) continue;
+
+    if (start && odometerKm > start.odometerKm) {
+      const distanceKm = odometerKm - start.odometerKm;
+      segments.push({
+        id: entry.id,
+        fromDate: start.date,
+        toDate: entry.filledAt,
+        distanceKm,
+        liters,
+        consumptionLPer100Km: (liters / distanceKm) * 100,
+        costCents,
+      });
+    }
+    start = { date: entry.filledAt, odometerKm };
+    liters = 0;
+    costCents = 0;
+  }
+  return segments;
+}
+
 export function computeFuelAnalytics(
   entries: SerializedFuelEntry[],
+  preferredCurrency: string,
 ): FuelAnalytics {
   const totalEntries = entries.length;
   const totalLiters = entries.reduce((sum, e) => sum + (e.liters ?? 0), 0);
-  const totalCostCents = entries.reduce((sum, e) => sum + e.totalCostCents, 0);
+  const totalCost = sumByCurrency(
+    entries.map((e) => ({ currency: e.currency, cents: e.totalCostCents })),
+    preferredCurrency,
+  );
+  const currency = totalCost[0]?.currency ?? preferredCurrency;
+  const sorted = [...entries].sort(byTime);
+  const sameCurrency = sorted.filter((e) => e.currency === currency);
 
-  const pricedEntries = entries.filter((e) => pricePerLiter(e) != null);
+  const priced = sameCurrency.filter((e) => pricePerLiter(e) != null);
+  const pricedLiters = priced.reduce((sum, e) => sum + e.liters!, 0);
   const avgPricePerLiter =
-    pricedEntries.length > 0
-      ? pricedEntries.reduce((sum, e) => sum + pricePerLiter(e)!, 0) /
-        pricedEntries.length
+    pricedLiters > 0
+      ? priced.reduce((sum, e) => sum + e.totalCostCents, 0) / 100 / pricedLiters
       : null;
 
-  const priceHistory: FuelChartPoint[] = [...entries]
-    .sort(
-      (a, b) => new Date(a.filledAt).getTime() - new Date(b.filledAt).getTime(),
-    )
-    .flatMap((entry) => {
-      const price = pricePerLiter(entry);
-      if (price == null) return [];
-      return [
-        {
-          label: shortDate(entry.filledAt),
-          value: price,
-          date: entry.filledAt,
-        },
-      ];
-    });
+  const priceHistory: FuelChartPoint[] = priced.map((entry) => ({
+    label: shortDate(entry.filledAt),
+    value: pricePerLiter(entry)!,
+    date: entry.filledAt,
+  }));
 
-  const segments: FuelConsumptionSegment[] = [];
   const byVehicle = new Map<string, SerializedFuelEntry[]>();
   for (const entry of entries) {
     const list = byVehicle.get(entry.vehicleId) ?? [];
@@ -86,45 +143,17 @@ export function computeFuelAnalytics(
     byVehicle.set(entry.vehicleId, list);
   }
 
+  const segments: FuelConsumptionSegment[] = [];
+  let annualKm = 0;
+  let annualLiters = 0;
   for (const vehicleEntries of byVehicle.values()) {
-    const sorted = [...vehicleEntries].sort(
-      (a, b) => new Date(a.filledAt).getTime() - new Date(b.filledAt).getTime(),
-    );
-
-    for (let i = 1; i < sorted.length; i += 1) {
-      const prev = sorted[i - 1];
-      const curr = sorted[i];
-      if (
-        prev.odometerKm == null ||
-        curr.odometerKm == null ||
-        curr.liters == null ||
-        curr.liters <= 0
-      ) {
-        continue;
-      }
-
-      const distanceKm = curr.odometerKm - prev.odometerKm;
-      if (distanceKm <= 0) continue;
-
-      const consumptionLPer100Km = (curr.liters / distanceKm) * 100;
-      const segmentPrice = pricePerLiter(curr);
-      segments.push({
-        id: curr.id,
-        fromDate: prev.filledAt,
-        toDate: curr.filledAt,
-        distanceKm,
-        liters: curr.liters,
-        consumptionLPer100Km,
-        costCents: curr.totalCostCents,
-        // litres per 100 km × price per litre = currency per 100 km; ×100 for
-        // cents. The old formula also divided the consumption by 100, which
-        // reported the cost of driving 1 km as if it were 100 — a $15/100 mi
-        // car showed up as $0.14.
-        costPer100KmCents:
-          segmentPrice != null
-            ? Math.round(consumptionLPer100Km * segmentPrice * 100)
-            : null,
-      });
+    const own = measureSegments(vehicleEntries, currency);
+    segments.push(...own);
+    // Only measured stretches count, in distance as well as in time.
+    const days = own.reduce((sum, s) => sum + daysBetweenIso(s.fromDate, s.toDate), 0);
+    if (days > 0) {
+      annualKm += (own.reduce((sum, s) => sum + s.distanceKm, 0) / days) * 365;
+      annualLiters += (own.reduce((sum, s) => sum + s.liters, 0) / days) * 365;
     }
   }
 
@@ -134,21 +163,14 @@ export function computeFuelAnalytics(
 
   const totalDistanceKm = segments.reduce((sum, s) => sum + s.distanceKm, 0);
   const segmentLiters = segments.reduce((sum, s) => sum + s.liters, 0);
-
   const avgConsumptionLPer100Km =
-    totalDistanceKm > 0 && segmentLiters > 0
-      ? (segmentLiters / totalDistanceKm) * 100
-      : null;
+    totalDistanceKm > 0 ? (segmentLiters / totalDistanceKm) * 100 : null;
 
-  const costPer100KmValues = segments
-    .map((s) => s.costPer100KmCents)
-    .filter((v): v is number => v != null);
+  const costed = segments.filter((s) => s.costCents != null);
+  const costedKm = costed.reduce((sum, s) => sum + s.distanceKm, 0);
   const avgCostPer100KmCents =
-    costPer100KmValues.length > 0
-      ? Math.round(
-          costPer100KmValues.reduce((sum, v) => sum + v, 0) /
-            costPer100KmValues.length,
-        )
+    costedKm > 0
+      ? Math.round((costed.reduce((sum, s) => sum + s.costCents!, 0) / costedKm) * 100)
       : null;
 
   const consumptionHistory: FuelChartPoint[] = segments.map((segment) => ({
@@ -158,50 +180,34 @@ export function computeFuelAnalytics(
   }));
 
   const monthly = new Map<string, number>();
-  for (const entry of entries) {
+  for (const entry of sameCurrency) {
     const key = entry.filledAt.slice(0, 7);
     monthly.set(key, (monthly.get(key) ?? 0) + entry.totalCostCents);
   }
-  const monthlyCostHistory: FuelChartPoint[] = [...monthly.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, cents]) => ({
-      label: month,
-      value: cents / 100,
-      date: `${month}-01`,
-    }));
+  const monthlyCostHistory: FuelChartPoint[] = [...monthly.entries()].map(
+    ([month, cents]) => ({ label: month, value: cents / 100, date: `${month}-01` }),
+  );
 
   let projectedAnnualLiters: number | null = null;
   let projectedAnnualKm: number | null = null;
-  let projectedAnnualCostCents: number | null = null;
-
-  if (segments.length > 0 && avgConsumptionLPer100Km != null) {
-    const periodStart = segments[0].fromDate;
-    const periodEnd = segments[segments.length - 1].toDate;
-    const days = daysBetweenIso(periodStart, periodEnd);
-    const kmPerDay = totalDistanceKm / days;
-    projectedAnnualKm = kmPerDay * 365;
-    projectedAnnualLiters = (avgConsumptionLPer100Km / 100) * projectedAnnualKm;
-  } else if (totalLiters > 0 && entries.length >= 2) {
-    const sorted = [...entries].sort(
-      (a, b) => new Date(a.filledAt).getTime() - new Date(b.filledAt).getTime(),
-    );
-    const days = daysBetweenIso(
-      sorted[0].filledAt,
-      sorted[sorted.length - 1].filledAt,
-    );
+  if (segments.length > 0) {
+    projectedAnnualKm = annualKm;
+    projectedAnnualLiters = annualLiters;
+  } else if (totalLiters > 0 && sorted.length >= 2) {
+    const days = daysBetweenIso(sorted[0].filledAt, sorted[sorted.length - 1].filledAt);
     projectedAnnualLiters = totalLiters * (365 / days);
   }
 
-  if (projectedAnnualLiters != null && avgPricePerLiter != null) {
-    projectedAnnualCostCents = Math.round(
-      projectedAnnualLiters * avgPricePerLiter * 100,
-    );
-  }
+  const projectedAnnualCostCents =
+    projectedAnnualLiters != null && avgPricePerLiter != null
+      ? Math.round(projectedAnnualLiters * avgPricePerLiter * 100)
+      : null;
 
   return {
     totalEntries,
     totalLiters,
-    totalCostCents,
+    totalCost,
+    currency,
     avgPricePerLiter,
     avgConsumptionLPer100Km,
     avgCostPer100KmCents,

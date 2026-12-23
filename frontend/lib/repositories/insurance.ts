@@ -6,7 +6,6 @@ export type InsurancePolicyInput = {
   provider: string;
   policyNumber?: string | null;
   premiumCents: bigint;
-  currency?: string;
   sfClass?: string | null;
   coverageType: InsuranceCoverageType;
   startDate: Date;
@@ -42,7 +41,7 @@ export async function listInsurancePoliciesForVehicle(vehicleId: string, userId:
 export async function createInsurancePolicy(
   vehicleId: string,
   userId: string,
-  data: InsurancePolicyInput,
+  data: InsurancePolicyInput & { currency: string },
 ) {
   const access = await import("@/lib/vehicles/access").then((m) =>
     m.resolveVehicleAccess(userId, vehicleId),
@@ -55,7 +54,7 @@ export async function createInsurancePolicy(
       provider: data.provider.trim(),
       policyNumber: data.policyNumber?.trim() || null,
       premiumCents: data.premiumCents,
-      currency: data.currency ?? "EUR",
+      currency: data.currency,
       sfClass: data.sfClass?.trim() || null,
       coverageType: data.coverageType,
       startDate: data.startDate,
@@ -67,6 +66,7 @@ export async function createInsurancePolicy(
   });
 }
 
+/** Keeps the stored currency: the premium was entered in it. */
 export async function updateInsurancePolicy(
   id: string,
   userId: string,
@@ -89,7 +89,6 @@ export async function updateInsurancePolicy(
       provider: data.provider.trim(),
       policyNumber: data.policyNumber?.trim() || null,
       premiumCents: data.premiumCents,
-      currency: data.currency ?? "EUR",
       sfClass: data.sfClass?.trim() || null,
       coverageType: data.coverageType,
       startDate: data.startDate,

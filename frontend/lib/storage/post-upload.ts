@@ -1,3 +1,5 @@
+import { shrinkPhoto } from "@/lib/storage/shrink-photo";
+
 type UploadResult = { ok: boolean; error?: string };
 
 /**
@@ -9,6 +11,7 @@ export async function postUpload<T extends UploadResult>(
   body: FormData | File,
   fallbackError: NonNullable<T["error"]>,
 ): Promise<T | { ok: false; error: T["error"] | "fileTooLarge" }> {
+  if (body instanceof FormData) await shrinkPhoto(body, "file");
   let status = 0;
   try {
     const response = await fetch(url, { method: "POST", body });

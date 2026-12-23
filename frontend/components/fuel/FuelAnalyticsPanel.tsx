@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { FuelAnalytics } from "@/lib/fuel/analytics";
 import { formatEuros } from "@/lib/money";
+import { formatAmounts } from "@/lib/regional/format";
 import { KM_PER_MILE, formatDistance } from "@/lib/regional/distance";
 import {
   consumptionUnitLabel,
@@ -56,7 +57,8 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
   const {
     totalEntries,
     totalLiters,
-    totalCostCents,
+    totalCost,
+    currency,
     avgPricePerLiter,
     avgConsumptionLPer100Km,
     avgCostPer100KmCents,
@@ -88,6 +90,11 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
       <div>
         <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">{t("subtitle")}</p>
+        {totalCost.length > 1 ? (
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {t("mainCurrencyOnly", { currency })}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -104,7 +111,7 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
                   cost: formatEuros(
                     projectedAnnualCostCents,
                     locale,
-                    settings.currency,
+                    currency,
                   ),
                 })
               : projectedAnnualKm != null
@@ -142,14 +149,14 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
               ? formatEuros(
                   pricePerVolumeUnit(avgPricePerLiter, volumeUnit) * 100,
                   locale,
-                  settings.currency,
+                  currency,
                 )
               : "—"
           }
         />
         <StatTile
           label={t("totalCost")}
-          value={formatEuros(totalCostCents, locale, settings.currency)}
+          value={formatAmounts(totalCost, currency, locale)}
           detail={t("totalVolume", {
             volume: formatVolumeValue(totalLiters, locale, volumeUnit, 1),
             unit: volumeLabel,
@@ -162,7 +169,7 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
               ? formatEuros(
                   costPer100PreferredDistance(avgCostPer100KmCents),
                   locale,
-                  settings.currency,
+                  currency,
                 )
               : "—"
           }
@@ -187,7 +194,7 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
             {priceChartData.length >= 2 ? (
               <FuelLineChart
                 data={priceChartData}
-                unit={` ${settings.currency}/${volumeLabel}`}
+                unit={` ${currency}/${volumeLabel}`}
               />
             ) : (
               <p className="text-xs text-muted-foreground">{t("needsMoreData")}</p>
@@ -220,7 +227,7 @@ export function FuelAnalyticsPanel({ analytics }: Props) {
           </CardHeader>
           <CardContent className="pt-0">
             {monthlyCostHistory.length > 0 ? (
-              <FuelBarChart data={monthlyCostHistory} unit={` ${settings.currency}`} />
+              <FuelBarChart data={monthlyCostHistory} unit={` ${currency}`} />
             ) : (
               <p className="text-xs text-muted-foreground">{t("needsMoreData")}</p>
             )}

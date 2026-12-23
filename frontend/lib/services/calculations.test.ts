@@ -241,3 +241,57 @@ describe("odometer after deleting a typo", () => {
     expect(await currentKm()).toBe(51_000);
   });
 });
+
+describe("cost overview", () => {
+  it("covers everything spent on the user's own vehicles, once", async () => {
+    const { getCostAnalytics } = await import("@/lib/costs/analytics");
+    const { createInsurancePolicy, updateInsurancePolicy } = await import("@/lib/repositories/insurance");
+    await prisma.user.create({
+      data: { id: "u2", username: "u2", email: "u2@example.test", passwordHash: "x" },
+    });
+    await prisma.vehicle.create({
+      data: { id: "v2", ownerUserId: "u2", shares: { create: { userId: "u1", role: "VIEWER" } } },
+    });
+    const day = new Date("2026-12-01");
+    const expense = { occurredAt: day, createdByUserId: "u1" };
+    await prisma.expense.createMany({
+      data: [
+        { ...expense, vehicleId: "v1", category: "TAX", amountCents: 7_000 },
+        { ...expense, vehicleId: "v1", category: "FUEL", amountCents: 8_000 },
+        { ...expense, vehicleId: "v1", category: "TAX", amountCents: 500, currency: "USD" },
+        { ...expense, vehicleId: "v2", category: "TAX", amountCents: 99_000, createdByUserId: "u2" },
+      ],
+    });
+    await prisma.fuelEntry.create({
+      data: { vehicleId: "v1", filledAt: day, totalCostCents: 8_000, createdByUserId: "u1" },
+    });
+    await prisma.vehicleModification.createMany({
+      data: [
+        { vehicleId: "v1", category: "STAGE_1", name: "Towbar", installedAt: day, costCents: 30_000 },
+        { vehicleId: "v1", category: "STAGE_1", name: "Undated", costCents: 1_000 },
+      ],
+    });
+    const policy = {
+      provider: "A",
+      premiumCents: BigInt(120_000),
+      coverageType: "LIABILITY" as const,
+      startDate: new Date("2026-12-01"),
+      endDate: new Date("2027-11-30"),
+    };
+    const created = await createInsurancePolicy("v1", "u1", { ...policy, currency: "USD" });
+    await updateInsurancePolicy(created!.id, "u1", { ...policy, provider: "B" });
+
+    const own = await getCostAnalytics("u1", "en");
+    expect(own.thisMonth).toEqual([
+      { currency: "EUR", cents: 45_000 },
+      { currency: "USD", cents: 10_500 },
+    ]);
+    expect(own.byVehicle.map((v) => v.vehicleId)).toEqual(["v1"]);
+    expect(own.undatedModifications).toBe(1);
+
+    expect((await getCostAnalytics("u1", "en", "v2")).thisMonth).toEqual([
+      { currency: "EUR", cents: 99_000 },
+    ]);
+    expect((await getCostAnalytics("u2", "en", "v1")).thisMonth).toEqual([]);
+  });
+});

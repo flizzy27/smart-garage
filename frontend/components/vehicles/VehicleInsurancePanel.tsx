@@ -118,7 +118,7 @@ export function VehicleInsurancePanel({
         ) : null}
 
         {editingId ? (
-          <ActionForm form={form} className="space-y-3 rounded-lg border border-border bg-card p-3">
+          <ActionForm key={editingId} form={form} className="space-y-3 rounded-lg border border-border bg-card p-3">
             {editingPolicy ? <input type="hidden" name="policyId" value={editingPolicy.id} /> : null}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1 sm:col-span-2">
