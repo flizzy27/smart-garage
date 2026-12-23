@@ -12,6 +12,7 @@ import { RelatedNotesCard } from "@/components/notes/RelatedNotesCard";
 import { getVehicleForCurrentUser } from "@/lib/services/vehicles";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { resolveVehicleAccess } from "@/lib/vehicles/access";
+import { isSupersededPolicy } from "@/lib/insurance/superseded";
 import { listInspectionsForVehicle } from "@/lib/repositories/inspections";
 import { listInsurancePoliciesForVehicle } from "@/lib/repositories/insurance";
 import { listSharesForVehicle } from "@/lib/repositories/vehicle-shares";
@@ -140,6 +141,7 @@ export default async function VehicleDetailPage({ params }: Props) {
           startDate: p.startDate.toISOString(),
           endDate: p.endDate.toISOString(),
           autoRenew: p.autoRenew,
+          isSuperseded: isSupersededPolicy(p, insurancePolicies),
           reminderWeeksBefore: p.reminderWeeksBefore,
           notes: p.notes,
         }))}

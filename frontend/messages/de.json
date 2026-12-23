@@ -1102,7 +1102,8 @@
         "unknown": "Etwas ist schiefgelaufen.",
         "reminderWeeksInvalid": "Bitte 1 bis 52 Wochen eingeben."
       },
-      "reminderWeeks": "Erinnern (Wochen vorher)"
+      "reminderWeeks": "Erinnern (Wochen vorher)",
+      "superseded": "Durch eine neuere Police abgelöst"
     },
     "sharing": {
       "title": "Familien-Garage",
@@ -1123,6 +1124,11 @@
         "userNotFound": "Benutzer nicht gefunden.",
         "selfShare": "Sie sind bereits Eigentümer.",
         "unknown": "Teilen fehlgeschlagen."
+      },
+      "scope": {
+        "viewer": "„Nur ansehen“ zeigt Wartung, Tanken, Kilometerstand, Ausgaben, Kosten, HU/AU und Versicherung.",
+        "editor": "„Darf bearbeiten“ erlaubt dort auch Anlegen, Ändern und Löschen, dazu Fahrzeugdaten und Umbauten.",
+        "private": "Dokumente, Belege und Notizen bleiben privat. Nur Sie können das Fahrzeug löschen, teilen oder sichern."
       }
     },
     "delete": {
