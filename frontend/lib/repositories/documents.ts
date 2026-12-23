@@ -162,6 +162,21 @@ export async function listReceipts(
   return receipts;
 }
 
+/**
+ * Receipts follow a moved fill-up, but only between vehicles of one owner:
+ * an editor must not take the owner's receipts to a vehicle of their own.
+ */
+export async function moveFuelReceipts(
+  fuelEntryId: string,
+  vehicleId: string,
+  vehicleOwnerUserId: string,
+) {
+  return prisma.document.updateMany({
+    where: { fuelEntryId, vehicle: { ownerUserId: vehicleOwnerUserId } },
+    data: { vehicleId },
+  });
+}
+
 export async function findDocumentForOwner(documentId: string, ownerUserId: string) {
   return prisma.document.findFirst({
     where: {

@@ -349,7 +349,7 @@
         "odometerEvery30d": "Monthly",
         "odometerEvery60d": "Every 2 months",
         "deliveryImmediate": "Send immediately",
-        "deliveryImmediateHint": "Deliver as soon as an event matches your rules. Has no effect while the time window is on.",
+        "deliveryImmediateHint": "Deliver as soon as an event matches your rules. Inspections and insurance arrive together from 9 am. Has no effect while the time window is on.",
         "deliveryScheduled": "Scheduled window",
         "deliveryScheduledHint": "At most once a day, from the selected time on the selected weekdays. If that is within quiet hours, delivery follows when they end.",
         "scheduledTime": "Preferred time",
@@ -1070,6 +1070,7 @@
       "errors": {
         "invalidType": "Invalid inspection type.",
         "invalidDate": "Enter a valid date.",
+        "reminderWeeksInvalid": "Please enter 1 to 52 weeks.",
         "notAllowed": "Not allowed.",
         "unknown": "Something went wrong."
       }
