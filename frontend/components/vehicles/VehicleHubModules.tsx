@@ -89,7 +89,7 @@ export async function VehicleHubModules({
               </p>
               <Link
                 href={href}
-                className="inline-block text-sm font-medium text-accent hover:underline"
+                className="-mb-3 inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline"
               >
                 {t("openModule")}
               </Link>

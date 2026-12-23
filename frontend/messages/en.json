@@ -792,7 +792,9 @@
       "confirm": "Delete",
       "pending": "Deleting…",
       "cancel": "Cancel"
-    }
+    },
+    "close": "Close",
+    "clear": "Clear selection"
   },
   "vehicles": {
     "title": "Vehicles",
@@ -1772,5 +1774,10 @@
     "telegramIncomplete": "Telegram needs a bot token and a chat ID.",
     "noDelivery": "Please choose at least one delivery time.",
     "noEvent": "Please choose at least one event."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This address does not exist, or the entry was deleted.",
+    "home": "Go to the dashboard"
   }
 }

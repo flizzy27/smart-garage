@@ -41,6 +41,7 @@ export async function PrimaryVehicleCard({ locale }: { locale: string }) {
     );
   }
 
+  const tFuel = await getTranslations("vehicles.fuelTypes");
   const imageDoc = primaryVehicle.documents[0];
   const imageUrl = imageDoc ? getVehicleImageUrl(imageDoc.id) : null;
   const title = [primaryVehicle.make, primaryVehicle.model].filter(Boolean).join(" ");
@@ -113,7 +114,7 @@ export async function PrimaryVehicleCard({ locale }: { locale: string }) {
               {fuel ? (
                 <div>
                   <dt className="text-muted-foreground">{t("fuel")}</dt>
-                  <dd className="font-semibold text-foreground">{fuel}</dd>
+                  <dd className="font-semibold text-foreground">{tFuel(fuel)}</dd>
                 </div>
               ) : null}
               {primaryVehicle.licensePlate ? (

@@ -14,12 +14,15 @@ export function LoginForm({
   sessionExpired = false,
   oidc = null,
   errorCode = null,
+  next = null,
 }: {
   sessionExpired?: boolean;
   /** Present only when OIDC is configured via environment variables. */
   oidc?: { label: string; startUrl: string } | null;
   /** Error handed back by the OIDC callback redirect. */
   errorCode?: string | null;
+  /** Page to open afterwards. The server checks it again. */
+  next?: string | null;
 }) {
   const t = useTranslations("auth");
   const [state, form, pending] = useFormAction<AuthActionResult>(loginAction, null);
@@ -65,6 +68,7 @@ export function LoginForm({
       ) : null}
 
       <ActionForm form={form} className="space-y-4">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <div className="space-y-2">
           <Label htmlFor="username" required>
             {t("username")}

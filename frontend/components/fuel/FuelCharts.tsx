@@ -1,6 +1,26 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import type { FuelChartPoint } from "@/lib/fuel/analytics";
+
+function useChartText() {
+  const locale = useLocale();
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  return {
+    value: (value: number) => number.format(value),
+    /** Labels are days or months such as 2026-06-06 or 2026-06. */
+    label: (label: string) => {
+      if (!/^\d{4}-\d{2}(-\d{2})?$/.test(label)) return label;
+      const day = label.length > 7;
+      return new Intl.DateTimeFormat(locale, {
+        timeZone: "UTC",
+        year: "numeric",
+        month: day ? "2-digit" : "short",
+        day: day ? "2-digit" : undefined,
+      }).format(new Date(label));
+    },
+  };
+}
 
 type LineChartProps = {
   data: FuelChartPoint[];
@@ -15,6 +35,7 @@ export function FuelLineChart({
   height = 140,
   color = "var(--accent)",
 }: LineChartProps) {
+  const text = useChartText();
   if (data.length < 2) return null;
 
   const width = 100;
@@ -69,12 +90,12 @@ export function FuelLineChart({
         })}
       </svg>
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-        <span>{data[0]?.label}</span>
+        <span>{text.label(data[0].label)}</span>
         <span className="font-medium tabular-nums text-foreground">
-          {last.value.toFixed(2)}
+          {text.value(last.value)}
           {unit}
         </span>
-        <span>{last.label}</span>
+        <span>{text.label(last.label)}</span>
       </div>
     </div>
   );
@@ -93,6 +114,7 @@ export function FuelBarChart({
   height = 140,
   color = "var(--accent)",
 }: BarChartProps) {
+  const text = useChartText();
   if (data.length === 0) return null;
 
   const width = 100;
@@ -131,12 +153,12 @@ export function FuelBarChart({
         })}
       </svg>
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-        <span>{data[0]?.label}</span>
+        <span>{text.label(data[0].label)}</span>
         <span className="font-medium tabular-nums text-foreground">
-          {data[data.length - 1]?.value.toFixed(2)}
+          {text.value(data[data.length - 1].value)}
           {unit}
         </span>
-        <span>{data[data.length - 1]?.label}</span>
+        <span>{text.label(data[data.length - 1].label)}</span>
       </div>
     </div>
   );

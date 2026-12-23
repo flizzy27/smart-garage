@@ -42,6 +42,10 @@ export default function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Without a language in the address, next-intl picks one and redirects.
+  // The request comes back with it and then has to pass the gate below.
+  if (!/^\/(de|en)(\/|$)/.test(pathname)) return intlMiddleware(request);
+
   const localeFree = stripLocale(pathname);
   const locale = pathname.match(/^\/(de|en)/)?.[1] ?? routing.defaultLocale;
   const isPublic = PUBLIC_SUFFIXES.some((suffix) => localeFree === suffix);
@@ -71,7 +75,7 @@ export default function proxy(request: NextRequest) {
       return cleanupCookies(intlMiddleware(request));
     }
     const loginUrl = new URL(`/${locale}/login`, request.url);
-    loginUrl.searchParams.set("from", pathname);
+    loginUrl.searchParams.set("from", pathname + request.nextUrl.search);
     return cleanupCookies(NextResponse.redirect(loginUrl));
   }
 
@@ -79,7 +83,7 @@ export default function proxy(request: NextRequest) {
   // can check the session. Doing it here by the cookie's shape would keep people
   // with an ended session away from the registration.
   if (isPublic) request.headers.delete(PROTECTED_PAGE_HEADER);
-  else request.headers.set(PROTECTED_PAGE_HEADER, "1");
+  else request.headers.set(PROTECTED_PAGE_HEADER, pathname + request.nextUrl.search);
 
   return cleanupCookies(intlMiddleware(request));
 }

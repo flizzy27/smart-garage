@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -30,7 +30,8 @@ export function HistoryFilters({ vehicles }: HistoryFiltersProps) {
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
-  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const search = searchParams.get("search") ?? "";
+  const id = useId();
 
   function updateParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -41,9 +42,9 @@ export function HistoryFilters({ vehicles }: HistoryFiltersProps) {
     });
   }
 
-  function handleSearchSubmit(e: React.FormEvent) {
+  function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    updateParam("search", search);
+    updateParam("search", String(new FormData(e.currentTarget).get("search") ?? ""));
   }
 
   const hasFilters =
@@ -57,8 +58,10 @@ export function HistoryFilters({ vehicles }: HistoryFiltersProps) {
     <div className="space-y-3 rounded-xl border border-border bg-card p-4">
       <form onSubmit={handleSearchSubmit} className="flex gap-2">
         <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          // Follows the address, for example after going back.
+          key={search}
+          name="search"
+          defaultValue={search}
           placeholder={t("searchPlaceholder")}
           aria-label={t("search")}
         />
@@ -69,8 +72,9 @@ export function HistoryFilters({ vehicles }: HistoryFiltersProps) {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("vehicle")}</label>
+          <label htmlFor={`${id}-vehicleId`} className="text-xs font-medium text-muted-foreground">{t("vehicle")}</label>
           <Select
+            id={`${id}-vehicleId`}
             value={searchParams.get("vehicleId") ?? ""}
             onChange={(e) => updateParam("vehicleId", e.target.value)}
           >
@@ -83,8 +87,9 @@ export function HistoryFilters({ vehicles }: HistoryFiltersProps) {
           </Select>
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("category")}</label>
+          <label htmlFor={`${id}-category`} className="text-xs font-medium text-muted-foreground">{t("category")}</label>
           <Select
+            id={`${id}-category`}
             value={searchParams.get("category") ?? ""}
             onChange={(e) => updateParam("category", e.target.value)}
           >
@@ -97,17 +102,19 @@ export function HistoryFilters({ vehicles }: HistoryFiltersProps) {
           </Select>
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("fromDate")}</label>
+          <label htmlFor={`${id}-fromDate`} className="text-xs font-medium text-muted-foreground">{t("fromDate")}</label>
           <Input
             type="date"
+            id={`${id}-fromDate`}
             value={searchParams.get("fromDate") ?? ""}
             onChange={(e) => updateParam("fromDate", e.target.value)}
           />
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("toDate")}</label>
+          <label htmlFor={`${id}-toDate`} className="text-xs font-medium text-muted-foreground">{t("toDate")}</label>
           <Input
             type="date"
+            id={`${id}-toDate`}
             value={searchParams.get("toDate") ?? ""}
             onChange={(e) => updateParam("toDate", e.target.value)}
           />
@@ -118,7 +125,6 @@ export function HistoryFilters({ vehicles }: HistoryFiltersProps) {
         <button
           type="button"
           onClick={() => {
-            setSearch("");
             router.push("/history");
           }}
           className="text-xs font-medium text-accent hover:underline"
