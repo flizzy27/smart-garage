@@ -1143,9 +1143,14 @@ export async function importUserBackup(userId: string, backup: unknown) {
   }
 }
 
-/** Quoted text cell. A leading ' stops spreadsheets from running it as a formula. */
+/**
+ * Quoted text cell. A leading ' stops spreadsheets from running it as a formula.
+ * Many split at semicolons whatever the quotes say, so what follows one, or a
+ * line break, can become a cell of its own.
+ */
 function csvCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  const inner = value.replace(/([;\r\n]["\s]*)(?=[=+\-@])/g, "$1'");
+  const safe = /^[=+\-@\t\r]/.test(inner) ? `'${inner}` : inner;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
