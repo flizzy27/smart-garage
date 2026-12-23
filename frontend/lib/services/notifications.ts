@@ -182,6 +182,7 @@ async function sendMaintenanceDueAlerts(
   });
 
   if (matched.length === 0) return;
+  const { distanceUnit } = await findPreferencesForUser(userId);
 
   const title =
     locale === "de"
@@ -216,22 +217,27 @@ async function sendMaintenanceDueAlerts(
       detailParts.push(daysLabel);
     }
     if (item.dueInKm != null) {
-      const km = item.dueInKm;
-      const kmLabel =
+      const isPast = item.dueInKm < 0;
+      const distance = formatDistance(Math.abs(item.dueInKm), locale, distanceUnit);
+      detailParts.push(
         locale === "de"
-          ? km < 0
-            ? `${Math.abs(km).toLocaleString("de-DE")} km drüber`
-            : `noch ${km.toLocaleString("de-DE")} km`
-          : km < 0
-            ? `${Math.abs(km).toLocaleString("en-US")} km past`
-            : `${km.toLocaleString("en-US")} km left`;
-      detailParts.push(kmLabel);
+          ? isPast
+            ? `${distance} drüber`
+            : `noch ${distance}`
+          : isPast
+            ? `${distance} past`
+            : `${distance} left`,
+      );
     }
 
     const detail = detailParts.length > 0 ? ` (${detailParts.join(", ")})` : "";
     return `• ${item.vehicleName}: ${item.name} — ${status}${detail}`;
   });
 
+  if (matched.length > lines.length) {
+    const more = matched.length - lines.length;
+    lines.push(locale === "de" ? `+ ${more} weitere` : `+ ${more} more`);
+  }
   const message = lines.join("\n");
 
   const result = await dispatchToEnabledChannels(settings, {

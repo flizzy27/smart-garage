@@ -4,6 +4,7 @@ type Call = { channel: "pushover" | "telegram"; text: string; at: Date };
 
 const db = vi.hoisted(() => ({
   settings: {} as Record<string, unknown>,
+  distanceUnit: "km",
   schedules: [] as Array<Record<string, unknown>>,
   vehicles: [] as Array<Record<string, unknown>>,
 }));
@@ -27,7 +28,7 @@ vi.mock("@/lib/repositories/vehicles", () => ({
   listEditableVehiclesForOdometerReminder: async () => db.vehicles,
 }));
 vi.mock("@/lib/repositories/preferences", () => ({
-  findPreferencesForUser: async () => ({ distanceUnit: "km" }),
+  findPreferencesForUser: async () => ({ distanceUnit: db.distanceUnit }),
 }));
 
 import { runMaintenanceAlertsForAllUsers, testAllNotificationsForCurrentUser } from "./notifications";
@@ -43,6 +44,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
   calls = [];
+  db.distanceUnit = "km";
   telegram = () => Response.json({ ok: true });
   db.schedules = [{ vehicleName: "VW Golf", name: "Oil", dueStatus: "OVERDUE", dueInDays: -1, dueInKm: null }];
   db.vehicles = [{ make: "VW", model: "Golf", licensePlate: null, currentOdometerKm: 1000 }];
@@ -80,14 +82,25 @@ afterEach(() => {
 });
 
 /** Runs the worker every 15 minutes, like instrumentation.ts does. */
-async function runTicks(from: string, days: number) {
+async function runTicks(from: string, days: number, isDown = (_at: Date) => false) {
   const start = new Date(from).getTime();
   for (let tick = 0; tick < days * 96; tick++) {
-    vi.setSystemTime(start + tick * 15 * 60 * 1000);
+    const at = new Date(start + tick * 15 * 60 * 1000);
+    if (isDown(at)) continue;
+    vi.setSystemTime(at);
     await runMaintenanceAlertsForAllUsers();
   }
 }
 
+const sentTimes = () =>
+  calls.map((call) =>
+    call.at.toLocaleString("sv-SE", {
+      timeZone: "Europe/Berlin",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  );
 const sentDays = () =>
   calls.map((call) => call.at.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }));
 
@@ -112,9 +125,66 @@ describe("scheduled window", () => {
     ]);
   });
 
+  it.each([
+    ["08:00", ["05 08:01", "06 08:01"]],
+    ["00:00", ["05 00:01", "06 00:01"]],
+    ["23:55", ["05 00:01", "06 00:01", "07 00:01"]],
+  ])("sends at %s, not earlier and once a day even without an interval", async (scheduledTime, times) => {
+    Object.assign(db.settings, SCHEDULED_ONLY, { scheduledTime, minIntervalHours: 0 });
+    // Starts at midnight in Berlin.
+    await runTicks("2026-01-04T23:01:00Z", scheduledTime === "23:55" ? 2.02 : 2);
+    expect(sentTimes().map((time) => time.replace(/^\D*/, ""))).toEqual(times);
+  });
+
+  it("only uses the window when immediate delivery is on as well", async () => {
+    Object.assign(db.settings, { deliveryScheduled: true });
+    await runTicks("2026-01-04T23:01:00Z", 1);
+    expect(sentTimes()).toEqual(["05 08:01"]);
+  });
+
+  it.each([
+    ["06:00", ["05 07:01", "06 07:01"]],
+    ["23:00", ["05 07:01", "06 07:01"]],
+  ])("sends after the quiet hours when %s lies inside them", async (scheduledTime, times) => {
+    Object.assign(db.settings, SCHEDULED_ONLY, {
+      scheduledTime, quietHoursEnabled: true, quietHoursStart: "22:00", quietHoursEnd: "07:00",
+    });
+    await runTicks("2026-01-04T23:01:00Z", 2);
+    expect(sentTimes()).toEqual(times);
+  });
+
+  it("catches up when the container was down at the chosen time", async () => {
+    Object.assign(db.settings, SCHEDULED_ONLY, { scheduledDays: "MO" });
+    const downUntil = new Date("2026-01-05T09:30:00Z");
+    await runTicks("2026-01-04T23:01:00Z", 8, (at) => at < downUntil);
+    expect(sentTimes()).toEqual(["05 10:31", "12 08:01"]);
+  });
+
+  it("does not send at any other time of the day", async () => {
+    Object.assign(db.settings, SCHEDULED_ONLY);
+    await runTicks("2026-01-05T11:01:00Z", 0.7);
+    expect(calls).toHaveLength(0);
+  });
+
   it("keeps the full interval for immediate delivery", async () => {
     await runTicks("2026-01-05T00:00:00Z", 1);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe("maintenance message", () => {
+  it("uses miles and says how many entries are not listed", async () => {
+    db.distanceUnit = "mi";
+    db.schedules = Array.from({ length: 11 }, (_, i) => ({
+      vehicleName: "VW", name: `S${i}`, dueStatus: "OVERDUE", dueInDays: null,
+      dueInKm: i === 0 ? -1609 : 3219,
+    }));
+    await runMaintenanceAlertsForAllUsers();
+    const lines = calls[0].text.split("\n");
+    expect(lines).toHaveLength(9);
+    expect(lines[0]).toContain("(1,000 mi past)");
+    expect(lines[1]).toContain("(2,000 mi left)");
+    expect(lines[8]).toBe("+ 3 more");
   });
 });
 
