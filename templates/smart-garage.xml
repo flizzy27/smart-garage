@@ -39,7 +39,7 @@ Docs: https://github.com/flizzy27/smart-garage/blob/main/docs/UNRAID.md
   <Changes>
 ### 2026-12-23 — v0.15.0
 - Security update, updating is recommended. Back up your AppData folder first
-- Check your vehicle shares: people you share with now also see maintenance, fuel, costs, HU/AU and insurance (editors can change them)
+- Check your vehicle shares: people you share with now also see maintenance, fuel, costs, HU/AU and insurance (editors can change them and now get their reminders)
 - Documents, receipts and notes are now private to the owner
 - New: reminders for HU/AU and insurance, on by default (switch off under Settings → Notifications)
 - New: edit fill-ups and expenses, partial fill-ups, complete costs per vehicle, receipts on services and fill-ups
