@@ -5,7 +5,7 @@ All notable changes are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.14.0] - 2026-12-23
 
 ### Added
 
@@ -26,6 +26,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Pages have their side and top margins again, on phones, tablets and desktop.
+- Titles and buttons in dialog windows no longer stick to the window edge.
 - The last active administrator can no longer be deactivated.
 - An ended session leads to the login page instead of an error page.
 - A login link with a repeated `from` parameter no longer shows an error page.
