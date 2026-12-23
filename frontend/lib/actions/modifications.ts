@@ -8,7 +8,7 @@ import {
   deleteModification,
   updateModification,
 } from "@/lib/repositories/modifications";
-import { findVehicleById } from "@/lib/repositories/vehicles";
+import { findEditableVehicle } from "@/lib/vehicles/access";
 import { z } from "zod";
 import { optionalEuroAmountSchema } from "@/lib/validations/money";
 
@@ -36,8 +36,8 @@ export async function createModificationAction(
   formData: FormData,
 ): Promise<ModificationActionResult> {
   try {
-    const ownerUserId = await getCurrentUserId();
-    const vehicle = await findVehicleById(vehicleId, ownerUserId);
+    const userId = await getCurrentUserId();
+    const vehicle = await findEditableVehicle(userId, vehicleId);
     if (!vehicle) return { success: false, error: "notFound" };
 
     const parsed = modificationSchema.parse({
@@ -85,8 +85,8 @@ export async function updateModificationAction(
   formData: FormData,
 ): Promise<ModificationActionResult> {
   try {
-    const ownerUserId = await getCurrentUserId();
-    const vehicle = await findVehicleById(vehicleId, ownerUserId);
+    const userId = await getCurrentUserId();
+    const vehicle = await findEditableVehicle(userId, vehicleId);
     if (!vehicle) return { success: false, error: "notFound" };
 
     const parsed = modificationSchema.parse({
@@ -131,8 +131,8 @@ export async function deleteModificationAction(
   vehicleId: string,
   modificationId: string,
 ): Promise<ModificationActionResult> {
-  const ownerUserId = await getCurrentUserId();
-  const vehicle = await findVehicleById(vehicleId, ownerUserId);
+  const userId = await getCurrentUserId();
+  const vehicle = await findEditableVehicle(userId, vehicleId);
   if (!vehicle) return { success: false, error: "notFound" };
 
   await deleteModification(modificationId, vehicleId);

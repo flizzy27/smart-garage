@@ -19,6 +19,7 @@ import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance
 
 type Props = {
   events: HistoryEvent[];
+  editableVehicleIds: string[];
   receipts: Record<string, Receipt[]>;
 };
 
@@ -29,7 +30,7 @@ function eventTone(kind: HistoryEvent["kind"], isFirst: boolean) {
   return "border-border bg-card";
 }
 
-export function UnifiedHistoryTimeline({ events, receipts }: Props) {
+export function UnifiedHistoryTimeline({ events, editableVehicleIds, receipts }: Props) {
   const t = useTranslations("history");
   const tErrors = useTranslations("actionErrors");
   const tMaintenance = useTranslations("maintenance");
@@ -105,7 +106,7 @@ export function UnifiedHistoryTimeline({ events, receipts }: Props) {
                         {t("latest")}
                       </span>
                     ) : null}
-                    {event.kind === "maintenance" ? (
+                    {event.kind === "maintenance" && editableVehicleIds.includes(event.record.vehicleId) ? (
                       <>
                         <button
                           type="button"

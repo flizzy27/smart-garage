@@ -15,6 +15,7 @@ import { suggestedCategoriesForTemplateSlug } from "@/lib/maintenance/item-categ
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import { getScheduleDetailData } from "@/lib/services/maintenance";
 import { listRelatedNotesForSchedule } from "@/lib/services/notes";
+import { resolveVehicleAccess } from "@/lib/vehicles/access";
 
 export const dynamic = "force-dynamic";
 
@@ -38,15 +39,19 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
   const { schedule, records, itemDefaults, currentOdometerKm } = data;
   const suggestedCategories = suggestedCategoriesForTemplateSlug(schedule.templateSlug);
   const userId = await getCurrentUserId();
-  const [relatedNotes, settings, receipts] = await Promise.all([
+  const [relatedNotes, settings, access, receipts] = await Promise.all([
     listRelatedNotesForSchedule(
       schedule.vehicleId,
       schedule.templateId,
       locale as "en" | "de",
     ),
     findPreferencesForUser(userId),
+    resolveVehicleAccess(userId, schedule.vehicleId),
     listReceipts(userId, "maintenanceRecordId", schedule.vehicleId),
   ]);
+  const canEdit = access?.canEdit ?? false;
+  // Notes and receipts are private to the owner.
+  const isOwner = access?.role === "OWNER";
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -66,7 +71,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
         distanceUnit={settings.distanceUnit}
       />
 
-      {historyOnly ? null : (
+      {historyOnly || !canEdit ? null : (
         <>
           <ScheduleDetailAdjust schedule={schedule} locale={locale as "en" | "de"} />
 
@@ -87,19 +92,23 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
             lastServicePerformedAt={schedule.lastPerformedAt}
           />
 
-          <RelatedNotesCard
-            notes={relatedNotes}
-            locale={locale as "en" | "de"}
-            newNoteHref={`/notes/new?vehicleId=${schedule.vehicleId}`}
-          />
+          {isOwner ? (
+            <RelatedNotesCard
+              notes={relatedNotes}
+              locale={locale as "en" | "de"}
+              newNoteHref={`/notes/new?vehicleId=${schedule.vehicleId}`}
+            />
+          ) : null}
 
-          <MaintenanceReceiptUpload
-            vehicleId={schedule.vehicleId}
-            records={records.map((record) => ({
-              id: record.id,
-              label: `${record.serviceName} - ${new Date(record.performedAt).toLocaleDateString(locale)}`,
-            }))}
-          />
+          {isOwner ? (
+            <MaintenanceReceiptUpload
+              vehicleId={schedule.vehicleId}
+              records={records.map((record) => ({
+                id: record.id,
+                label: `${record.serviceName} - ${new Date(record.performedAt).toLocaleDateString(locale)}`,
+              }))}
+            />
+          ) : null}
         </>
       )}
 
@@ -113,7 +122,7 @@ export default async function ScheduleDetailPage({ params, searchParams }: Props
           </p>
         </CardHeader>
         <CardContent className="pt-0">
-          <MaintenanceHistoryTimeline records={records} compact receipts={receipts} />
+          <MaintenanceHistoryTimeline records={records} canEdit={canEdit} compact receipts={receipts} />
         </CardContent>
       </Card>
     </div>

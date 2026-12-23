@@ -1,9 +1,18 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { vehicleAccessWhere } from "@/lib/vehicles/access";
 
 export async function getPrimaryVehicleForOwner(ownerUserId: string) {
+  // A shared vehicle only stands in for users without one of their own.
+  return (
+    (await findNewestVehicle({ ownerUserId, deletedAt: null })) ??
+    (await findNewestVehicle(vehicleAccessWhere(ownerUserId)))
+  );
+}
+
+function findNewestVehicle(where: Prisma.VehicleWhereInput) {
   return prisma.vehicle.findFirst({
-    where: vehicleAccessWhere(ownerUserId),
+    where,
     orderBy: [{ updatedAt: "desc" }],
     include: {
       factorySpecs: true,

@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -17,9 +17,9 @@ import {
   findCustomFieldValuesForVehicle,
   listCustomFieldsForUser,
 } from "@/lib/repositories/custom-fields";
-import { getVehicleForCurrentUser } from "@/lib/services/vehicles";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { resolveVehicleAccess } from "@/lib/vehicles/access";
+import { getVehicleForCurrentUser } from "@/lib/services/vehicles";
 import { serializeVehicle } from "@/lib/vehicles/serialize";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +39,7 @@ export default async function EditVehiclePage({ params }: Props) {
   }
 
   const access = await resolveVehicleAccess(await getCurrentUserId(), id);
-  if (!access?.canEdit) redirect(`/${locale}/vehicles/${id}`);
+  if (!access?.canEdit) notFound();
 
   const vehicle = serializeVehicle(record);
 

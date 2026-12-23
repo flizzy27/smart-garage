@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 
 type VehicleHubModulesProps = {
   vehicleId: string;
+  isOwner: boolean;
   counts: {
     maintenance: number;
     expenses: number;
@@ -52,9 +53,15 @@ function ModuleIcon({ type }: { type: (typeof modules)[number]["icon"] }) {
 
 export async function VehicleHubModules({
   vehicleId,
+  isOwner,
   counts,
 }: VehicleHubModulesProps) {
   const t = await getTranslations("vehicles.hub");
+
+  // Documents and notes are private to the owner.
+  const visible = modules.filter(
+    ({ key }) => isOwner || (key !== "documents" && key !== "notes"),
+  );
 
   const countFor = (key: (typeof modules)[number]["key"]) => {
     if (key === "maintenance") return counts.maintenance;
@@ -67,7 +74,7 @@ export async function VehicleHubModules({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {modules.map((module) => {
+      {visible.map((module) => {
         const count = countFor(module.key);
         const href = module.href(vehicleId);
         return (

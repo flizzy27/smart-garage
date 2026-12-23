@@ -26,7 +26,7 @@ export default async function HistoryPage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("history");
   const userId = await getCurrentUserId();
-  const [{ events, vehicles }, serviceReceipts, fuelReceipts] = await Promise.all([
+  const [{ events, vehicles, editableVehicleIds }, serviceReceipts, fuelReceipts] = await Promise.all([
     getHistoryPageData(locale as "en" | "de", filters),
     listReceipts(userId, "maintenanceRecordId"),
     listReceipts(userId, "fuelEntryId"),
@@ -40,7 +40,11 @@ export default async function HistoryPage({ params, searchParams }: Props) {
 
       <Card>
         <CardContent className="py-6">
-          <UnifiedHistoryTimeline events={events} receipts={{ ...serviceReceipts, ...fuelReceipts }} />
+          <UnifiedHistoryTimeline
+            events={events}
+            editableVehicleIds={editableVehicleIds}
+            receipts={{ ...serviceReceipts, ...fuelReceipts }}
+          />
         </CardContent>
       </Card>
     </div>

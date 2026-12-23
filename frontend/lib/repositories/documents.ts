@@ -171,7 +171,8 @@ export async function findDocumentForOwner(documentId: string, ownerUserId: stri
         {
           vehicle: { ownerUserId, deletedAt: null },
         },
-        { uploadedByUserId: ownerUserId },
+        // Uploading to a shared vehicle gives no lasting right to the file.
+        { uploadedByUserId: ownerUserId, vehicleId: null },
       ],
     },
     include: documentInclude,
@@ -179,9 +180,9 @@ export async function findDocumentForOwner(documentId: string, ownerUserId: stri
 }
 
 /**
- * Documents a user is allowed to *view*: those attached to a vehicle they can
- * access (owner or via a share), plus anything they uploaded themselves. Used
- * for downloads/inline viewing so shared vehicles show their images and files.
+ * Documents a user is allowed to *view*: everything of their own vehicles, only
+ * the photos of shared ones (documents and receipts stay private to the owner),
+ * and files they uploaded without a vehicle.
  * Mutations (delete) stay owner-scoped via {@link findDocumentForOwner}.
  */
 export async function findAccessibleDocument(documentId: string, userId: string) {
@@ -190,8 +191,9 @@ export async function findAccessibleDocument(documentId: string, userId: string)
       id: documentId,
       deletedAt: null,
       OR: [
-        { vehicle: vehicleAccessWhere(userId) },
-        { uploadedByUserId: userId },
+        { vehicle: { ownerUserId: userId, deletedAt: null } },
+        { vehicle: vehicleAccessWhere(userId), purpose: "VEHICLE_IMAGE" },
+        { uploadedByUserId: userId, vehicleId: null },
       ],
     },
     include: documentInclude,

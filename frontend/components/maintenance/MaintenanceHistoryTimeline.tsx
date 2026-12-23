@@ -17,6 +17,7 @@ import type { SerializedMaintenanceRecord } from "@/lib/repositories/maintenance
 
 type MaintenanceHistoryTimelineProps = {
   records: SerializedMaintenanceRecord[];
+  canEdit: boolean;
   compact?: boolean;
   receipts: Record<string, Receipt[]>;
 };
@@ -49,6 +50,7 @@ function ItemSummary({
 
 export function MaintenanceHistoryTimeline({
   records,
+  canEdit,
   compact = false,
   receipts,
 }: MaintenanceHistoryTimelineProps) {
@@ -144,23 +146,27 @@ export function MaintenanceHistoryTimeline({
                         {t("latest")}
                       </span>
                     ) : null}
-                    <button
-                      type="button"
-                      onClick={() => setEditingRecord(record)}
-                      className="min-h-[32px] rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-muted"
-                    >
-                      {tMaintenance("edit")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeletingRecord(record);
-                      }}
-                      className="min-h-[32px] rounded-lg border border-danger/30 px-2.5 py-1 text-xs font-medium text-danger transition hover:bg-danger/10"
-                    >
-                      {tMaintenance("deleteRecord")}
-                    </button>
+                    {canEdit ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setEditingRecord(record)}
+                          className="min-h-[32px] rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-muted"
+                        >
+                          {tMaintenance("edit")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeletingRecord(record);
+                          }}
+                          className="min-h-[32px] rounded-lg border border-danger/30 px-2.5 py-1 text-xs font-medium text-danger transition hover:bg-danger/10"
+                        >
+                          {tMaintenance("deleteRecord")}
+                        </button>
+                      </>
+                    ) : null}
                   </div>
                 </div>
 
