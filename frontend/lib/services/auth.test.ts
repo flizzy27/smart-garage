@@ -338,3 +338,16 @@ describe("setUserActive", () => {
     expect(await prisma.user.count({ where: { isActive: true } })).toBe(1);
   });
 });
+
+describe("new accounts", () => {
+  it("start with daily reminders and quiet hours", async () => {
+    await auth.registerUser({ username: "first", password: OLD });
+    await signIn("first");
+    await auth.createUserByAdmin({ username: "second", password: OLD });
+    const settings = await prisma.userNotificationSettings.findMany({
+      select: { minIntervalHours: true, quietHoursEnabled: true },
+    });
+    const expected = { minIntervalHours: 24, quietHoursEnabled: true };
+    expect(settings).toEqual([expected, expected]);
+  });
+});

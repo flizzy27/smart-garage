@@ -28,6 +28,15 @@ export type NotificationSettingsRecord = {
   lastOdometerReminderAt: Date | null;
 };
 
+/**
+ * Differs from the column defaults on purpose: those also describe accounts
+ * that existed before, and changing them means rebuilding the table.
+ */
+export const NEW_ACCOUNT_NOTIFICATION_SETTINGS = {
+  minIntervalHours: 24,
+  quietHoursEnabled: true,
+};
+
 const selectFields = {
   pushoverEnabled: true,
   pushoverUserKey: true,
@@ -65,7 +74,7 @@ export async function findNotificationSettings(
 
 /**
  * Returns the userId + locale (via preferences) + notification settings for
- * every user that has notification settings with at least one channel enabled.
+ * every active user that has notification settings with at least one channel enabled.
  * Used by the background scheduler to deliver alerts without a page request.
  */
 export async function listUsersForNotificationScheduling(): Promise<
@@ -76,6 +85,7 @@ export async function listUsersForNotificationScheduling(): Promise<
   }>
 > {
   const rows = await prisma.userNotificationSettings.findMany({
+    where: { user: { isActive: true } },
     select: {
       userId: true,
       ...selectFields,
