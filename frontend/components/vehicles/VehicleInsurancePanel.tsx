@@ -23,6 +23,7 @@ import type { SerializedInsurance } from "./VehicleDetailPanels";
 type Props = {
   vehicleId: string;
   policies: SerializedInsurance[];
+  canEdit: boolean;
 };
 
 function dateValue(value: string | null | undefined) {
@@ -32,6 +33,7 @@ function dateValue(value: string | null | undefined) {
 export function VehicleInsurancePanel({
   vehicleId,
   policies,
+  canEdit,
 }: Props) {
   const t = useTranslations("vehicles.insurance");
   const locale = useLocale();
@@ -66,7 +68,14 @@ export function VehicleInsurancePanel({
           <div key={policy.id} className="rounded-lg border border-border bg-muted/20 px-3 py-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 text-sm">
-                <p className="font-medium text-foreground">{policy.provider}</p>
+                <p className="font-medium text-foreground">
+                  {policy.provider}
+                  {policy.isSuperseded ? (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {t("superseded")}
+                    </span>
+                  ) : null}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {t(`coverage.${policy.coverageType}`)}
                   {policy.sfClass ? ` - SF ${policy.sfClass}` : ""}
@@ -77,36 +86,40 @@ export function VehicleInsurancePanel({
                   {t("until")} {formatCalendarDate(policy.endDate, locale)}
                 </p>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="px-2 py-1 text-xs"
-                  onClick={() => setEditingId(editingId === policy.id ? null : policy.id)}
-                >
-                  {t("edit")}
-                </Button>
-                <ConfirmButton
-                  label={t("remove")}
-                  subject={policy.provider}
-                  action={() => deleteInsuranceAction(policy.id, vehicleId)}
-                  className="px-2 py-1 text-xs"
-                />
-              </div>
+              {canEdit ? (
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="px-2 py-1 text-xs"
+                    onClick={() => setEditingId(editingId === policy.id ? null : policy.id)}
+                  >
+                    {t("edit")}
+                  </Button>
+                  <ConfirmButton
+                    label={t("remove")}
+                    subject={policy.provider}
+                    action={() => deleteInsuranceAction(policy.id, vehicleId)}
+                    className="px-2 py-1 text-xs"
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         ))}
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
-          <span className="text-muted-foreground">{policies.length === 0 ? t("empty") : null}</span>
-          <Button
-            type="button"
-            variant="secondary"
-            className="px-2 py-1 text-xs"
-            onClick={() => setEditingId("new")}
-          >
-            {t("add")}
-          </Button>
-        </div>
+        {canEdit ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
+            <span className="text-muted-foreground">{policies.length === 0 ? t("empty") : null}</span>
+            <Button
+              type="button"
+              variant="secondary"
+              className="px-2 py-1 text-xs"
+              onClick={() => setEditingId("new")}
+            >
+              {t("add")}
+            </Button>
+          </div>
+        ) : null}
 
         {state?.error ? (
           <Alert variant="error">{t(`errors.${state.error}` as "errors.unknown")}</Alert>

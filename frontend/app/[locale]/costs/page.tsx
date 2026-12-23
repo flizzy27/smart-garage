@@ -25,6 +25,8 @@ export default async function CostsPage({ params, searchParams }: Props) {
     listAccessibleVehicles(userId),
     findPreferencesForUser(userId),
   ]);
+  // Without a filter only own vehicles count, so a shared one has to be selectable.
+  const hasShared = vehicles.some((v) => v.ownerUserId !== userId);
   const filters = [
     { id: undefined, label: t("allVehicles") },
     ...vehicles.map((v) => ({
@@ -36,7 +38,7 @@ export default async function CostsPage({ params, searchParams }: Props) {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      {vehicles.length > 1 || vehicleFilter ? (
+      {vehicles.length > 1 || hasShared || vehicleFilter ? (
         <nav aria-label={t("byVehicle")} className="flex flex-wrap gap-2">
           {filters.map((filter) => {
             const active = filter.id === vehicleFilter;
