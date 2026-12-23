@@ -1,14 +1,14 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withDbRetry } from "@/lib/db/retry";
 import type { Deadline } from "@/lib/reminders/deadlines";
-import { vehicleEditWhere } from "@/lib/vehicles/access";
 
-/** Inspections and policies of all vehicles the user owns or may edit. */
-export async function listDeadlineRowsForReminders(userId: string) {
+/** Inspections and policies of the given vehicles, with what was sent to the user. */
+export async function listDeadlineRows(userId: string, vehicle: Prisma.VehicleWhereInput) {
   const args = {
-    where: { vehicle: vehicleEditWhere(userId) },
+    where: { vehicle },
     include: {
-      vehicle: { select: { make: true, model: true, licensePlate: true } },
+      vehicle: { select: { id: true, make: true, model: true, licensePlate: true } },
       reminderDeliveries: { where: { userId }, select: { dueAt: true, sentAt: true } },
     },
   };

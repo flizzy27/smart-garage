@@ -26,7 +26,7 @@ it("only keeps the newest policy per vehicle and kind of cover", () => {
   const policy = (id: string, vehicleId: string, coverageType: "LIABILITY" | "FULL", start: string) => ({
     id, vehicleId, coverageType, provider: id, autoRenew: true, reminderWeeksBefore: 8,
     startDate: day(start), endDate: day("2027-01-01"), reminderDeliveries: [],
-    vehicle: { make: null, model: null, licensePlate: null },
+    vehicle: { id: vehicleId, make: null, model: null, licensePlate: null },
   });
   const deadlines = toDeadlines([], [
     policy("new", "a", "FULL", "2026-01-01"),

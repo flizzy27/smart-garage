@@ -1,7 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withDbRetry } from "@/lib/db/retry";
-import { getEnabledChannels, type DispatchResult } from "@/lib/notifications/dispatch";
+import {
+  getEnabledChannels,
+  type DispatchResult,
+  type NotificationChannel,
+} from "@/lib/notifications/dispatch";
 
 export type NotificationSettingsRecord = {
   pushoverEnabled: boolean;
@@ -29,6 +33,12 @@ export type NotificationSettingsRecord = {
   timezone: string;
   lastMaintenanceAlertAt: Date | null;
   lastOdometerReminderAt: Date | null;
+  pushoverLastSentAt: Date | null;
+  pushoverLastError: string | null;
+  pushoverLastErrorAt: Date | null;
+  telegramLastSentAt: Date | null;
+  telegramLastError: string | null;
+  telegramLastErrorAt: Date | null;
 };
 
 /**
@@ -66,6 +76,12 @@ const selectFields = {
   timezone: true,
   lastMaintenanceAlertAt: true,
   lastOdometerReminderAt: true,
+  pushoverLastSentAt: true,
+  pushoverLastError: true,
+  pushoverLastErrorAt: true,
+  telegramLastSentAt: true,
+  telegramLastError: true,
+  telegramLastErrorAt: true,
 } as const;
 
 export async function findNotificationSettings(
@@ -132,11 +148,7 @@ export async function upsertNotificationSettings(
   userId: string,
   data: Omit<
     NotificationSettingsRecord,
-    | "lastMaintenanceAlertAt"
-    | "lastOdometerReminderAt"
-    // Not in the form yet, so saving must leave them alone.
-    | "eventInspectionDue"
-    | "eventInsuranceExpiring"
+    `last${string}At` | `${NotificationChannel}Last${string}`
   >,
 ) {
   return withDbRetry(() =>

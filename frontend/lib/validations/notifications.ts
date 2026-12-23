@@ -18,6 +18,8 @@ export const notificationSettingsSchema = z.object({
   eventMaintenanceLogged: z.coerce.boolean(),
   eventExpenseAdded: z.coerce.boolean(),
   eventOdometerReminder: z.coerce.boolean(),
+  eventInspectionDue: z.coerce.boolean(),
+  eventInsuranceExpiring: z.coerce.boolean(),
   odometerReminderDays: z.coerce.number().int().min(1).max(365),
   deliveryImmediate: z.coerce.boolean(),
   deliveryScheduled: z.coerce.boolean(),

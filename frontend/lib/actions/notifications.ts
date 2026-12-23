@@ -33,12 +33,14 @@ function parseSettingsForm(formData: FormData) {
     eventMaintenanceLogged: formData.get("eventMaintenanceLogged") === "on",
     eventExpenseAdded: formData.get("eventExpenseAdded") === "on",
     eventOdometerReminder: formData.get("eventOdometerReminder") === "on",
+    eventInspectionDue: formData.get("eventInspectionDue") === "on",
+    eventInsuranceExpiring: formData.get("eventInsuranceExpiring") === "on",
     odometerReminderDays: formData.get("odometerReminderDays") || 7,
     deliveryImmediate: formData.get("deliveryImmediate") === "on",
     deliveryScheduled: formData.get("deliveryScheduled") === "on",
     scheduledTime: formData.get("scheduledTime") || null,
     scheduledDays: parseScheduledDays(formData),
-    minIntervalHours: formData.get("minIntervalHours") || 6,
+    minIntervalHours: formData.get("minIntervalHours") || 24,
     quietHoursEnabled: formData.get("quietHoursEnabled") === "on",
     quietHoursStart: formData.get("quietHoursStart") || null,
     quietHoursEnd: formData.get("quietHoursEnd") || null,
@@ -71,6 +73,7 @@ export async function testAllNotificationsAction(
   try {
     const locale = (await getLocale()) as Locale;
     const result = await testAllNotificationsForCurrentUser(locale);
+    revalidateSettingsPaths();
 
     if (!result.ok) {
       const code = actionErrorCode(new Error(result.error));

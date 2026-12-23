@@ -348,9 +348,9 @@
         "odometerEvery30d": "Monatlich",
         "odometerEvery60d": "Alle 2 Monate",
         "deliveryImmediate": "Sofort senden",
-        "deliveryImmediateHint": "Zustellung sobald ein Ereignis zu Ihren Regeln passt",
+        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu Ihren Regeln passt. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
         "deliveryScheduled": "Zeitfenster",
-        "deliveryScheduledHint": "Nur um die gewählte Uhrzeit an ausgewählten Wochentagen",
+        "deliveryScheduledHint": "Höchstens einmal am Tag ab der gewählten Uhrzeit an den ausgewählten Wochentagen. Liegt sie in der Ruhezeit, wird nach deren Ende zugestellt.",
         "scheduledTime": "Bevorzugte Uhrzeit",
         "scheduledDays": "Wochentage",
         "minIntervalHours": "Mindestabstand zwischen Benachrichtigungen",
@@ -378,7 +378,14 @@
           "FR": "Fr",
           "SA": "Sa",
           "SU": "So"
-        }
+        },
+        "eventInspectionDue": "HU/AU fällig",
+        "eventInspectionDueHint": "Ab den beim Fahrzeug eingestellten Wochen vorher: wöchentlich, in der letzten Woche und nach Ablauf im gewählten Mindestabstand",
+        "eventInsuranceExpiring": "Versicherung läuft aus oder verlängert sich",
+        "eventInsuranceExpiringHint": "Ab den bei der Police eingestellten Wochen vorher, damit Sie rechtzeitig an die Kündigungsfrist denken",
+        "lastSent": "Zuletzt gesendet: {date}",
+        "lastError": "Letzter Fehler: {date} – {error}",
+        "minIntervalHint": "Mit Zeitfenster sowie bei HU/AU und Versicherung höchstens einmal am Tag."
       },
       "vehicleFields": {
         "title": "Fahrzeugfelder",
@@ -1082,8 +1089,10 @@
         "premiumInvalid": "Bitte gültigen Beitrag eingeben.",
         "dateInvalid": "Bitte gültige Daten eingeben.",
         "notAllowed": "Nicht erlaubt.",
-        "unknown": "Etwas ist schiefgelaufen."
-      }
+        "unknown": "Etwas ist schiefgelaufen.",
+        "reminderWeeksInvalid": "Bitte 1 bis 52 Wochen eingeben."
+      },
+      "reminderWeeks": "Erinnern (Wochen vorher)"
     },
     "sharing": {
       "title": "Familien-Garage",
@@ -1250,13 +1259,12 @@
   },
   "reminders": {
     "title": "Erinnerungen",
-    "subtitle": "Überfällige und bald fällige Wartungen",
-    "allClear": "Alles erledigt — keine fälligen Wartungen.",
+    "subtitle": "Fällige Wartungen, Prüfungen und Versicherungen",
+    "allClear": "Keine fälligen Wartungen.",
     "overdue": "Überfällig",
     "dueSoon": "Bald fällig",
     "dueInDays": "in {days} Tagen",
     "dueInKm": "in {km}",
-    "inspectionsTitle": "TÜV / Prüfungen",
     "inspectionDue": "Fällig {date}",
     "setup": {
       "prompt": "Schnell einrichten",
@@ -1285,7 +1293,13 @@
       "statusOverdue": "Überfällig",
       "statusDueSoon": "Bald fällig",
       "statusUnset": "Noch nicht eingerichtet"
-    }
+    },
+    "deadlinesTitle": "HU/AU und Versicherung",
+    "insurance": "Versicherung {provider}",
+    "insuranceRenews": "Verlängert sich {date}",
+    "insuranceEnds": "Endet {date}",
+    "insuranceEnded": "Abgelaufen {date}",
+    "checkNotice": "Kündigungsfrist im Vertrag prüfen"
   },
   "costs": {
     "title": "Kostenübersicht",

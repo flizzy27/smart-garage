@@ -23,7 +23,7 @@ import {
 import { getUpcomingSchedulesForOwner } from "@/lib/repositories/maintenance";
 import { findPreferencesForUser } from "@/lib/repositories/preferences";
 import {
-  listDeadlineRowsForReminders,
+  listDeadlineRows,
   markRemindersSent,
 } from "@/lib/repositories/reminder-deliveries";
 import {
@@ -33,6 +33,7 @@ import {
   type Deadline,
 } from "@/lib/reminders/deadlines";
 import { formatCalendarDate, todayIsoDate } from "@/lib/regional/date";
+import { vehicleEditWhere } from "@/lib/vehicles/access";
 import { formatDistance } from "@/lib/regional/distance";
 import { listEditableVehiclesForOdometerReminder } from "@/lib/repositories/vehicles";
 import type { NotificationSettingsInput } from "@/lib/validations/notifications";
@@ -73,7 +74,9 @@ export async function saveNotificationSettings(input: NotificationSettingsInput)
     !input.eventMaintenanceDueSoon &&
     !input.eventMaintenanceLogged &&
     !input.eventExpenseAdded &&
-    !input.eventOdometerReminder
+    !input.eventOdometerReminder &&
+    !input.eventInspectionDue &&
+    !input.eventInsuranceExpiring
   ) {
     throw new Error("Select at least one notification event");
   }
@@ -90,6 +93,8 @@ export async function saveNotificationSettings(input: NotificationSettingsInput)
     eventMaintenanceLogged: input.eventMaintenanceLogged,
     eventExpenseAdded: input.eventExpenseAdded,
     eventOdometerReminder: input.eventOdometerReminder,
+    eventInspectionDue: input.eventInspectionDue,
+    eventInsuranceExpiring: input.eventInsuranceExpiring,
     odometerReminderDays: input.odometerReminderDays,
     deliveryImmediate: input.deliveryImmediate,
     deliveryScheduled: input.deliveryScheduled,
@@ -334,7 +339,10 @@ async function sendDeadlineReminders(
 ) {
   if (!settings.eventInspectionDue && !settings.eventInsuranceExpiring) return;
 
-  const { inspections, policies } = await listDeadlineRowsForReminders(userId);
+  const { inspections, policies } = await listDeadlineRows(
+    userId,
+    vehicleEditWhere(userId),
+  );
   const due = toDeadlines(inspections, policies, todayIsoDate(settings.timezone)).filter(
     (deadline) => shouldRemind(deadline, settings),
   );

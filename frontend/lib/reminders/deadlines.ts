@@ -2,7 +2,7 @@ import type { InspectionType, InsuranceCoverageType } from "@prisma/client";
 
 const DAY_MS = 86_400_000;
 
-type VehicleName = { make: string | null; model: string | null; licensePlate: string | null };
+type VehicleName = { id: string; make: string | null; model: string | null; licensePlate: string | null };
 type Delivery = { dueAt: Date; sentAt: Date };
 
 export type Deadline = {

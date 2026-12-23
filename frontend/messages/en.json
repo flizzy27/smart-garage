@@ -348,9 +348,9 @@
         "odometerEvery30d": "Monthly",
         "odometerEvery60d": "Every 2 months",
         "deliveryImmediate": "Send immediately",
-        "deliveryImmediateHint": "Deliver as soon as an event matches your rules",
+        "deliveryImmediateHint": "Deliver as soon as an event matches your rules. Has no effect while the time window is on.",
         "deliveryScheduled": "Scheduled window",
-        "deliveryScheduledHint": "Only send around the selected time on selected weekdays",
+        "deliveryScheduledHint": "At most once a day, from the selected time on the selected weekdays. If that is within quiet hours, delivery follows when they end.",
         "scheduledTime": "Preferred time",
         "scheduledDays": "Weekdays",
         "minIntervalHours": "Minimum interval between alerts",
@@ -378,7 +378,14 @@
           "FR": "Fri",
           "SA": "Sat",
           "SU": "Sun"
-        }
+        },
+        "eventInspectionDue": "Inspection (HU/AU) due",
+        "eventInspectionDueHint": "Starts the number of weeks before that you set on the vehicle: weekly, then at your minimum interval in the last week and once overdue",
+        "eventInsuranceExpiring": "Insurance ends or renews",
+        "eventInsuranceExpiringHint": "Starts the number of weeks before that you set on the policy, so you can check the notice period in time",
+        "lastSent": "Last sent: {date}",
+        "lastError": "Last error: {date} – {error}",
+        "minIntervalHint": "At most once a day with a time window, and for inspections and insurance."
       },
       "vehicleFields": {
         "title": "Vehicle fields",
@@ -1082,8 +1089,10 @@
         "premiumInvalid": "Enter a valid premium.",
         "dateInvalid": "Enter valid dates.",
         "notAllowed": "Not allowed.",
-        "unknown": "Something went wrong."
-      }
+        "unknown": "Something went wrong.",
+        "reminderWeeksInvalid": "Please enter 1 to 52 weeks."
+      },
+      "reminderWeeks": "Remind me (weeks before)"
     },
     "sharing": {
       "title": "Family garage",
@@ -1250,13 +1259,12 @@
   },
   "reminders": {
     "title": "Reminders",
-    "subtitle": "Overdue and upcoming maintenance",
-    "allClear": "All clear — no due maintenance items.",
+    "subtitle": "Due maintenance, inspections and insurance",
+    "allClear": "No due maintenance.",
     "overdue": "Overdue",
     "dueSoon": "Due soon",
     "dueInDays": "in {days} days",
     "dueInKm": "in {km}",
-    "inspectionsTitle": "TÜV / inspections",
     "inspectionDue": "Due {date}",
     "setup": {
       "prompt": "Quick setup",
@@ -1285,7 +1293,13 @@
       "statusOverdue": "Overdue",
       "statusDueSoon": "Due soon",
       "statusUnset": "Not set up yet"
-    }
+    },
+    "deadlinesTitle": "Inspections and insurance",
+    "insurance": "Insurance {provider}",
+    "insuranceRenews": "Renews {date}",
+    "insuranceEnds": "Ends {date}",
+    "insuranceEnded": "Ended {date}",
+    "checkNotice": "Check the notice period in your contract"
   },
   "costs": {
     "title": "Cost overview",

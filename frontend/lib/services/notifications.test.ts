@@ -23,7 +23,7 @@ vi.mock("@/lib/repositories/notifications", () => ({
   },
 }));
 vi.mock("@/lib/repositories/reminder-deliveries", () => ({
-  listDeadlineRowsForReminders: async () => ({ inspections: [], policies: [] }),
+  listDeadlineRows: async () => ({ inspections: [], policies: [] }),
 }));
 vi.mock("@/lib/repositories/maintenance", () => ({
   getUpcomingSchedulesForOwner: async () => db.schedules,
