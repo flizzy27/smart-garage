@@ -973,6 +973,7 @@ export async function importUserBackup(userId: string, backup: unknown) {
           vehicleId: lookup(vehicleIds, document.vehicleId),
           maintenanceRecordId: lookup(recordIds, document.maintenanceRecordId),
           expenseId: lookup(expenseIds, document.expenseId),
+          fuelEntryId: lookup(fuelEntryIds, document.fuelEntryId),
           purpose: String(document.purpose ?? "OTHER") as never,
           category: textOrNull(document.category) as never,
           title: textOrNull(document.title),
@@ -1114,6 +1115,12 @@ export async function importUserBackup(userId: string, backup: unknown) {
   }
 }
 
+/** Quoted text cell. A leading ' stops spreadsheets from running it as a formula. */
+function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function expensesToCsv(
   expenses: Array<{
     occurredAt: Date;
@@ -1129,8 +1136,7 @@ export function expensesToCsv(
   const rows = expenses.map((e) => {
     const amount = (Number(e.amountCents) / 100).toFixed(2);
     const vehicle = vehicleNames.get(e.vehicleId) ?? e.vehicleId;
-    const desc = (e.description ?? "").replace(/"/g, '""');
-    return `${e.occurredAt.toISOString().slice(0, 10)},${e.category},${amount},${e.currency},"${vehicle}","${desc}"`;
+    return `${e.occurredAt.toISOString().slice(0, 10)},${e.category},${amount},${csvCell(e.currency)},${csvCell(vehicle)},${csvCell(e.description ?? "")}`;
   });
   return [header, ...rows].join("\n");
 }

@@ -35,7 +35,10 @@ export default function LocaleError({
   const locale = typeof localeParam === "string" ? localeParam : "en";
   // Opened with a full page load: after the session cookie is gone, the client
   // router requests the login page in an endless loop.
-  const loginUrl = `/${locale}/login?sessionExpired=1`;
+  const goToLogin = () => {
+    const from = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.replace(`/${locale}/login?sessionExpired=1&from=${from}`);
+  };
   const isAuthError = error.digest === "UNAUTHORIZED";
   const [recoveryFailed, setRecoveryFailed] = useState(false);
 
@@ -55,7 +58,7 @@ export default function LocaleError({
       })
       .finally(() => {
         if (cancelled) return;
-        window.location.replace(loginUrl);
+        goToLogin();
       });
 
     // Fallback in case navigation doesn't happen quickly (e.g. slow action).
@@ -76,7 +79,7 @@ export default function LocaleError({
         <div className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6 text-center shadow-sm">
           <p className="text-sm text-muted-foreground">{t("sessionExpiredDescription")}</p>
           {recoveryFailed ? (
-            <Button onClick={() => window.location.replace(loginUrl)}>
+            <Button onClick={goToLogin}>
               {t("goHome")}
             </Button>
           ) : null}

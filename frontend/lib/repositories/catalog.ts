@@ -404,12 +404,3 @@ export async function findCatalogModelYearById(id: string) {
     select: { id: true, year: true, variantId: true, engineId: true },
   });
 }
-
-export async function getCatalogStats() {
-  const [manufacturers, series, modelYears] = await Promise.all([
-    prisma.catalogManufacturer.count(),
-    prisma.catalogSeries.count(),
-    prisma.catalogModelYear.count(),
-  ]);
-  return { manufacturers, series, modelYears };
-}

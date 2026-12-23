@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -18,7 +18,8 @@ export function NotesFilters({ vehicles, tags }: NotesFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
-  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const search = searchParams.get("search") ?? "";
+  const id = useId();
 
   function updateParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -41,13 +42,15 @@ export function NotesFilters({ vehicles, tags }: NotesFiltersProps) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          updateParam("search", search);
+          updateParam("search", String(new FormData(e.currentTarget).get("search") ?? ""));
         }}
         className="flex gap-2"
       >
         <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          // Follows the address, for example after going back.
+          key={search}
+          name="search"
+          defaultValue={search}
           placeholder={t("searchPlaceholder")}
           aria-label={t("search")}
         />
@@ -58,8 +61,9 @@ export function NotesFilters({ vehicles, tags }: NotesFiltersProps) {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("vehicle")}</label>
+          <label htmlFor={`${id}-vehicleId`} className="text-xs font-medium text-muted-foreground">{t("vehicle")}</label>
           <Select
+            id={`${id}-vehicleId`}
             value={searchParams.get("vehicleId") ?? ""}
             onChange={(e) => updateParam("vehicleId", e.target.value)}
           >
@@ -72,8 +76,9 @@ export function NotesFilters({ vehicles, tags }: NotesFiltersProps) {
           </Select>
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("tag")}</label>
+          <label htmlFor={`${id}-tag`} className="text-xs font-medium text-muted-foreground">{t("tag")}</label>
           <Select
+            id={`${id}-tag`}
             value={searchParams.get("tag") ?? ""}
             onChange={(e) => updateParam("tag", e.target.value)}
           >
@@ -100,7 +105,6 @@ export function NotesFilters({ vehicles, tags }: NotesFiltersProps) {
         <button
           type="button"
           onClick={() => {
-            setSearch("");
             router.push("/notes");
           }}
           className="text-xs font-medium text-accent hover:underline"

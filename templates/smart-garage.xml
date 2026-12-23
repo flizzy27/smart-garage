@@ -8,7 +8,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/flizzy27/smart-garage/issues</Support>
   <Project>https://github.com/flizzy27/smart-garage</Project>
-  <Overview>Smart Garage — self-hosted vehicle management for Unraid. Maintenance, fuel analytics, expenses, documents, and reminders. One container, SQLite database, automatic updates via :latest image.</Overview>
+  <Overview>Smart Garage — self-hosted vehicle management for Unraid. Maintenance, fuel analytics, expenses, documents, and reminders. One container, SQLite database, updates via Force Update (:latest image).</Overview>
   <Description>
 &#xA;&#xA;**Smart Garage** helps you manage your cars from your own NAS — no cloud, no subscription.&#xA;&#xA;
 **Features**&#xA;
@@ -152,10 +152,13 @@ Docs: https://github.com/flizzy27/smart-garage/blob/main/docs/UNRAID.md
   <Config Name="Upload directory" Target="UPLOAD_DIR" Default="/data/uploads" Mode="" Description="" Type="Variable" Display="advanced-hide" Required="true" Mask="false">/data/uploads</Config>
   <Config Name="Node environment" Target="NODE_ENV" Default="production" Mode="" Description="" Type="Variable" Display="advanced-hide" Required="true" Mask="false">production</Config>
   <Config Name="Fuel prices: Tankerkönig API key" Target="TANKERKOENIG_API_KEY" Default="" Mode="" Description="Optional. Enables the live fuel price page (German filling stations). Request a free key at https://onboarding.tankerkoenig.de/ — registrations are reviewed by hand, so the key arrives by email after a few days, up to about a week. You can paste it here, or enter it later under Settings -> Fuel prices in the app (no container restart needed). Left empty, the Fuel prices page just explains how to get a key. Guide: https://github.com/flizzy27/smart-garage/blob/main/docs/FUEL-PRICES.md" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Session cookie: Secure flag" Target="SESSION_COOKIE_SECURE" Default="" Mode="" Description="Optional. Leave empty for HTTP on the LAN. 'true' if the app is only reached over HTTPS, 'auto' to follow X-Forwarded-Proto of your reverse proxy." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="SSO: issuer URL" Target="OIDC_ISSUER" Default="" Mode="" Description="Optional single sign-on. Base URL of your OpenID Connect provider, e.g. https://id.example.com (Pocket ID, Authentik, Keycloak, Authelia). Leave empty to keep username/password login only. Guide: https://github.com/flizzy27/smart-garage/blob/main/docs/OIDC.md" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="SSO: client ID" Target="OIDC_CLIENT_ID" Default="" Mode="" Description="Optional single sign-on. Client ID registered with your provider." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="SSO: client secret" Target="OIDC_CLIENT_SECRET" Default="" Mode="" Description="Optional single sign-on. Client secret registered with your provider." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="SSO: button label" Target="OIDC_BUTTON_LABEL" Default="" Mode="" Description="Optional. Text on the login button, e.g. 'Pocket ID'. Defaults to 'Single Sign-On'." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="SSO: redirect URI" Target="OIDC_REDIRECT_URI" Default="" Mode="" Description="Optional. Only needed behind a reverse proxy that does not forward X-Forwarded-Proto/Host. Example: https://garage.example.com/api/auth/oidc/callback" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="SSO: scopes" Target="OIDC_SCOPES" Default="" Mode="" Description="Optional. Default is 'openid profile email'." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="SSO: verify ID token" Target="OIDC_VERIFY_ID_TOKEN" Default="" Mode="" Description="Optional. Default is 'true'. Only set 'false' if your provider publishes no usable key set." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="SSO: allow account creation" Target="OIDC_ALLOW_SIGNUP" Default="" Mode="" Description="Optional. 'false' only lets people sign in who already have an account here. Default is 'true'." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 </Container>

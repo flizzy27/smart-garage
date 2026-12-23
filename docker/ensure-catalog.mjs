@@ -2,6 +2,7 @@
  * Seed/update the bundled vehicle catalog from offline JSON on container start.
  * Runs after prisma migrate deploy and must not require TypeScript tooling.
  */
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -420,6 +421,65 @@ async function importCatalog(prisma, catalog) {
 }
 
 /**
+ * Stands in for the Prisma calls `importCatalog` makes and collects the rows in
+ * memory, so an empty database gets them in one transaction instead of one disk
+ * sync per row (minutes on a fresh install). Same import logic, same rows.
+ */
+function memoryCatalog() {
+  const table = (...keyFields) => {
+    const byKey = new Map();
+    const byId = new Map();
+    const find = (where) => byKey.get(JSON.stringify(keyFields.map((field) => where[field])));
+    const create = async ({ data }) => {
+      const row = { id: randomUUID(), ...data };
+      // Prisma reads an empty column as null, not undefined.
+      byKey.set(JSON.stringify(keyFields.map((field) => row[field])), row);
+      byId.set(row.id, row);
+      return row;
+    };
+    return {
+      rows: () => [...byId.values()],
+      create,
+      findFirst: async ({ where }) => find(where) ?? null,
+      update: async ({ where, data }) => Object.assign(byId.get(where.id), data),
+      upsert: async ({ where, create: data, update }) => {
+        const found = find(where.manufacturerId_slug ?? where.variantId_engineId_year ?? where);
+        return found ? Object.assign(found, update) : create({ data });
+      },
+    };
+  };
+
+  let syncState;
+  const client = {
+    catalogManufacturer: table("slug"),
+    catalogSeries: table("manufacturerId", "slug"),
+    catalogGeneration: table("seriesId", "yearFrom", "yearTo"),
+    catalogVariant: table("generationId", "name"),
+    catalogEngine: table("variantId", "name"),
+    catalogModelYear: table("variantId", "engineId", "year"),
+    catalogSyncState: { upsert: async (args) => void (syncState = args) },
+    $transaction: (operations) => Promise.all(operations),
+  };
+
+  async function writeTo(prisma) {
+    const names = Object.keys(client).filter((name) => client[name].rows);
+    const inserts = names.flatMap((name) => {
+      const rows = client[name].rows();
+      const batches = [];
+      for (let i = 0; i < rows.length; i += MODEL_YEAR_BATCH_SIZE) {
+        batches.push(prisma[name].createMany({ data: rows.slice(i, i + MODEL_YEAR_BATCH_SIZE) }));
+      }
+      return batches;
+    });
+    console.log("[catalog] Writing to the database...");
+    await prisma.$transaction([...inserts, prisma.catalogSyncState.upsert(syncState)]);
+    console.log("[catalog] Written");
+  }
+
+  return { client, writeTo };
+}
+
+/**
  * Decide what the entrypoint should do, without importing anything:
  *
  * - `skip`       already on the current dataset version
@@ -458,7 +518,13 @@ async function main() {
 
     console.log("[catalog] Loading bundled catalog JSON...");
     const catalog = JSON.parse(readFileSync(catalogPath, "utf-8").replace(/^\uFEFF/, ""));
-    await importCatalog(prisma, catalog);
+    if ((await prisma.catalogManufacturer.count()) === 0) {
+      const memory = memoryCatalog();
+      await importCatalog(memory.client, catalog);
+      await memory.writeTo(prisma);
+    } else {
+      await importCatalog(prisma, catalog);
+    }
   } finally {
     await prisma.$disconnect();
   }

@@ -5,7 +5,7 @@ export function getUploadRoot(): string {
   if (configured) {
     return path.isAbsolute(configured)
       ? configured
-      : path.join(process.cwd(), configured);
+      : path.join(/* turbopackIgnore: true */ process.cwd(), configured);
   }
   return path.join(/* turbopackIgnore: true */ process.cwd(), "..", "data", "uploads");
 }

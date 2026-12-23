@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ActionForm, useFormAction } from "@/components/ui/ActionForm";
+import { Receipts } from "@/components/documents/Receipts";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmButton, formDataOf } from "@/components/ui/ConfirmButton";
@@ -23,6 +24,7 @@ import {
   volumeUnitLabel,
 } from "@/lib/regional/volume";
 import { useUserSettings } from "@/providers/UserSettingsProvider";
+import type { Receipt } from "@/lib/repositories/documents";
 import type { SerializedFuelEntry } from "@/lib/repositories/fuel";
 import type { VehicleOption } from "@/lib/repositories/vehicles";
 
@@ -30,9 +32,10 @@ type Props = {
   entries: SerializedFuelEntry[];
   vehicles: VehicleOption[];
   defaultVehicleId?: string;
+  receipts: Record<string, Receipt[]>;
 };
 
-export function FuelLibrary({ entries, vehicles, defaultVehicleId }: Props) {
+export function FuelLibrary({ entries, vehicles, defaultVehicleId, receipts }: Props) {
   const t = useTranslations("fuel");
   const tErrors = useTranslations("actionErrors");
   const locale = useLocale();
@@ -106,6 +109,15 @@ export function FuelLibrary({ entries, vehicles, defaultVehicleId }: Props) {
                     {entry.isFullTank ? "" : ` · ${t("partial")}`}
                     {entry.missedPrevious ? ` · ${t("missedPrevious")}` : ""}
                   </p>
+                  <Receipts
+                    receipts={receipts[entry.id]}
+                    // Receipts are private to the owner.
+                    attachTo={
+                      vehicles.some((vehicle) => vehicle.id === entry.vehicleId && vehicle.isOwner)
+                        ? { vehicleId: entry.vehicleId, fuelEntryId: entry.id }
+                        : undefined
+                    }
+                  />
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold tabular-nums">

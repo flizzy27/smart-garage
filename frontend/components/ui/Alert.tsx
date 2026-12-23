@@ -16,7 +16,7 @@ export function Alert({
 
   return (
     <div
-      className={`rounded-lg border px-4 py-3 text-sm ${styles}`}
+      className={`scroll-mt-20 rounded-lg border px-4 py-3 text-sm ${styles}`}
       role="alert"
     >
       {children}

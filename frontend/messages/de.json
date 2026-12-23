@@ -32,11 +32,11 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "subtitle": "Ihr Fahrzeug im Überblick",
+    "subtitle": "Dein Fahrzeug im Überblick",
     "primaryVehicle": {
-      "label": "Ihr Fahrzeug",
+      "label": "Dein Fahrzeug",
       "emptyTitle": "Noch kein Fahrzeug",
-      "emptyDescription": "Fügen Sie Ihr Auto hinzu, um Wartung, Kosten und Daten zu verfolgen.",
+      "emptyDescription": "Füge dein Auto hinzu, um Wartung, Kosten und Daten zu verfolgen.",
       "addVehicle": "Fahrzeug hinzufügen",
       "odometer": "Kilometerstand",
       "power": "Leistung",
@@ -49,7 +49,7 @@
     },
     "vehicleCount": {
       "title": "Fahrzeuge",
-      "description": "In Ihrer Garage registriert"
+      "description": "In deiner Garage registriert"
     },
     "upcomingMaintenance": {
       "title": "Anstehende Wartungen",
@@ -113,7 +113,7 @@
   "pages": {
     "vehicles": {
       "title": "Fahrzeuge",
-      "subtitle": "Verwalten Sie Ihren Fuhrpark",
+      "subtitle": "Verwalte deinen Fuhrpark",
       "placeholder": "Die Fahrzeugverwaltung erscheint hier."
     },
     "maintenance": {
@@ -138,7 +138,7 @@
     },
     "settings": {
       "title": "Einstellungen",
-      "subtitle": "Passen Sie die Anwendung an",
+      "subtitle": "Passe die Anwendung an",
       "nav": {
         "ariaLabel": "Einstellungsbereiche",
         "general": "Allgemein",
@@ -160,7 +160,7 @@
       },
       "maintenance": {
         "title": "Wartungserinnerungen",
-        "description": "Legen Sie fest, wie früh ein Service als „Bald fällig“ markiert wird, bevor er überfällig ist.",
+        "description": "Lege fest, wie früh ein Service als „Bald fällig“ markiert wird, bevor er überfällig ist.",
         "dueSoonKm": "Kilometer-Warnung",
         "dueSoonKmHint": "Einen Service als bald fällig markieren, sobald er innerhalb dieser Kilometerzahl zum nächsten Intervall liegt.",
         "dueSoonDays": "Zeit-Warnung",
@@ -202,21 +202,21 @@
         "title": "Export & Backup",
         "description": "Garage-Daten vollständig sichern oder wiederherstellen",
         "sectionTitle": "Download",
-        "sectionDescription": "Das JSON-Backup enthält Ihre Fahrzeuge, Wartung, Historie, Kosten, Tankvorgänge, Dokumente, Notizen, Wunschliste und Einstellungen.",
+        "sectionDescription": "Das JSON-Backup enthält deine Fahrzeuge, Wartung, Historie, Kosten, Tankvorgänge, Dokumente, Notizen, Wunschliste und Einstellungen.",
         "downloadJson": "Vollständiges JSON-Backup laden",
         "downloadCsv": "Ausgaben-CSV laden",
         "importTitle": "Backup wiederherstellen",
         "importDescription": "Importiert ein Smart-Garage-JSON-Backup und ersetzt die aktuellen Daten dieses Benutzers.",
         "backupFile": "Backup-Datei",
-        "importWarning": "Achtung: Der Import ersetzt Ihre aktuellen Garage-Daten.",
+        "importWarning": "Achtung: Der Import ersetzt deine aktuellen Garage-Daten.",
         "importBackup": "Backup importieren",
         "importing": "Importieren…",
         "imported": "Import abgeschlossen: {vehicles} Fahrzeuge, {records} Wartungseinträge, {documents} Dokumente.",
-        "importSkipped": "{count, plural, one {# Eintrag wurde} other {# Einträge wurden}} übersprungen, weil das Fahrzeug nicht in diesem Backup enthalten ist oder der Dateityp nicht erlaubt ist. Vorhandene Einträge an Fahrzeugen, die mit Ihnen geteilt sind, bleiben unverändert.",
+        "importSkipped": "{count, plural, one {# Eintrag wurde} other {# Einträge wurden}} übersprungen, weil das Fahrzeug nicht in diesem Backup enthalten ist oder der Dateityp nicht erlaubt ist. Vorhandene Einträge an Fahrzeugen, die mit dir geteilt sind, bleiben unverändert.",
         "importMissingFiles": "{count, plural, one {# Datei fehlt} other {# Dateien fehlen}}: weder im Backup enthalten noch auf diesem Server vorhanden.",
         "errors": {
           "noFile": "Bitte eine Backup-Datei auswählen.",
-          "fileTooLarge": "Die Backup-Datei ist zu groß. Falls Sie einen Reverse Proxy nutzen, prüfen Sie dessen Upload-Grenze.",
+          "fileTooLarge": "Die Backup-Datei ist zu groß. Falls du einen Reverse Proxy nutzt, prüfe dessen Upload-Grenze.",
           "invalidJson": "Die Datei ist kein gültiges JSON.",
           "invalidBackup": "Diese Datei ist kein unterstütztes Smart-Garage-Backup.",
           "importFailed": "Import fehlgeschlagen."
@@ -307,17 +307,17 @@
       },
       "notifications": {
         "title": "Benachrichtigungen",
-        "description": "Wählen Sie, wo, wann und wofür Sie Benachrichtigungen erhalten",
+        "description": "Wähle, wo, wann und wofür du Benachrichtigungen erhältst",
         "testAllTitle": "Testbenachrichtigung",
-        "testAllDescription": "Sendet eine Testnachricht an alle aktivierten Kanäle mit Ihren gespeicherten Einstellungen.",
-        "backgroundInfo": "Benachrichtigungen werden automatisch im Hintergrund geprüft — die Seite muss nicht geöffnet bleiben. Ihre Zustellregeln unten steuern genau, wann und wie oft sie gesendet werden.",
+        "testAllDescription": "Sendet eine Testnachricht an alle aktivierten Kanäle mit deinen gespeicherten Einstellungen.",
+        "backgroundInfo": "Benachrichtigungen werden automatisch im Hintergrund geprüft — die Seite muss nicht geöffnet bleiben. Deine Zustellregeln unten steuern genau, wann und wie oft sie gesendet werden.",
         "messageFormatInfo": "Jede Benachrichtigung listet Fahrzeug, Service, Status und verbleibende Tage oder Kilometer bis zur Fälligkeit.",
         "testAllButton": "Test an alle Kanäle senden",
         "testSuccessChannels": "Test gesendet über: {channels}",
         "channelsTitle": "Kanäle (wo)",
-        "channelsDescription": "Aktivieren Sie einen oder mehrere Kanäle. Benachrichtigungen gehen an alle aktiven Kanäle.",
+        "channelsDescription": "Aktiviere einen oder mehrere Kanäle. Benachrichtigungen gehen an alle aktiven Kanäle.",
         "eventsTitle": "Ereignisse (was)",
-        "eventsDescription": "Wählen Sie, welche Ereignisse eine Benachrichtigung auslösen.",
+        "eventsDescription": "Wähle, welche Ereignisse eine Benachrichtigung auslösen.",
         "deliveryTitle": "Zustellung (wann)",
         "deliveryDescription": "Zeitfenster, Ruhezeiten und Mindestabstand zwischen Benachrichtigungen.",
         "pushoverEnabled": "Pushover",
@@ -331,17 +331,17 @@
         "eventMaintenanceOverdue": "Wartung überfällig",
         "eventMaintenanceOverdueHint": "Wenn ein Service über Datum oder Kilometerstand fällig ist",
         "eventMaintenanceDueSoon": "Wartung bald fällig",
-        "eventMaintenanceDueSoonHint": "Wenn sich ein Service Ihrer konfigurierten Warnschwelle nähert",
+        "eventMaintenanceDueSoonHint": "Wenn sich ein Service deiner konfigurierten Warnschwelle nähert",
         "eventMaintenanceLogged": "Service erfasst",
         "eventMaintenanceLoggedHint": "Demnächst — wenn ein Service eingetragen wird",
         "eventExpenseAdded": "Neue Ausgabe",
         "eventExpenseAddedHint": "Demnächst — wenn eine Kostenbuchung erfasst wird",
         "eventOdometerReminder": "Kilometerstand-Erinnerung",
-        "eventOdometerReminderHint": "Erinnert Sie daran, den aktuellen Kilometerstand Ihrer Fahrzeuge einzutragen.",
+        "eventOdometerReminderHint": "Erinnert dich daran, den aktuellen Kilometerstand deiner Fahrzeuge einzutragen.",
         "odometerReminderTitle": "Kilometerstand",
         "odometerReminderDescription": "Regeln für regelmäßige Erinnerungen zur Aktualisierung des Kilometerstands.",
         "odometerReminderDays": "Erinnerungsintervall",
-        "odometerReminderDaysHint": "Die Erinnerung nutzt die aktiven Kanäle sowie Ihre Zustell- und Ruhezeiten.",
+        "odometerReminderDaysHint": "Die Erinnerung nutzt die aktiven Kanäle sowie deine Zustell- und Ruhezeiten.",
         "odometerEvery1d": "Täglich",
         "odometerEvery3d": "Alle 3 Tage",
         "odometerEvery7d": "Einmal pro Woche",
@@ -349,7 +349,7 @@
         "odometerEvery30d": "Monatlich",
         "odometerEvery60d": "Alle 2 Monate",
         "deliveryImmediate": "Sofort senden",
-        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu Ihren Regeln passt. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
+        "deliveryImmediateHint": "Zustellung, sobald ein Ereignis zu deinen Regeln passt. Ohne Wirkung, solange das Zeitfenster aktiv ist.",
         "deliveryScheduled": "Zeitfenster",
         "deliveryScheduledHint": "Höchstens einmal am Tag ab der gewählten Uhrzeit an den ausgewählten Wochentagen. Liegt sie in der Ruhezeit, wird nach deren Ende zugestellt.",
         "scheduledTime": "Bevorzugte Uhrzeit",
@@ -383,7 +383,7 @@
         "eventInspectionDue": "HU/AU fällig",
         "eventInspectionDueHint": "Ab den beim Fahrzeug eingestellten Wochen vorher: wöchentlich, in der letzten Woche und nach Ablauf im gewählten Mindestabstand",
         "eventInsuranceExpiring": "Versicherung läuft aus oder verlängert sich",
-        "eventInsuranceExpiringHint": "Ab den bei der Police eingestellten Wochen vorher, damit Sie rechtzeitig an die Kündigungsfrist denken",
+        "eventInsuranceExpiringHint": "Ab den bei der Police eingestellten Wochen vorher, damit du rechtzeitig an die Kündigungsfrist denkst",
         "lastSent": "Zuletzt gesendet: {date}",
         "lastError": "Letzter Fehler: {date} – {error}",
         "minIntervalHint": "Mit Zeitfenster sowie bei HU/AU und Versicherung höchstens einmal am Tag."
@@ -441,8 +441,8 @@
         "description": "Passwort und angemeldete Geräte",
         "password": {
           "title": "Passwort ändern",
-          "description": "Danach werden alle anderen Geräte abgemeldet. Hier bleiben Sie angemeldet.",
-          "sso": "Dieses Konto ist mit Single Sign-on verknüpft. Wenn Sie sich nur darüber anmelden, hat es kein Passwort, das Sie hier ändern könnten.",
+          "description": "Danach werden alle anderen Geräte abgemeldet. Hier bleibst du angemeldet.",
+          "sso": "Dieses Konto ist mit Single Sign-on verknüpft. Wenn du dich nur darüber anmeldest, hat es kein Passwort, das du hier ändern könntest.",
           "current": "Aktuelles Passwort",
           "new": "Neues Passwort",
           "newHint": "Mindestens {min} Zeichen",
@@ -464,7 +464,7 @@
           "passwordMismatch": "Die neuen Passwörter stimmen nicht überein",
           "invalidCredentials": "Das aktuelle Passwort ist falsch",
           "tooManyAttempts": "Zu viele Versuche. Bitte in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut versuchen.",
-          "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+          "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
           "failed": "Aktion fehlgeschlagen"
         }
       }
@@ -650,7 +650,8 @@
         "noFile": "Bitte eine Datei wählen",
         "invalidFileType": "Dateityp nicht erlaubt",
         "fileTooLarge": "Datei zu groß"
-      }
+      },
+      "open": "Beleg „{name}“ öffnen (neuer Tab)"
     },
     "intervalEmptyHint": "Feld leer lassen, um das Intervall zu entfernen.",
     "removeScheduleHint": "Für diese Wartung wird nicht mehr erinnert. Der Verlauf bleibt erhalten."
@@ -658,7 +659,7 @@
   "history": {
     "title": "Verlauf",
     "subtitle": "Wartung, Tankvorgänge und Kilometerstände über alle Fahrzeuge",
-    "empty": "Noch keine Verlaufseinträge. Erfassen Sie einen Service, Tankvorgang oder Kilometerstand.",
+    "empty": "Noch keine Verlaufseinträge. Erfasse einen Service, Tankvorgang oder Kilometerstand.",
     "latest": "Aktuell",
     "odometer": "Kilometerstand",
     "cost": "Kosten",
@@ -764,7 +765,7 @@
     "titlePlaceholder": "z.B. HU-Bericht 2026",
     "file": "Datei",
     "fileHint": "PDF, JPEG, PNG, WebP oder GIF — max. 25 MB (über MAX_UPLOAD_SIZE_MB konfigurierbar)",
-    "empty": "Noch keine Dokumente. Laden Sie eine Rechnung, einen Inspektionsbericht oder einen Zulassungsnachweis hoch.",
+    "empty": "Noch keine Dokumente. Lade eine Rechnung, einen Inspektionsbericht oder einen Zulassungsnachweis hoch.",
     "view": "Ansehen",
     "download": "Download",
     "delete": "Löschen",
@@ -794,22 +795,24 @@
       "confirm": "Löschen",
       "pending": "Löschen…",
       "cancel": "Abbrechen"
-    }
+    },
+    "close": "Schließen",
+    "clear": "Auswahl löschen"
   },
   "vehicles": {
     "title": "Fahrzeuge",
-    "subtitle": "Verwalten Sie Ihren Fuhrpark",
+    "subtitle": "Verwalte deinen Fuhrpark",
     "addVehicle": "Fahrzeug hinzufügen",
     "editVehicle": "Bearbeiten",
     "mileage": "Kilometerstand",
     "noImage": "Kein Bild",
     "empty": {
       "title": "Noch keine Fahrzeuge",
-      "description": "Fügen Sie Ihr erstes Fahrzeug hinzu, um Wartung, Kosten und Dokumente zu verfolgen."
+      "description": "Füge dein erstes Fahrzeug hinzu, um Wartung, Kosten und Dokumente zu verfolgen."
     },
     "create": {
       "title": "Fahrzeug hinzufügen",
-      "subtitle": "Neues Fahrzeug in Ihrer Garage registrieren",
+      "subtitle": "Neues Fahrzeug in deiner Garage registrieren",
       "submit": "Fahrzeug anlegen"
     },
     "edit": {
@@ -1125,7 +1128,7 @@
       "errors": {
         "vehicleNotFound": "Fahrzeug nicht gefunden.",
         "userNotFound": "Benutzer nicht gefunden.",
-        "selfShare": "Sie sind bereits Eigentümer.",
+        "selfShare": "Du bist bereits Eigentümer.",
         "unknown": "Teilen fehlgeschlagen."
       },
       "scope": {
@@ -1137,44 +1140,44 @@
     "delete": {
       "button": "Löschen",
       "title": "Fahrzeug löschen?",
-      "description": "{name} wird aus Ihrer Garage entfernt. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "description": "{name} wird aus deiner Garage entfernt. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Fahrzeug löschen",
       "cancel": "Abbrechen",
       "deleting": "Löschen…"
     },
     "errors": {
-      "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
       "notFound": "Fahrzeug nicht gefunden.",
-      "manufacturerRequired": "Bitte wählen Sie einen Hersteller.",
-      "makeRequired": "Bitte geben Sie Marke / Hersteller ein.",
-      "modelRequired": "Bitte geben Sie das Modell ein.",
+      "manufacturerRequired": "Bitte wähle einen Hersteller.",
+      "makeRequired": "Bitte gib Marke / Hersteller ein.",
+      "modelRequired": "Bitte gib das Modell ein.",
       "makeInvalid": "Marke ist zu lang.",
       "modelInvalid": "Modell ist zu lang.",
-      "seriesRequired": "Bitte wählen Sie eine Baureihe.",
-      "generationRequired": "Bitte wählen Sie eine Generation.",
-      "variantRequired": "Bitte wählen Sie eine Variante.",
-      "engineRequired": "Bitte wählen Sie einen Motor.",
-      "yearRequired": "Bitte wählen Sie ein Produktionsjahr.",
+      "seriesRequired": "Bitte wähle eine Baureihe.",
+      "generationRequired": "Bitte wähle eine Generation.",
+      "variantRequired": "Bitte wähle eine Variante.",
+      "engineRequired": "Bitte wähle einen Motor.",
+      "yearRequired": "Bitte wähle ein Produktionsjahr.",
       "CATALOG_NOT_FOUND": "Der gewählte Katalogeintrag ist ungültig.",
-      "yearInvalid": "Bitte geben Sie ein gültiges Baujahr ein.",
+      "yearInvalid": "Bitte gib ein gültiges Baujahr ein.",
       "vinInvalid": "FIN darf höchstens 17 gültige Zeichen haben.",
       "hsnInvalid": "HSN darf höchstens 4 Ziffern haben.",
       "tsnInvalid": "TSN darf höchstens 3 Zeichen haben.",
       "licensePlateInvalid": "Kennzeichen ist zu lang.",
       "engineInvalid": "Motorbeschreibung ist zu lang.",
-      "powerInvalid": "Bitte geben Sie eine gültige Leistung in kW ein.",
-      "mileageInvalid": "Bitte geben Sie einen gültigen Kilometerstand ein.",
+      "powerInvalid": "Bitte gib eine gültige Leistung in kW ein.",
+      "mileageInvalid": "Bitte gib einen gültigen Kilometerstand ein.",
       "colorInvalid": "Farbe ist zu lang.",
       "notesInvalid": "Notizen sind zu lang.",
       "MODEL_NOT_FOUND": "Das gewählte Modell ist ungültig.",
       "INVALID_IMAGE_TYPE": "Nicht unterstütztes Bildformat.",
       "IMAGE_TOO_LARGE": "Das Bild überschreitet die maximale Größe.",
-      "validationFailed": "Bitte prüfen Sie die Eingaben."
+      "validationFailed": "Bitte prüfe die Eingaben."
     }
   },
   "auth": {
     "loginTitle": "Anmelden",
-    "loginSubtitle": "Melden Sie sich mit Benutzername und Passwort an",
+    "loginSubtitle": "Melde dich mit Benutzername und Passwort an",
     "registerTitle": "Konto erstellen",
     "registerSubtitle": "Wähle einen Benutzernamen und ein Passwort — deine Garage, deine Daten.",
     "username": "Benutzername",
@@ -1192,7 +1195,7 @@
     "loginLink": "Anmelden",
     "signOut": "Abmelden",
     "admin": "Benutzerverwaltung",
-    "sessionExpiredNotice": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "sessionExpiredNotice": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
     "errors": {
       "invalidUsername": "Ungültiger Benutzername",
       "passwordTooShort": "Passwort muss mindestens 8 Zeichen haben",
@@ -1259,7 +1262,7 @@
     "fillUp": "Tanken",
     "analytics": {
       "title": "Auswertung",
-      "subtitle": "Verbrauch, Preise und Kosten aus Ihren Tankvorgängen",
+      "subtitle": "Verbrauch, Preise und Kosten aus deinen Tankvorgängen",
       "avgConsumption": "Ø Verbrauch",
       "projectedAnnual": "Vorauss. Jahresverbrauch",
       "projectedAnnualCost": "≈ {cost} Kraftstoffkosten/Jahr",
@@ -1335,7 +1338,7 @@
   },
   "costs": {
     "title": "Kostenübersicht",
-    "subtitle": "Monatliche Trends und Aufschlüsselung Ihrer Garage",
+    "subtitle": "Monatliche Trends und Aufschlüsselung deiner Garage",
     "thisMonth": "Dieser Monat",
     "twelveMonths": "Letzte 12 Monate",
     "vehiclesTracked": "Fahrzeuge mit Kosten",
@@ -1378,7 +1381,7 @@
     "description": "Beschreibung",
     "add": "Zur Wunschliste",
     "saving": "Speichern…",
-    "empty": "Ihre Wunschliste ist leer.",
+    "empty": "Deine Wunschliste ist leer.",
     "delete": "Löschen",
     "categories": {
       "VEHICLE": "Fahrzeug",
@@ -1424,10 +1427,10 @@
   },
   "errorBoundary": {
     "title": "Etwas ist schiefgelaufen",
-    "description": "Beim Laden dieser Seite ist ein unerwarteter Fehler aufgetreten. Sie können es erneut versuchen oder zum Dashboard zurückkehren.",
+    "description": "Beim Laden dieser Seite ist ein unerwarteter Fehler aufgetreten. Du kannst es erneut versuchen oder zum Dashboard zurückkehren.",
     "reload": "Erneut versuchen",
     "goHome": "Zum Dashboard",
-    "sessionExpiredDescription": "Ihre Sitzung ist nicht mehr gültig. Sie werden zur Anmeldung weitergeleitet…"
+    "sessionExpiredDescription": "Deine Sitzung ist nicht mehr gültig. Du wirst zur Anmeldung weitergeleitet…"
   },
   "customFields": {
     "hint": "Lege eigene Felder an — sie erscheinen bei jedem Fahrzeug neben den festen Feldern.",
@@ -1802,5 +1805,10 @@
   "odometerCheck": {
     "high": "Eingegeben sind {entered}. Das Fahrzeug steht bei {current}. Das ist ein ungewöhnlich großer Sprung.",
     "low": "Eingegeben sind {entered}. Das Fahrzeug steht schon bei {current}."
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "description": "Diese Adresse gibt es nicht, oder der Eintrag wurde gelöscht.",
+    "home": "Zum Dashboard"
   }
 }

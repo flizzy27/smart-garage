@@ -650,7 +650,8 @@
         "noFile": "Please choose a file",
         "invalidFileType": "File type not allowed",
         "fileTooLarge": "File too large"
-      }
+      },
+      "open": "Open receipt “{name}” (new tab)"
     },
     "intervalEmptyHint": "Leave a field empty to remove that interval.",
     "removeScheduleHint": "No more reminders for this service. Its history is kept."
@@ -794,7 +795,9 @@
       "confirm": "Delete",
       "pending": "Deleting…",
       "cancel": "Cancel"
-    }
+    },
+    "close": "Close",
+    "clear": "Clear selection"
   },
   "vehicles": {
     "title": "Vehicles",
@@ -1802,5 +1805,10 @@
   "odometerCheck": {
     "high": "You entered {entered}. The vehicle is currently at {current}. That is an unusually large jump.",
     "low": "You entered {entered}. The vehicle is already at {current}."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This address does not exist, or the entry was deleted.",
+    "home": "Go to the dashboard"
   }
 }

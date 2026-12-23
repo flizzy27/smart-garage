@@ -19,6 +19,8 @@ type Submission = {
   failure: SubmitFailure | null;
   /** New object after every successful run, so the form knows when to reset. */
   succeeded: object | null;
+  /** The same for runs that did not work. */
+  failed: object | null;
   rerender: () => void;
 };
 
@@ -55,6 +57,7 @@ export function useFormAction<State>(
     submit: (formData) => startTransition(() => dispatch(formData)),
     failure: state.failure,
     succeeded: isSuccess(state.result) ? state : null,
+    failed: state.failure || (state.result && !isSuccess(state.result)) ? state : null,
     rerender,
   };
   return [state.result, form, pending] as const;
@@ -86,7 +89,7 @@ export function ActionForm({
   const t = useTranslations("confirmSave");
   const [question, setQuestion] = useState<{ text: string; formData: FormData } | null>(null);
 
-  const { succeeded, rerender } = form;
+  const { succeeded, failed, rerender } = form;
 
   useEffect(() => {
     if (!succeeded) return;
@@ -95,6 +98,11 @@ export function ActionForm({
     // Rendering again makes React put the controlled value back.
     rerender();
   }, [succeeded, rerender]);
+
+  useEffect(() => {
+    // In long forms the message is far above the button that was pressed.
+    if (failed) ref.current?.querySelector("[role=alert]")?.scrollIntoView({ block: "nearest" });
+  }, [failed]);
 
   return (
     <form

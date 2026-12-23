@@ -98,6 +98,7 @@ export function QuickFuelSettings() {
         type="button"
         role="switch"
         aria-checked={settings.quickFuelEnabled}
+        aria-label={t("label")}
         onClick={() => setQuickFuelEnabled(!settings.quickFuelEnabled)}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
           settings.quickFuelEnabled ? "bg-accent" : "bg-border"

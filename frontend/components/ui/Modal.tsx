@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { Button } from "./Button";
 import { useBodyScrollLock, useCloseOnEscape, useFocusTrap } from "./useOverlay";
 
@@ -30,6 +31,7 @@ export function Modal({
   footer,
   size = "lg",
 }: ModalProps) {
+  const t = useTranslations("common");
   const panelRef = useRef<HTMLDivElement>(null);
   useBodyScrollLock(open);
   useFocusTrap(panelRef, open);
@@ -43,7 +45,7 @@ export function Modal({
         type="button"
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={t("close")}
       />
       <div
         ref={panelRef}
@@ -62,7 +64,7 @@ export function Modal({
                 <p className="mt-1 text-sm text-muted-foreground">{description}</p>
               ) : null}
             </div>
-            <Button type="button" variant="ghost" className="px-2 py-1" onClick={onClose}>
+            <Button type="button" variant="ghost" className="px-2 py-1" onClick={onClose} aria-label={t("close")}>
               ✕
             </Button>
           </div>

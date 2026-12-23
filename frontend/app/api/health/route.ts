@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  checkDatabaseConnection,
-  getDatabaseStats,
-} from "@/lib/repositories/database";
+import { checkDatabaseConnection } from "@/lib/repositories/database";
 import { APP_VERSION } from "@/lib/app-version";
 
 export const dynamic = "force-dynamic";
@@ -21,12 +18,9 @@ export async function GET() {
     );
   }
 
-  const stats = await getDatabaseStats();
-
   return NextResponse.json({
     status: "ok",
     version: APP_VERSION,
     database: "connected",
-    stats,
   });
 }
